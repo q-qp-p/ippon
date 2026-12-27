@@ -243,7 +243,7 @@ def load_options(args: argparse.Namespace) -> dict[str, Any]:
         "chunk": args.chunk,
         "freeze_objects": True,  # the command line and the server own their process (Decider.load)
     }
-    for name in ("literal_state", "truncation", "window", "prefix_budget", "keep_awake", "answer_cache"):
+    for name in ("literal_state", "truncation", "window", "prefix_budget", "prefix_disk", "keep_awake", "answer_cache"):
         if getattr(args, name) is not None:
             options[name] = getattr(args, name)
     if args.settings is not None:
@@ -948,7 +948,9 @@ def _eval(args: argparse.Namespace) -> int:
     models = []
     for named in args.model:
         precision = names.named_precision(named, args.precision)
-        models.append((named, functools.partial(load, args, str(names.resolve(named)), precision=precision)))
+        models.append(
+            (named, functools.partial(load, args, str(names.resolve(named)), precision=precision, prefix_disk=0))
+        )
     results, about = evaluate.run(models, rows, args.batch, log=lambda m: print(m, file=sys.stderr))
     if not results:  # no model loaded: the first one's error, with its exit code
         first = from_json(about[args.model[0]])
@@ -1002,7 +1004,7 @@ def _verify(args: argparse.Namespace) -> int:
             raise InvalidRequest(
                 "--invariance answers a reference's requests (--reference) or a request set (--requests)"
             )
-        with load(args, pin_memory=False) as decider:
+        with load(args, pin_memory=False, prefix_disk=0) as decider:
             report = invariance.run(decider, cases, tolerance, args.model)
     else:
         shipped = args.reference or names.reference(args.model)
@@ -1044,7 +1046,7 @@ def _bench(args: argparse.Namespace) -> int:
             bench.save(args.out, data)
         return 0
     spec = bench.Spec.from_args(args)
-    with load(args) as decider:
+    with load(args, prefix_disk=0) as decider:  # a request measured cold is read, never taken from a file
         cells = bench.run(decider, spec, args.batch_window_ms, args.max_batch)
         print(bench.table(cells))
         if args.out:
@@ -1072,7 +1074,7 @@ def _profile(args: argparse.Namespace) -> int:
         if given is not None and args.scenario != "fresh":
             raise InvalidRequest("--scenario changed times bench's requests with new questions; leave out --request")
         start = time.perf_counter()
-        with load(args) as decider:
+        with load(args, prefix_disk=0) as decider:
             loaded = (time.perf_counter() - start) * 1000
             scenario = {"fresh": "fresh", "changed": "repeat"}[args.scenario]
             bodies = (
@@ -1083,7 +1085,7 @@ def _profile(args: argparse.Namespace) -> int:
             print(f"loaded in {loaded:.0f} ms (weights, warm-up and memory wiring)")
             print(phases(decider, bodies, args.scenario).table())
         return 0
-    with load(args) as decider:
+    with load(args, prefix_disk=0) as decider:
         body = given or next(bench.bodies("fresh", args.size, args.questions, 0, 1, decider.asks))  # what it's asked
         print(profile(decider, body, args.repeat).table())
     return 0
@@ -1751,6 +1753,12 @@ def common_options() -> Parser:
         "--prefix-budget",
         type=_bytes,
         help="bytes of kept prefixes (4G, 512M; 0 keeps none; default: min(4G, 1/16 of memory))",
+    )
+    loading.add_argument(
+        "--prefix-disk",
+        type=_bytes,
+        help="bytes of kept prefixes of 1,024 tokens or more kept on disk, so a long state is not read again after a "
+        "restart (16G; 0 keeps none; default: min(16G, 1/4 of the disk's free space))",
     )
     loading.add_argument(
         "--answer-cache",

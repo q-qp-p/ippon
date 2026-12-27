@@ -11,6 +11,7 @@ the one it chose.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -32,6 +33,7 @@ def main() -> None:
     from ippon.machine import revision
 
     model_dir = args.model if args.model.startswith("ollama://") else str(Path(args.model).expanduser())
+    os.environ["IPPON_PREFIX_DISK"] = "0"  # a cold request is read, never taken from an earlier run's file
     decider = Decider.load(model_dir, profile=args.profile, precision=args.ippon_precision)
 
     def decide(req):

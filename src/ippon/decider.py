@@ -18,6 +18,7 @@ Call it from one thread at a time: tracing MLX's compiled functions is not safe 
 from __future__ import annotations
 
 import gc
+import os
 import threading
 import time
 import warnings
@@ -64,6 +65,7 @@ from .media.decode import check_images
 from .options import PERIOD_S, Reads, Strategy, Truncation, validate_load_options
 from .plan import DEFAULT_CHUNK
 from .precision import DTYPES, FP16_CEILING, PeakOps
+from .prefix_files import Shelf, fingerprint, stamp
 from .prefixes import Prefixes
 from .profiles import Profile, resolve
 from .quantization import NAMES, PRECISIONS, listing
@@ -128,6 +130,7 @@ class Decider:
         if window is not None:
             self._widen(window)
         self.closed = False  # `close` unloaded the model
+        self.disk: tuple[int | None, dict[str, Any]] | None = None  # `shelve`'s budget and what made the model
         self.pinned = False  # `load` wired its memory (`residency.pin`)
         self.profile = profile or resolve()
         grows = prefix_budget is None  # a default budget: the newest entry may outgrow it (`Prefixes`)
@@ -174,6 +177,7 @@ class Decider:
         window: int | None = Reads.window,
         answer_cache: int = ANSWERS_KEPT,
         freeze_objects: bool = False,
+        prefix_disk: int | None = None,
     ) -> Decider:
         """A Hub id (`org/name`, `org/name@revision`), a downloaded directory, or a model's short name (`kettei-core`,
         `kettei-core:q8` at 8 bits: names.py), a GGUF file, or an `ollama://name:tag` build. `precision` is the compute
@@ -199,12 +203,17 @@ class Decider:
         precisions that fit (`admission.admit`).
         `answer_cache` keeps the answers to that many requests and answers one identical to them without reading it
         again (answers.py; the default, `answers.DEFAULT_SIZE`, 1,024, suits an agent's checks); 0 keeps none, so
-        every request is read."""
+        every request is read. `prefix_disk` bytes of kept prefixes stay on disk across processes (prefix_files.py;
+        IPPON_PREFIX_DISK when not given, else prefix_files' default), so a long state read before a restart is not
+        read again; 0 keeps none there."""
         began = time.monotonic()
+        if prefix_disk is None and os.environ.get("IPPON_PREFIX_DISK"):
+            prefix_disk = int(os.environ["IPPON_PREFIX_DISK"])
         validate_load_options(
             chunk=chunk,
             window=window,
             prefix_budget=prefix_budget,
+            prefix_disk=prefix_disk,
             answer_cache=answer_cache,
             keep_awake=keep_awake,
             strategy=strategy,
@@ -286,6 +295,16 @@ class Decider:
             decider.details["precision"] = quantization.SHORT[meant.dtype]  # "fp16" for float16 or kettei-core:fp16
             if warm_up:
                 decider.warm_up()
+        source = {k: v for k, v in decider.details["build"].items() if k != "licence"}
+        made = {
+            "adapter": found.name,
+            "build": source,
+            "files": stamp(Path(source["path"])) if "path" in source else None,  # one converted again in place
+            "weights": asked,
+            "chunk": chunk,
+            "reads": Reads(literal_state, truncation, window, settings).to_json(),
+        }
+        decider.shelve(prefix_disk, made)  # after the warm-up, whose prefixes are never written
         if "drift" in decider.details:  # below 8 bits, as the caller asked: said once, and in every response
             drift.warn(decider.details["drift"])
         if meant.changes_weights:
@@ -321,6 +340,28 @@ class Decider:
         """The questions it asks itself, (count, variant) -> System One questions: its own, else the standard ones."""
         return self.own_questions or standard
 
+    def shelve(self, budget: int | None, made: dict[str, Any]) -> None:
+        """Keep its prefixes on disk too, within `budget` bytes (None: prefix_files' default; 0: none), in the folder
+        of everything that makes their numbers: `made` (the build and the load's options) with the precision it
+        computes in, its chip and its kernels."""
+        self.disk = (budget, made)
+        if self.prefixes is None or budget == 0:
+            return
+        device = self.profile.device
+        chip = None if device is None else [device.name, device.architecture, device.gpu_cores, device.macos]
+        self.prefixes.shelf = Shelf(
+            fingerprint(
+                **made,
+                precision=self.precision,
+                profile=self.profile.name,
+                switches=self.profile.switches,
+                chip=chip,
+                emulated=None if device is None else device.emulated_architecture,
+                kernels=self.details.get("kernels"),
+            ),
+            budget,
+        )
+
     def start_keep_awake(self, period: float = PERIOD_S) -> None:
         """A trivial GPU command every `period` seconds for 5 minutes after each answer (`residency.KeepAwake`)."""
         if self.keep_awake is None and mx.metal.is_available():
@@ -335,6 +376,8 @@ class Decider:
         if self.keep_awake is not None:
             self.keep_awake.close()
             self.keep_awake = None
+        if self.prefixes is not None:
+            self.prefixes.close()  # what it kept, written to disk when it has a shelf
         self.prefixes, self.fallback, self.answers = None, None, None
         vars(self).pop("backbone", None)  # absent already when `_to_bf16` failed to load the bf16 weights
         vars(self).pop("format", None)
@@ -712,6 +755,8 @@ class Decider:
         self.backbone, self.format = other.backbone, other.format
         self.tokens_here = other.tokens_here  # the kept prefixes stay, emptied, in the share a server gave them
         self.details |= {"precision": "bf16", "peak_activation": None}
+        if self.disk is not None:
+            self.shelve(*self.disk)  # bf16 readings' own folder
 
     def _answer_rounds(self, renderings: Sequence[Rendering]) -> list[Result]:
         """The answers, a request whose wide choices were asked in groups finished with their final rounds

@@ -42,7 +42,16 @@ from .quantization import FULL, PRECISIONS, QUANTIZED, Precision, form_of
 from .quantization import get as get_precision
 from .schema import MEDIA
 from .served import DEFAULT_PORT, url_of
-from .storage import cache_dir, config_dir, moved_folders, read_record, set_aside, unreadable, write_json_atomic
+from .storage import (
+    PREFIXES,
+    cache_dir,
+    config_dir,
+    moved_folders,
+    read_record,
+    set_aside,
+    unreadable,
+    write_json_atomic,
+)
 from .terminal import Back, Line, Terminal, commands, styled
 from .verified import DEFAULT_MODEL
 
@@ -377,6 +386,7 @@ CACHE_FILES = (
     hub.LOCK,
     hub.UNREADABLE,
     hashes.HASHES,
+    PREFIXES,
 )
 
 

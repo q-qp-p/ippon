@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import signal
 import subprocess
 import sys
@@ -39,7 +40,8 @@ def main() -> None:
     cmd += ["--precision", args.ippon_precision] if args.ippon_precision else []
     base = f"http://127.0.0.1:{port}"
     with open(log_path, "w") as log:
-        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+        # a cold request is read, never taken from an earlier run's file (an older ippon ignores the variable)
+        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=os.environ | {"IPPON_PREFIX_DISK": "0"})
     try:
         deadline = time.time() + 900
         while True:

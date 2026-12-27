@@ -17,6 +17,7 @@ from typing import Any
 # the variables that move ippon's folders and the Hub's: what a process started apart from this shell (the login job,
 # Hermes's MCP server) is told, so it reads the same records and models. None of them holds a key or a token
 FOLDER_ENV = ("IPPON_CONFIG", "IPPON_CACHE", "HF_HOME", "HF_HUB_CACHE")
+PREFIXES = "prefixes"  # kept prefixes' files, in the cache folder (prefix_files.py)
 
 
 def moved_folders() -> dict[str, str]:

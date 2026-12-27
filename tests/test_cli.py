@@ -36,7 +36,7 @@ def test_check_reports_metal_initialization_failure_without_a_traceback(
 
 ALL_COMMON = [
     "--profile", "m4", "--switch", "add_norm=mlx", "--precision", "fp32", "--chunk", "512", "--keep-awake", "2",
-    "--prefix-budget", "1G", "--literal-state", "--truncation", "error",
+    "--prefix-budget", "1G", "--prefix-disk", "2G", "--literal-state", "--truncation", "error",
     "--window", "65536", "--answer-cache", "64",
 ]  # fmt: skip
 
@@ -63,6 +63,7 @@ def test_every_common_option_reaches_the_load_here_and_in_another_process() -> N
         "chunk": 512,
         "keep_awake": 2.0,
         "prefix_budget": 1 << 30,
+        "prefix_disk": 2 << 30,
         "literal_state": True,
         "truncation": "error",
         "window": 65536,

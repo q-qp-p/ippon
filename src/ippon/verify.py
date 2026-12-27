@@ -325,7 +325,7 @@ def verify_model(
     ref = load_reference(reference)
     tokens_only = all("probabilities" not in case for case in ref["requests"])
     reports = []
-    options: dict[str, Any] = {"pin_memory": False, **load, "warm_up": not tokens_only}
+    options: dict[str, Any] = {"pin_memory": False, "prefix_disk": 0, **load, "warm_up": not tokens_only}
     with Decider.load(model, **options) as decider:
         layout = decider.details.get("attention_layout")
         chosen = (layouts or {}).get(layout) if layout is not None else None
@@ -471,7 +471,7 @@ def verify_against(
             limit, against = BOUND, f"{name} ({reference['runtime']}; it has no fp32 run)"
     limit = limit if bound is None else bound
     reports = []
-    options: dict[str, Any] = {"pin_memory": False, **load}
+    options: dict[str, Any] = {"pin_memory": False, "prefix_disk": 0, **load}
     with Decider.load(model, **options) as decider, decider.uncached():
         for case, theirs in zip(cases, reference["results"], strict=True):
             response = decider.systemone(dict(case["request"]))

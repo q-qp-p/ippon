@@ -464,6 +464,29 @@ the tail. When the request read all the rows of the prefix, the entry keeps the 
 request that needs rows inside its prefix resumes only from an entry that has them. With the same 4,000-word state
 and other questions, Clef-Flash went from 2.48 s to 233 ms on an M5 Pro. It took 241 ms for a grown state.
 
+### Kept prefixes on disk (`prefix_files.py`)
+
+ippon also writes long kept prefixes to disk, so after a restart a long state is not read again. Before the decider
+drops an entry of 1,024 tokens or more to make room, it writes the entry to a file. When the decider closes, it writes
+every such entry that it keeps. A decider closes when a server unloads the model or stops, and when a command ends. A
+request that finds no match in memory then looks for a file at the saved positions. A match loads the file, and the
+request resumes from it with the same bits as from memory.
+
+Each folder of files is for one setup. The setup is the model build and its files, the precision, the chip, the macOS
+version, the kernels, the load options, and the versions of ippon and MLX. A change to any of these gives a new folder,
+so ippon never reads a file that another setup made. Only the user can read the files, because they hold the tokens of
+the state. Beyond the disk budget, ippon deletes the least recently used files of all folders. The budget is 1/4 of
+the free disk space, at most 16 GB. `Decider.load(..., prefix_disk=0)` or `--prefix-disk 0` turns it off, and
+`ippon remove all` deletes the files.
+
+ippon writes each file under a temporary name and renames it when it is complete, so it never reads a part of a file.
+If ippon cannot read a file, it deletes the file and reads the state again. `ippon bench`, `ippon profile`, `ippon eval`
+and `ippon verify` turn the disk off, so that their timings start cold.
+
+On an M5 Pro, after a server restart, new questions about a 16,000-token state took 165 ms on Kettei Dot, against
+2.16 s to read the state again. joey-1 took 170 ms against 4.8 s, and d3.1-nano took 118 ms against 7.9 s. The answers
+were the same as from memory, bit for bit. A file for such a state is 0.2 to 0.9 GB.
+
 ### Kept answers (`answers.py`)
 
 Agents also send the very same request again. Examples are a command check for `git status`, a file read twice, or

@@ -3,6 +3,7 @@ last position kept before it changes, and the answers are those of reading every
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -17,10 +18,12 @@ from ippon import Decider, Loaded
 from ippon.arch.base import Backbone
 from ippon.options import AWAKE_WINDOW_S
 from ippon.plan import Prompt, Readout, plan
+from ippon.prefix_files import Shelf
 from ippon.prefixes import Prefixes
 from ippon.runtime import run
 from ippon.schema import parse_request
 from ippon.serve import Model, Models
+from test_generic_adapters import LABELS, WORDS, qwen3_classifier
 from toy import ToyBackbone, ToyFormat
 
 STATE = "The customer was charged twice for one order and wants the second charge back."
@@ -226,3 +229,83 @@ def test_a_state_grown_each_request_keeps_resuming_within_the_budget(tmp_path: P
         assert len(store) == 1
         models.rest(time.monotonic() + AWAKE_WINDOW_S)  # none since: given back
         assert store.nbytes == 0
+
+
+def test_a_long_state_comes_back_from_disk_after_a_restart(tmp_path: Path) -> None:
+    """A model that closes writes its long kept states to disk, and the same model loaded again (a restart) reads one
+    back instead of the state, with the same answers bit for bit; a model computing in another precision, or loaded
+    with prefix_disk=0, neither reads nor writes one."""
+    (tmp_path / "model").mkdir()
+    qwen3_classifier(tmp_path / "model")
+    state = " ".join(WORDS[4 + i % (len(WORDS) - 4)] for i in range(1500))  # past MIN_TOKENS
+    body = {"state": state, "questions": {"team": {"type": "choice", "criteria": list(LABELS.values())}}}
+    options: dict[str, Any] = {"keep_awake": None, "pin_memory": False, "answer_cache": 0, "precision": "fp16"}
+    folder = Path(os.environ["IPPON_CACHE"]) / "prefixes"
+    with Decider.load(tmp_path / "model", **options) as first:
+        first.systemone(body)
+        kept = first.systemone(body)["answers"]  # resumed from the prefix kept in memory
+    files = list(folder.glob("*/*.safetensors"))
+    assert len(files) == 1
+    assert files[0].stat().st_mode & 0o777 == 0o600  # its tokens are the user's text
+    with Decider.load(tmp_path / "model", **options) as again:
+        assert again.systemone(body)["answers"] == kept
+        assert again.prefixes is not None
+        assert again.prefixes.stats.loaded == 1
+        assert again.prefixes.stats.tokens_reused >= 1500
+    for other in ({"precision": "fp32"}, {"prefix_disk": 0}):
+        with Decider.load(tmp_path / "model", **(options | other)) as d:
+            d.systemone(body)
+            assert d.prefixes is not None
+            assert d.prefixes.stats.loaded == 0
+    assert len(list(folder.glob("*/*.safetensors"))) == 2  # fp32's own; prefix_disk=0 wrote none
+
+
+@pytest.mark.parametrize("layer_types", [QWEN_ATTENTION, QWEN_DELTANET])
+def test_states_on_disk_resume_as_kept_ones_within_the_disk_budget(tmp_path: Path, layer_types: list[str]) -> None:
+    """A hybrid model's prefix on disk (keys and values, and its recurrent states at their marks) resumes a new
+    store bit for bit as the prefix kept in memory did. Past the disk's budget the least recently used file goes,
+    and a file left torn is deleted and its state read again."""
+    m, _, _ = qwen35_model(tmp_path, layer_types)
+
+    def store(budget: int = 1 << 30) -> Prefixes:
+        s = Prefixes(1 << 30)
+        s.shelf = Shelf("model", budget, min_tokens=20, root=tmp_path / "cache")
+        return s
+
+    def asked(state: list[int], seed: int) -> Any:  # new questions about `state`, which is the plan's prefix
+        tails = [tokens(n, seed + n) for n in (3, 5)]
+        return plan(
+            [
+                Prompt(tuple(state + t), (Readout(f"q{i}", len(state) + len(t) - 1),), (12, len(state)))
+                for i, t in enumerate(tails)
+            ]
+        )
+
+    states = [tokens(23, 1), tokens(23, 2)]
+    first = store()
+    run(m, asked(states[0], 20), chunk=5, prefixes=first)
+    in_memory = run(m, asked(states[0], 40), chunk=5, prefixes=first)
+    first.close()
+    second = store()
+    on_disk = run(m, asked(states[0], 40), chunk=5, prefixes=second)
+    assert second.stats.loaded == 1
+    assert second.stats.tokens_reused == len(states[0])
+    for a, b in zip(in_memory, on_disk, strict=True):
+        np.testing.assert_array_equal(np.array(a), np.array(b))
+
+    files = list((tmp_path / "cache" / "prefixes" / "model").glob("*.safetensors"))
+    assert len(files) == 1
+    small = store(budget=int(files[0].stat().st_size * 1.5))  # room for one file
+    run(m, asked(states[1], 20), chunk=5, prefixes=small)
+    small.close()  # writes the second state's file: the first state's, used less recently, goes
+    left = list((tmp_path / "cache" / "prefixes" / "model").glob("*.safetensors"))
+    assert len(left) == 1
+    assert left != files
+
+    left[0].write_bytes(left[0].read_bytes()[:-100])  # torn
+    torn = store()
+    reference = run(m, asked(states[1], 40), strategy="reference")
+    for a, b in zip(run(m, asked(states[1], 40), chunk=5, prefixes=torn), reference, strict=True):
+        np.testing.assert_allclose(np.array(a), np.array(b), atol=5e-5, rtol=5e-5)
+    assert torn.stats.loaded == 0
+    assert not left[0].exists()

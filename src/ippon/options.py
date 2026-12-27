@@ -57,6 +57,7 @@ def validate_load_options(
     chunk: int,
     window: int | None = None,
     prefix_budget: int | None = None,
+    prefix_disk: int | None = None,
     answer_cache: int = 0,
     keep_awake: float | None = None,
     strategy: str = "auto",
@@ -67,9 +68,10 @@ def validate_load_options(
         ("chunk", chunk, 1),
         ("window", window, 1),
         ("prefix_budget", prefix_budget, 0),
+        ("prefix_disk", prefix_disk, 0),
         ("answer_cache", answer_cache, 0),
     ):
-        if value is None and name in ("window", "prefix_budget"):
+        if value is None and name in ("window", "prefix_budget", "prefix_disk"):
             continue
         if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
             bound = "a positive integer" if minimum else "a non-negative integer (0 keeps none)"

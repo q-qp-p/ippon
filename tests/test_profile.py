@@ -67,7 +67,7 @@ def test_phases_time_the_request_given(
 ) -> None:
     request = tmp_path / "request.json"
     request.write_text(json.dumps(body("a b c", "x")))
-    monkeypatch.setattr(cli, "load", lambda args: toy())
+    monkeypatch.setattr(cli, "load", lambda args, **options: toy())
     model = str(tmp_path)  # a folder: the toy decider stands in for loading it
     assert cli.main(["profile", model, "--phases", "--request", str(request), "--repeat", "2"]) == 0
     found = re.search(r"(\d+) input tokens", capsys.readouterr().out)

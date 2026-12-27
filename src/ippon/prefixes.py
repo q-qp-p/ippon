@@ -15,6 +15,9 @@ A head that reads every position (Clef's) needs the prefix's final hidden states
 of them keeps them with the prefix (`rows`), and a request that needs rows inside the prefix resumes only from an
 entry that has them.
 
+With a shelf (`prefix_files.Shelf`), an entry dropped for room, and every entry left when the store closes, is
+written to disk, and a prefix a file gives more of than any entry is read back from it.
+
 """
 
 from __future__ import annotations
@@ -24,12 +27,17 @@ from collections import Counter, OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import mlx.core as mx
 import numpy as np
 
 from .arch.base import Backbone, Cache, Snapshot
 from .arch.cache import Keys
+
+if TYPE_CHECKING:
+    from .prefix_files import Shelf
 
 # Look up long shared starts even when the first change precedes every mark. A short common template
 # should not pull otherwise unrelated requests out of a padded batch.
@@ -44,6 +52,7 @@ class _Entry:
     rows: mx.array | None = None  # the final hidden state of every prefix position, when a request read them all
     hashes: dict[int, int] = field(default_factory=dict)  # indexed position -> hash of the tokens before it
     minimum_tail: int | None = None  # None permits resuming only from marks
+    saved: Path | None = None  # its file, once on disk (`prefix_files.Shelf`)
 
     def checkpoint(self, at: int) -> Snapshot:
         if at in self.marks:
@@ -71,6 +80,7 @@ class Stats:
     hits: int = 0
     misses: int = 0
     tokens_reused: int = 0
+    loaded: int = 0  # entries read back from disk (`Shelf`), each a hit too
 
 
 _WEIGHTS = np.random.default_rng(0x5EED).integers(1, 2**63, size=1 << 16, dtype=np.uint64) | np.uint64(1)
@@ -131,6 +141,7 @@ class Prefixes:
         self._index: dict[tuple[int, int], list[_Entry]] = {}
         self._positions: Counter[int] = Counter()  # every position some entry indexes
         self._bytes = 0  # the entries' bytes, kept as they come and go (summing them was 2 ms a request at 40)
+        self.shelf: Shelf | None = None  # where entries go when they leave for room, and come back from
 
     @property
     def nbytes(self) -> int:
@@ -167,6 +178,13 @@ class Prefixes:
                 del self._positions[m]
         self._bytes -= entry.nbytes
 
+    def _evict(self) -> None:
+        """Drop the least recently used entry for room, written to disk first when there is a shelf."""
+        entry = next(iter(self._lru.values()))
+        if self.shelf is not None:
+            self.shelf.save(entry)
+        self._drop(entry)
+
     def start(
         self, backbone: Backbone, prefix: Sequence[int], capacity: int, rows: bool = False, whole: bool = False
     ) -> tuple[Cache, dict[int, Snapshot], mx.array | None]:
@@ -178,7 +196,8 @@ class Prefixes:
         if best is None:
             self.stats.misses += 1
             return backbone.new_cache(capacity), {}, None
-        self._lru.move_to_end(id(best))
+        if id(best) in self._lru:  # not one read from disk too large to keep
+            self._lru.move_to_end(id(best))
         self.stats.hits += 1
         self.stats.tokens_reused += at
         cache = backbone.new_cache(capacity, (best.keys, best.checkpoint(at)))
@@ -186,15 +205,34 @@ class Prefixes:
         return cache, {m: s for m, s in best.marks.items() if m <= at}, kept
 
     def resumable(self, prefix: Sequence[int], rows: bool = False) -> int:
-        """How many of `prefix`'s first tokens a kept prefix could give, without using it."""
-        return self._best(prefix, rows)[1]
+        """How many of `prefix`'s first tokens a kept prefix, or a file, could give, without using it."""
+        return self._best(prefix, rows, load=False)[1]
 
-    def _best(self, prefix: Sequence[int], rows: bool = False, whole: bool = False) -> tuple[_Entry | None, int]:
-        """The entry the most of `prefix` resumes from (one with rows, with `rows`), and how many tokens it gives."""
-        if not self._positions:
+    def _best(
+        self, prefix: Sequence[int], rows: bool = False, whole: bool = False, load: bool = True
+    ) -> tuple[_Entry | None, int]:
+        """The entry the most of `prefix` resumes from (one with rows, with `rows`), and how many tokens it gives:
+        one kept, or one read back from disk (with `load`; without, how many a file would give)."""
+        if not self._positions and (self.shelf is None or len(prefix) < self.shelf.min_tokens):
             return None, 0
         tokens = np.asarray(prefix, dtype=np.int64)
         hashes = prefix_hashes(tokens)
+        best, at = self._kept(tokens, hashes, rows, whole) if self._positions else (None, 0)
+        if self.shelf is not None:
+            record, further = self.shelf.find(tokens, hashes, at, rows, whole)
+            if record is not None and not load:
+                return None, further
+            if record is not None and (entry := self.shelf.load(record)) is not None:
+                self.stats.loaded += 1
+                if entry.nbytes <= max(self.budget, self.alone):  # kept as an entry `keep` would keep
+                    self._add(entry)
+                    while self._bytes > self.budget and len(self._lru) > 1:  # it is the newest
+                        self._evict()
+                best, at = entry, further
+        return best, at
+
+    def _kept(self, tokens: np.ndarray, hashes: np.ndarray, rows: bool, whole: bool) -> tuple[_Entry | None, int]:
+        """The kept entry the most of `tokens` resumes from, and how many tokens it gives."""
         best, at = None, 0
         for m, entry in self._at(tokens, hashes, len(tokens)):
             if rows and entry.rows is None:
@@ -264,7 +302,7 @@ class Prefixes:
                 self._drop(e)
         self._add(new)
         while self._bytes > self.budget and len(self._lru) > 1:
-            self._drop(next(iter(self._lru.values())))
+            self._evict()
 
     def fit(self, room: int) -> None:
         """Hold a kept reading past the budget to half of `room`, the bytes the GPU has for readings beside the model's
@@ -283,7 +321,7 @@ class Prefixes:
         self.budget, self.alone = budget, min(alone, self.most_alone)
         alone = self.alone
         while self._lru and self._bytes > budget and not (len(self._lru) == 1 and self._bytes <= alone):
-            self._drop(next(iter(self._lru.values())))
+            self._evict()
 
     def share(self, room: int | None, scale: float = 1.0, resting: bool = False) -> int:
         """Keep at most `room` bytes (None: the default budget, which a room never raises it past) times `scale`, the
@@ -301,8 +339,16 @@ class Prefixes:
         self.limit(budget, alone)
         return budget
 
+    def close(self) -> None:
+        """Write every kept prefix to disk when there is a shelf, least recently used first (so the most recent are
+        the last files its budget deletes), then drop them."""
+        if self.shelf is not None:
+            for entry in list(self._lru.values()):
+                self.shelf.save(entry)
+        self.clear()
+
     def clear(self) -> None:
-        """Drop every kept prefix and start the counts again."""
+        """Drop every kept prefix, never writing it to disk, and start the counts again."""
         self._lru.clear()
         self._index.clear()
         self._positions.clear()

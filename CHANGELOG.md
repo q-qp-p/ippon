@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Long states come back after a restart** - ippon now keeps long kept prefixes on disk. When a server restarts, or
+  unloads an idle model and loads it again, it does not read an agent's long state again. On an M5 Pro, new questions
+  about a 16,000-token state took 165 ms on Kettei Dot after a restart, against 2.16 s to read the state again (13x
+  faster). joey-1 took 170 ms against 4.8 s, and d3.1-nano took 118 ms against 7.9 s. The answers are the same as from
+  memory, bit for bit. ippon keeps prefixes of 1,024 tokens or more, in its cache folder, readable only by you, in at
+  most 16 GB or 1/4 of the free disk space. `--prefix-disk 0` or `Decider.load(..., prefix_disk=0)` turns it off, and
+  `ippon remove all` deletes the files ([architecture.md](docs/architecture.md#kept-prefixes-on-disk-prefix_filespy)).
 - **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as
   a WebM that a browser recorded, a little differently from Liquid's processor (28.565 frames a second instead of
   28.568 on the reference clip), and a new install on Python 3.12 or later took it. ippon now requires PyAV below 19,

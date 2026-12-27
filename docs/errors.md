@@ -35,8 +35,8 @@ these rules.
   For example, `{"team": Choice("Which team?", ["billing", "sales"])}`.
 - Give `Choice` a list or tuple of labels, or a mapping of labels to descriptions. Give `Score` an ordered list
   or tuple of levels, lowest first. A plain string is not a list of options or levels.
-- Set `chunk` and `window` to positive integers. Set `prefix_budget` and `answer_cache` to non-negative integers,
-  where 0 keeps none. Set `keep_awake` to a finite, non-negative number of seconds, or `None` in Python
+- Set `chunk` and `window` to positive integers. Set `prefix_budget`, `prefix_disk` and `answer_cache` to
+  non-negative integers, where 0 keeps none. Set `keep_awake` to a finite, non-negative number of seconds, or `None` in Python
   to disable it.
 - In `decide_many`, a malformed request names its position, such as `requests[1]` for the second request.
   ippon refuses unknown fields, so a typo cannot drop part of a request without an error.
