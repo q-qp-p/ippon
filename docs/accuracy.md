@@ -100,6 +100,7 @@ requests.
 | vllm-sr d3-flash, images (the same 17) | 0.0119 | 0.0195 | 0.0219 |
 | vllm-sr d3-flash, videos (the same 14) | 0.0022 | 0.0346 | 0.0249 |
 | vllm-sr d3.1-nano, its state block read once (the same 20 standard requests) | 0.0026 | 0.0141 | 0.0180 |
+| vllm-sr MOBIUS-1 Flash, its state block read once (31 requests, the 21 standard ones and 10 of its own: sets, 64 and 65 listed questions, refusals) | 0.0045 | 0.0271 | 0.028 |
 | vllm-sr d3.1-nano, images (the same 17) | 0.0514 | 0.0946 (past bound on gray-and-palette) | 0.0589 |
 | vllm-sr d3.1-nano, videos (the same 14) | 0.0156 | 0.0457 (past bound on same-video-twice) | 0.0420 |
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
@@ -166,6 +167,7 @@ ippon ran the quantized builds that the creators publish, computing in fp16, aga
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, images (17) | 0.0085 | 0.0185 | passes |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, audio (18) | 0.0075 | 0.0144 | passes. On the requests llama.cpp b11960 takes, 0.0071 from fp32 against llama.cpp's 0.0072 (it refuses requests without a state, and spoken questions) |
 | h2oai/h2o-lightning-4b-gguf Q8_0 (v2.0) with its F16 mmproj, one-way, images (18) | 0.0108 | 0.0322 | passes |
+| vllm-sr/mobius-1-flash-FP8 (`mobius-1-flash:fp8`), FP8 weights with fp16 activations, against vllm-sr's FP8 code in fp32 | 0.147 | 0.111 | top answer changed on 2 of 29 (64-questions and set-past-the-list). The creator's code rounds each projection's input to FP8 and moves 0.111 between its own fp32 and bf16 runs. ippon with that rounding added was 0.134 from it, so ippon leaves it out. Against the BF16 build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334 |
 | nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4 (`nemotron:nvfp4`), NVFP4 and FP8 weights with fp16 activations | 0.192 | 0.0209 | top answer changed on 2 of 25. NVIDIA's own 4-bit build moves less than half as far as ippon's 4-bit rounding of the BF16 build (0.513), and further than its 6-bit one (0.121). Against NVIDIA's code on the build's own weights in fp32, ippon is 0.0035 away (bound 0.0355, NVIDIA's code in bf16), with every top answer unchanged |
 
 These differences come from the quantization, because an 8-bit build is a different model from its creator's fp32

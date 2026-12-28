@@ -120,15 +120,21 @@ def test_half_precision_recurrence_inputs_stay_close_to_fp32_ones(
     assert 0 < np.abs(a - b).max() < 1e-2 * np.abs(a).max()  # another path, as close as fp16's rounding
 
 
+@pytest.mark.parametrize("looped", [False, True])
 @pytest.mark.parametrize("layers", [ENDS_IN_ATTENTION, ["full_attention"] * 2])
-def test_block_attention_reads_the_prefix_once_and_each_question_both_ways(tmp_path: Path, layers: list[str]) -> None:
+def test_block_attention_reads_the_prefix_once_and_each_question_both_ways(
+    tmp_path: Path, layers: list[str], looped: bool
+) -> None:
     """elephant-1's block attention against the numpy model's mask (a key earlier, or in the query's block): every
     question branched in one pass from a prefix read once, a question's first token reading its last; a kept prefix
-    reused only when it is all of the new one (a state grown at its end is read again)."""
+    reused only when it is all of the new one (a state grown at its end is read again). Looped (vllm-sr MOBIUS's
+    recurrent depth: every layer but the last read twice), each lap of a layer keeps a cache of its own."""
     from ippon.prefixes import Prefixes
 
     _, config, weights = model(tmp_path, layers)
-    m = qwen35.load(str(tmp_path), config, block=True, dtype=mx.float32)
+    laps = ([(0, len(layers) - 2)], 2) if looped else None
+    depth = Recurrence(tuple(laps[0]), laps[1]) if laps else None
+    m = qwen35.load(str(tmp_path), config, block=True, recurrence=depth, dtype=mx.float32)
     store = Prefixes(1 << 30)
     questions = [tokens(3, 4), tokens(2, 5), tokens(4, 6)]
     original = tokens(672, 3) if "linear_attention" not in layers else tokens(12, 3)
@@ -144,9 +150,10 @@ def test_block_attention_reads_the_prefix_once_and_each_question_both_ways(tmp_p
         got = run(m, plan(prompts, block=True), prefixes=store)
         assert store.stats.tokens_reused == reused  # growing the block invalidates the whole reading
         for p, g in zip(prompts, got, strict=True):
-            want = forward(config, weights, list(p.tokens), block=len(state))[[r.position for r in p.readouts]]
+            want = forward(config, weights, list(p.tokens), block=len(state), recurrence=laps)
+            want = want[[r.position for r in p.readouts]]
             np.testing.assert_allclose(np.array(g), want, atol=2e-4, rtol=2e-4)
-        causal = forward(config, weights, list(prompts[0].tokens))[len(state)]
+        causal = forward(config, weights, list(prompts[0].tokens), recurrence=laps)[len(state)]
         assert not np.allclose(np.array(got[0][0]), causal, atol=1e-3)  # the question's first token reads its last
 
 
@@ -239,8 +246,6 @@ def test_recurrent_depth_matches_the_numpy_model(tmp_path: Path, device: str, re
     _, config, weights = model(tmp_path, ENDS_IN_ATTENTION + ENDS_IN_ATTENTION, causal=False)
     depth = Recurrence(((2, 4), (5, 6)), 3)
     m = qwen35.load(str(tmp_path), config, causal=False, recurrence=depth, dtype=mx.float32)
-    with pytest.raises(UnsupportedModel, match="both ways only"):
-        qwen35.load(str(tmp_path), config, recurrence=depth, dtype=mx.float32)
     prompts = [tokens(13, 1), tokens(9, 2)]
     rows = [list(range(len(p))) for p in prompts]
     if device == "cpu":

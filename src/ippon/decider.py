@@ -62,6 +62,7 @@ from .errors import (
     memory_errors,
 )
 from .media.decode import check_images
+from .media.pdf import with_pages
 from .options import PERIOD_S, Reads, Strategy, Truncation, validate_load_options
 from .plan import DEFAULT_CHUNK
 from .precision import DTYPES, FP16_CEILING, PeakOps
@@ -577,7 +578,7 @@ class Decider:
                 f"a prompt of {longest:,} tokens: its reading needs more memory than this Mac's GPU keeps beside the "
                 f"model, which holds about {held:,} of this model's tokens at once. Shorten the state"
             )
-        if rendering.cuts and self.truncation == "error":
+        if rendering.cuts and (self.truncation == "error" or any(q.full_input for q in request.questions)):
             lost = "; ".join(
                 f"{c.question + ': ' if c.question else ''}{c.part}, {c.dropped} of {c.dropped + c.kept} tokens"
                 for c in rendering.cuts
@@ -655,6 +656,8 @@ class Decider:
     def _render(self, request: Request) -> Rendering:
         check_anchors(request, self.format.anchors)
         self.check_media(request)
+        if "pdfs" not in self.format.media:  # read as their pages, by a model that reads PDFs as images
+            request = replace(request, images=with_pages(request.images))
         check_images(request.images)
         for q in request.questions:
             if q.typed and q.kind not in self.format.typed:
@@ -834,6 +837,7 @@ class Decider:
                     )
         if notes:
             response["warnings"] = notes
+        response = self.format.respond(rendering, response)
         result = Result(answers, response, build=self.details.get("build"), read=read)
         if request.unsure_below is not None:  # asked for: the questions to send on
             response["unsure"] = result.unsure(request.unsure_below)

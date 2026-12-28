@@ -25,8 +25,11 @@ or of a typed one, which only the models whose creators trained it answer (`Form
     date    the same, read as a date
     box     where one thing is in the picture: its four edges, or nothing
     boxes   where each one is (`max`: how many at most)
+    set     every option that applies, each answered yes or no (`threshold`: the probability an option must pass,
+            0.5 by default; vllm-sr's MOBIUS)
 
-and a choice with `multiple` is answered yes or no for each option, so several (or none) can hold.
+and a choice with `multiple` is answered yes or no for each option, so several (or none) can hold. A question with
+`require_full_input` is never answered from cut input: a request that would lose any is refused.
 
 Instructions and descriptions are usually strings; any JSON value is accepted and left to the model's format,
 since some creators' servers accept objects there and render them as JSON. For a model that hears them, a question
@@ -59,10 +62,11 @@ from .errors import InvalidRequest, NonFiniteAnswer
 from .formulas import Confidence, top_probability
 from .media.decode import AUDIO_FORMATS, MAX_IMAGES, VIDEO_FORMATS, Media, MediaKind, parse_media, sniff
 
-QuestionType = Literal["noul", "choice", "score", "text", "number", "date", "box", "boxes"]
-QUESTION_TYPES: tuple[QuestionType, ...] = ("noul", "choice", "score", "text", "number", "date", "box", "boxes")
+QuestionType = Literal["noul", "choice", "score", "text", "number", "date", "box", "boxes", "set"]
+QUESTION_TYPES: tuple[QuestionType, ...] = ("noul", "choice", "score", "text", "number", "date", "box", "boxes", "set")
 TYPED_TYPES = ("text", "number", "date", "box", "boxes")  # the typed question types, which take no criteria
-TYPED = (*TYPED_TYPES, "estimate", "multiple")  # the kinds (`Question.kind`) only some models answer (`Format.typed`)
+# the kinds (`Question.kind`) only some models answer (`Format.typed`)
+TYPED = (*TYPED_TYPES, "estimate", "multiple", "set")
 MIN_SCORE_LEVELS = 2
 NOUL_OPTIONS = ("true", "false")
 SEPARATOR = "\x1f"  # in the ids ippon asks its own questions under (rounds.group_id, again_id): no caller's holds it
@@ -98,7 +102,7 @@ QUESTION: dict[str, Any] = {
     "are answered only by models trained for them (Liquid's d1-2B and d1-Omni-2B): text, number and date: the exact "
     "words in the state that answer it, where they are and P(found), or nothing when absent; number with range: an "
     "estimate on that scale; box: where one thing is in the image; boxes: where each one is; and a choice with "
-    "multiple: yes or no for each option.",
+    "multiple: yes or no for each option. set (vllm-sr's MOBIUS): every option that applies, each answered yes or no.",
     "properties": {
         "type": {"type": "string", "enum": list(QUESTION_TYPES)},
         "instructions": {
@@ -109,8 +113,8 @@ QUESTION: dict[str, Any] = {
         "criteria": {
             "description": 'noul: optional, {"true": what yes means, "false": what no means}. choice: required, '
             '{"label": "what belongs to it" or null, ...} with distinct labels, or a list of labels; add a '
-            'catch-all such as "other" when a state may fit none. score: required, a list of 2 or more levels, lowest '
-            'first: ["calm", "annoyed", "angry"].',
+            'catch-all such as "other" when a state may fit none. set: required, as for a choice. score: required, a '
+            'list of 2 or more levels, lowest first: ["calm", "annoyed", "angry"].',
             "anyOf": [
                 {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
                 {"type": "array", "items": {"type": "string"}, "minItems": 1},
@@ -134,6 +138,16 @@ QUESTION: dict[str, Any] = {
             "description": "number with range only: how far apart the values it takes are; it divides the range.",
         },
         "max": {"type": "integer", "minimum": 1, "description": "boxes only: how many to find at most."},
+        "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "set only: the probability an option must pass to be selected (0.5 by default).",
+        },
+        "require_full_input": {
+            "type": "boolean",
+            "description": "Refuse the request instead of answering this question from input cut to fit the model.",
+        },
     },
     "required": ["type", "instructions"],
     "additionalProperties": False,
@@ -169,14 +183,14 @@ REQUEST: dict[str, dict[str, Any]] = {
     "images": {
         "type": "array",
         "items": {"type": "string"},
-        "description": "Images as base64 or data:image/...;base64 URIs, for a model that reads them; URLs are never "
-        "fetched.",
+        "description": "Images as base64 or data:image/...;base64 URIs, for a model that reads them; a PDF goes here "
+        "too (data:application/pdf), read as its pages; URLs are never fetched.",
     },
     "files": {
         "type": "array",
         "items": {"type": "string"},
-        "description": "Images, audio clips and videos in one list, as base64 or data: URIs, each told apart by its "
-        "bytes, for a model that reads them; URLs are never fetched.",
+        "description": "Images, PDFs, audio clips and videos in one list, as base64 or data: URIs, each told apart by "
+        "its bytes, for a model that reads them; URLs are never fetched.",
     },
     "audio": {
         "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
@@ -226,6 +240,8 @@ class Question:
     range: tuple[float, float] | None = None  # a number estimated on this scale, not read from the state
     step: float | None = None  # how far apart an estimate's values are
     most: int | None = None  # a boxes question's `max`
+    threshold: float | None = None  # a set's: the probability an option must pass to be selected
+    full_input: bool = False  # require_full_input: never answered from cut input
 
     @property
     def kind(self) -> str:
@@ -544,13 +560,13 @@ def _parse_question(qid: object, body: object) -> Question:
     if kind not in QUESTION_TYPES:
         raise InvalidRequest(
             f"{qid}: 'type' must be noul (yes or no), choice (one of named options), score (a level on a scale), or "
-            "for a model trained for them text, number, date, box or boxes"
+            "for a model trained for them text, number, date, box, boxes or set"
         )
     instructions = body.get("instructions")
     criteria = body.get("criteria")
     if kind == "noul":
         pairs = _noul_criteria(qid, criteria)
-    elif kind == "choice":
+    elif kind in ("choice", "set"):
         pairs = _choice_criteria(qid, criteria)
     elif kind == "score":
         pairs = _score_criteria(qid, criteria)
@@ -575,6 +591,17 @@ def _number(value: object) -> TypeGuard[float]:
 def _typed_fields(qid: str, kind: str, body: Mapping[str, Any]) -> dict[str, Any]:
     """The fields of a typed question, each only on the type it belongs to, as Liquid's code checks them."""
     out: dict[str, Any] = {}
+    if "require_full_input" in body:
+        if not isinstance(body["require_full_input"], bool):
+            raise InvalidRequest(f"{qid}: require_full_input is true or false")
+        out["full_input"] = body["require_full_input"]
+    if "threshold" in body:
+        least = body["threshold"]
+        if kind != "set" or not _number(least) or not 0 <= least <= 1:
+            raise InvalidRequest(
+                f'{qid}: "threshold" belongs to a set, from 0 to 1: {{"type": "set", "threshold": 0.4}}'
+            )
+        out["threshold"] = float(least)
     if "multiple" in body:
         if not isinstance(body["multiple"], bool) or (body["multiple"] and kind != "choice"):
             raise InvalidRequest(f'{qid}: "multiple" belongs to a choice: {{"type": "choice", "multiple": true}}')

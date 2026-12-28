@@ -340,6 +340,17 @@ def test_real_metal_at_decision_input_lengths(mode: str, bits: int, group: int, 
         assert_mlx_equal(mm(x, q), expected)
 
 
+def write_safetensors(path: Path, stored: dict[str, tuple[str, tuple[int, ...], bytes]]) -> None:
+    header, offset = {}, 0
+    for name, (dtype, shape, data) in stored.items():
+        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [offset, offset + len(data)]}
+        offset += len(data)
+    text = json.dumps(header).encode()
+    text += b" " * (-len(text) % 8)
+    blob = b"".join(data for _, _, data in stored.values())
+    path.write_bytes(struct.pack("<Q", len(text)) + text + blob)
+
+
 def test_a_modelopt_export_reads_as_mlx_packings_at_its_own_values(tmp_path: Path) -> None:
     """NVIDIA ModelOpt's NVFP4 (codes two to a byte, e4m3 scales per 16, weight_scale_2) and FP8 (e4m3, one fp32 scale)
     load packed, at the values the format defines, and an FP8 product whose unscaled sum passes fp16's range stays
@@ -353,14 +364,7 @@ def test_a_modelopt_export_reads_as_mlx_packings_at_its_own_values(tmp_path: Pat
         "b.weight": ("F8_E4M3", (2, 32), bytes([0x7E] * 32) + bytes([0x38, 0xB8] * 16)),  # 448; 1.0, -1.0
         "b.weight_scale": ("F32", (), struct.pack("<f", 2.0**-8)),
     }
-    header, offset = {}, 0
-    for name, (dtype, shape, data) in stored.items():
-        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [offset, offset + len(data)]}
-        offset += len(data)
-    text = json.dumps(header).encode()
-    text += b" " * (-len(text) % 8)
-    blob = b"".join(data for _, _, data in stored.values())
-    (tmp_path / "model.safetensors").write_bytes(struct.pack("<Q", len(text)) + text + blob)
+    write_safetensors(tmp_path / "model.safetensors", stored)
     layers = {"a": {"quant_algo": "NVFP4", "group_size": 16}, "b": {"quant_algo": "FP8"}}
     quantization = {"quant_method": "modelopt", "quant_algo": "MIXED_PRECISION", "quantized_layers": layers}
     (tmp_path / "config.json").write_text(json.dumps({"quantization_config": quantization}))
@@ -379,6 +383,53 @@ def test_a_modelopt_export_reads_as_mlx_packings_at_its_own_values(tmp_path: Pat
     assert np.array(product.astype(mx.float32)).tolist() == [[448.0, 0.0]]
 
 
+def test_a_compressed_tensors_fp8_build_reads_as_mxfp8_with_a_multiplier_per_row(tmp_path: Path) -> None:
+    """A compressed-tensors FP8 build (e4m3, one bf16 scale per row: vllm-sr's MOBIUS-1 Flash FP8) loads packed at the
+    values the format defines; q and k join as one matrix whose product is that of the values; another scheme is
+    refused."""
+    bf16 = {0.5: b"\x00\x3f", 0.25: b"\x80\x3e", 2.0: b"\x00\x40"}
+    stored = {
+        "q.weight": ("F8_E4M3", (2, 32), bytes([0x38] * 32) + bytes([0x40, 0xB8] * 16)),  # 1.0; 2.0, -1.0
+        "q.weight_scale": ("BF16", (2, 1), bf16[0.5] + bf16[0.25]),
+        "k.weight": ("F8_E4M3", (2, 32), bytes([0x7E] * 32) + bytes([0x30] * 32)),  # 448; 0.5
+        "k.weight_scale": ("BF16", (2, 1), bf16[2.0] + bf16[0.5]),
+        "norm.weight": ("BF16", (2,), bf16[0.5] * 2),
+    }
+    write_safetensors(tmp_path / "model.safetensors", stored)
+    fp8 = {"num_bits": 8, "type": "float", "symmetric": True, "group_size": None}
+    per_row: dict[str, object] = {**fp8, "strategy": "channel", "dynamic": False}
+    scheme = {
+        "targets": ["re:.*(q|k)$"],
+        "weights": per_row,
+        "input_activations": {**fp8, "strategy": "token", "dynamic": True},
+        "output_activations": None,
+    }
+    quantization = {
+        "quant_method": "compressed-tensors",
+        "format": "float-quantized",
+        "config_groups": {"group_0": scheme},
+        "kv_cache_scheme": None,
+    }
+    (tmp_path / "config.json").write_text(json.dumps({"quantization_config": quantization}))
+
+    model = ModelDir.open(tmp_path)
+    assert model.source.formats(model, model.source.stored(model)) == {"mxfp8": 2}
+    weights = model.source.weights(model, None, ())
+    q, k = weights.matrix("q.weight", mx.bfloat16), weights.matrix("k.weight", mx.bfloat16)
+    assert isinstance(q, QuantizedMatrix)
+    assert isinstance(k, QuantizedMatrix)
+    assert np.array(q.dense(mx.float32)).tolist() == [[0.5] * 32, [0.5, -0.25] * 16]
+    assert np.array(k.dense(mx.float32)).tolist() == [[896.0] * 32, [0.25] * 32]
+    joined = concat([q, k])
+    x = mx.array(np.random.default_rng(5).normal(size=(3, 32)).astype(np.float32)).astype(mx.bfloat16)
+    dense = np.concatenate([np.array(m.dense(mx.float32)) for m in (q, k)]).astype(np.float64)
+    expected = np.array(x.astype(mx.float32)).astype(np.float64) @ dense.T
+    assert_mlx_equal(mm(x, joined), mx.array(expected.astype(np.float32)).astype(mx.bfloat16))
+    grouped = {**scheme, "weights": {**per_row, "strategy": "group", "group_size": 128}}
+    with pytest.raises(UnsupportedModel, match="one scale per row"):
+        modelopt.quantization({**quantization, "config_groups": {"group_0": grouped}})
+
+
 def test_a_modelopt_export_passes_the_check_and_loads_only_as_stored(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -392,14 +443,7 @@ def test_a_modelopt_export_passes_the_check_and_loads_only_as_stored(
         "classifier.weight_scale_2": ("F32", (), struct.pack("<f", 0.5)),
         "classifier.input_scale": ("F32", (), struct.pack("<f", 3.0)),
     }
-    header, offset = {}, 0
-    for name, (dtype, shape, data) in stored.items():
-        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [offset, offset + len(data)]}
-        offset += len(data)
-    text = json.dumps(header).encode()
-    text += b" " * (-len(text) % 8)
-    blob = b"".join(data for _, _, data in stored.values())
-    (tmp_path / "model.safetensors").write_bytes(struct.pack("<Q", len(text)) + text + blob)
+    write_safetensors(tmp_path / "model.safetensors", stored)
     layers = {"classifier": {"quant_algo": "NVFP4", "group_size": 16}}
     quantization = {"quant_method": "modelopt", "quant_algo": "MIXED_PRECISION", "quantized_layers": layers}
     config = {

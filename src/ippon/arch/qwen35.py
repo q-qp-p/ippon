@@ -493,12 +493,9 @@ def load(
 ) -> Qwen35:
     """The Qwen3.5 text model of a downloaded checkpoint: `causal=False` for full-attention layers that read every
     position, `block` for block attention (Backbone.block), and `recurrence` for blocks of layers read more than once
-    a pass (`Recurrence`), which only a model read both ways takes: a causal pass continues a cache, which a block read
-    again would overwrite."""
+    a pass (`Recurrence`), each read with a cache block of its own."""
     settings = Config.from_hf(config, causal=causal, block=block)
     if recurrence is not None:
-        if settings.causal or settings.block:
-            raise UnsupportedModel("recurrent depth reads a model both ways only (causal=False, no block attention)")
         last = len(settings.layer_types) - 2
         if any(not 0 <= a <= b <= last for a, b in recurrence.blocks):
             raise UnsupportedModel(f"recurrent depth {recurrence}: blocks must lie within layers 0 to {last}")

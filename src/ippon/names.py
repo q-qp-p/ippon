@@ -4,8 +4,8 @@ A build's name is FAMILY:TAG, its `name` in verified.py, so the names, the build
 come from one table. The tag says what the build is, in one vocabulary across families (TAGS): the creator's checkpoint
 in the precision it ships (bf16, or fp16 or fp32 where that is what the creator publishes), MLX's affine builds (8bit,
 6bit, 5bit, 4bit), GGUF builds (q8_0) and Ollama's builds (mxfp8, nvfp4, mxfp4), nvfp4 also a creator's own NVFP4
-export on the Hub (modelopt.py). A size is in the family's name only where the creator publishes several sizes as one
-model.
+export on the Hub and fp8 a creator's own FP8 build (modelopt.py). A size is in the family's name only where the
+creator publishes several sizes as one model.
 
 A bare FAMILY loads its recommended build (`recommended`, the one rule): the smallest whose answers are verified,
 or a verified safetensors build (the creator's checkpoint or an MLX build) at most 1.5 times its size; else the
@@ -46,6 +46,7 @@ TAGS: dict[str, Tag] = {
     "6bit": Tag(("safetensors",), 6),
     "5bit": Tag(("safetensors",), 5),
     "4bit": Tag(("safetensors",), 4),
+    "fp8": Tag(("safetensors",), 8),  # a creator's own FP8 build, in compressed-tensors (mobius-1-flash:fp8)
     "q8_0": Tag(("gguf",), 8),
     "mxfp8": Tag(("ollama",), 8),
     "nvfp4": Tag(("ollama", "safetensors"), 4),  # safetensors: a ModelOpt export (nemotron:nvfp4)

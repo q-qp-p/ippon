@@ -105,6 +105,14 @@ MXFP8 with every group scale at 1 and that scale as the multiplier. No stored va
 activations in FP16 or BF16, where NVIDIA's own NVFP4 serving on Blackwell GPUs also quantizes them, so ippon leaves
 out each `input_scale`.
 
+ippon also reads compressed-tensors FP8 builds with one scale per row (format `float-quantized`, strategy `channel`),
+such as `mobius-1-flash:fp8`. Their matrices are E4M3 values, which ippon reads as MXFP8 with every group scale at 1
+and each row's scale as that row's multiplier. The same kernels apply a multiplier per row to joined projections. No
+stored value changes. vllm-sr's code also rounds each projection's input to FP8, one scale per token. ippon keeps the
+activations in FP16 or BF16. With that rounding, the creator's FP8 answers move up to 0.11 between its own FP32 and
+BF16 runs, so a GPU that rounds as it does still lands as far from them. ippon's FP8 answers are closer to the BF16
+build's than the creator's FP8 code is ([accuracy](accuracy.md#creators-quantized-builds)).
+
 These formats use stock [MLX 0.33.0 quantized operators](https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.quantize.html).
 On an M5, they also use ippon's own quantized matmul, which ippon chooses at load from the matrix shape and row count. Its
 products equal MLX's within the order of fp32 sums (M5 Pro, fp16 and bf16, 3 to 333 rows). `profile` identifies their
@@ -165,8 +173,8 @@ setting for one projection, use the full name of the projection without `.weight
 A quantized matrix has a U32 `*.weight` and `*.scales`, and affine also has `*.biases`. Floating-point encodings
 require U8 scale bytes. ippon raises an error for missing scales, inconsistent bits, groups or shapes, incompatible
 dtypes, and a global scale on any format but NVFP4 and MXFP8 (a multiplier only). A dense projection stays floating
-point. This loader reads MLX packed layouts and ModelOpt's mixed NVFP4 and FP8 exports. It does not read other
-ModelOpt exports or compressed-tensors layouts.
+point. This loader reads MLX packed layouts, ModelOpt's mixed NVFP4 and FP8 exports, and compressed-tensors FP8 with
+one scale per row. It does not read other ModelOpt exports or compressed-tensors layouts.
 
 A single stacked expert bank must have one encoding. ippon does not support arbitrarily different encodings among
 individual experts. Clef's joint head must keep floating-point weights.

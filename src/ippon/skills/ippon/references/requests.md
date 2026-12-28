@@ -42,6 +42,15 @@ does. Other models refuse these questions. Typed questions take no `criteria`, e
 | `{"type": "box"}` | where one thing is in the image | `box` (`top`, `bottom`, `left`, `right`, 0 to 1), `found`, `confidence` |
 | `{"type": "boxes", "max": 8}` | where each thing of a kind is, up to `max` (16 at most) | `boxes`, `count`, `at_least`, `presence` |
 
+vllm-sr's MOBIUS-1 Flash answers a set question, as its creator's code does. Other models refuse it.
+
+| Question | Asks | Answer |
+|---|---|---|
+| `{"type": "set", "criteria": {"late": "...", "damaged": "..."}, "threshold": 0.5}` | each option that applies, `threshold` optional (0.5) | a yes or no answer `<question>.<option>` for each option, and in `sets` the `selected` options and their `probabilities` |
+
+Any question may add `"require_full_input": true`. Then ippon refuses the request when the state does not fit the
+model's window, and does not shorten the state.
+
 A box or boxes question reads exactly one image. A read gives `null` for its value when the model finds the text but
 the text is not a number or a date that can be read for certain, for example "03/04/2026" with no other date in the
 state.

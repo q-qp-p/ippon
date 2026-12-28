@@ -691,6 +691,34 @@ MODELS = (
         ),
     ),
     Model(
+        "MOBIUS-1 Flash",
+        APACHE,
+        place=24,
+        builds=(
+            Build(
+                "vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88",
+                Size(15.9, "bf16"),
+                "verified",
+                "0.0045, bound 0.028",
+                name="mobius-1-flash:bf16",
+                reference="mobius/mobius-1-flash.json.gz",
+            ),
+            Build(
+                "vllm-sr/mobius-1-flash-FP8@1605cd405eba4a812ff7204cc465950428260278",
+                Size(9.0),
+                "past bound",
+                (
+                    "0.147 from vllm-sr's FP8 code in fp32, bound 0.111, top answer changed on 2 of 29. That code "
+                    "rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 "
+                    "build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334"
+                ),
+                name="mobius-1-flash:fp8",
+                reference="mobius/mobius-1-flash-fp8.json.gz",
+                distance=0.147,
+            ),
+        ),
+    ),
+    Model(
         "Kettei Core",
         KETTEI,
         place=0,

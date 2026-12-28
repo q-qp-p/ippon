@@ -8,7 +8,8 @@ fetches a URL or reads a path, as llama.cpp's server refuses them. `as_media` ta
 a path, a PIL image, a numpy array.
 
 A video is a clip's file (MP4, QuickTime, WebM or Matroska), named from its container's first bytes; its frames are
-decoded by the model's own decoder when it reads it (media/video.py).
+decoded by the model's own decoder when it reads it (media/video.py). A PDF goes where images go, and is read as its
+pages (media/pdf.py).
 
 Pixels are decoded only when a model reads the image (`load_rgb`), by Pillow, the decoder the creators' own code uses,
 so a JPEG decodes to the same pixels as theirs; it is imported then, so the CLI's checks run without it. A WAV clip's
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
 MediaKind = Literal["image", "audio", "video"]
 MAX_MEDIA_BYTES = 1 << 30  # decoded bytes per image, clip or video sent over HTTP or MCP; local files have no cap
 MAX_IMAGES = 12  # images in one request at most; encoded vision tokens are bounded per model in QwenImages
-IMAGE_FORMATS = ("png", "jpeg", "webp", "gif", "bmp", "tiff", "avif")  # what a request may send
+IMAGE_FORMATS = ("png", "jpeg", "webp", "gif", "bmp", "tiff", "avif", "pdf")  # what a request may send
 # a recording as a Mac or a phone saves it: decoded natively (native/src/audio.rs), a WAV of 16-bit PCM or float32 as
 # Liquid's code reads one
 AUDIO_FORMATS = ("wav", "mp3", "aac", "flac", "ogg", "aiff", "caf", "mp4", "quicktime", "webm", "matroska")
@@ -69,6 +70,7 @@ _NAMES = {
     "tiff": "TIFF",
     "avif": "AVIF",
     "wav": "WAV",
+    "pdf": "PDF",
 }
 _NAMES |= {"mp4": "MP4", "quicktime": "QuickTime", "webm": "WebM", "matroska": "Matroska"}
 _NAMES |= {"mp3": "MP3", "aac": "AAC", "flac": "FLAC", "ogg": "Ogg", "aiff": "AIFF", "caf": "CAF"}
@@ -113,18 +115,13 @@ class Media:
                     f"{where}: a HEIC photo, which ippon doesn't read: send it as JPEG, as "
                     "`sips -s format jpeg photo.heic --out photo.jpg` converts it on a Mac"
                 )
-            if kind == "image" and data.startswith(b"%PDF-"):
-                raise InvalidRequest(
-                    f"{where}: a PDF, which ippon doesn't read: send each page as an image, as "
-                    "`sips -s format png scan.pdf --out page.png` turns its first page into one on a Mac"
-                )
             if kind == "image":
                 what = (
                     f"a {_NAMES[found]} clip, not an image"
                     if found in AUDIO_ONLY
                     else "not an image in a format ippon reads"
                 )
-                raise InvalidRequest(f"{where}: {what} (PNG, JPEG, WebP, GIF, BMP, TIFF or AVIF)")
+                raise InvalidRequest(f"{where}: {what} (PNG, JPEG, WebP, GIF, BMP, TIFF, AVIF or PDF)")
             what = f"a {_NAMES.get(str(found), str(found))} image, not a clip" if found else "not an audio file"
             raise InvalidRequest(f"{where}: {what} (audio is {AUDIO_HELP})")
         return cls(kind, data, hashlib.sha256(data).hexdigest(), str(found))
@@ -148,6 +145,8 @@ def sniff(data: bytes) -> str | None:
         return "tiff"
     if _PPM.match(data[:32]):
         return "ppm"
+    if data.startswith(b"%PDF-"):
+        return "pdf"
     if data.startswith(b"ID3") or (data[:1] == b"\xff" and len(data) > 1 and data[1] & 0xF6 == 0xF0):
         return "mp3" if data.startswith(b"ID3") else "aac"  # an ID3 tag, or AAC's ADTS sync word
     if data[:1] == b"\xff" and len(data) > 1 and data[1] & 0xE0 == 0xE0:
@@ -191,7 +190,7 @@ def parse_media(value: object, kind: MediaKind, name: str | None = None) -> Medi
         mime, *params = (p.strip().lower() for p in header.split(";"))
         if not comma or "base64" not in params:
             raise InvalidRequest(f"{where}: only base64 data URIs are read (data:{kind}/...;base64,...)")
-        if not mime.startswith(kind + "/"):
+        if not mime.startswith(kind + "/") and not (kind == "image" and mime == "application/pdf"):
             raise InvalidRequest(f"{where}: a data URI of type {mime or 'none'!r} where {WHAT[kind]} goes")
     elif _URL.match(value):
         raise InvalidRequest(f"{where}: URLs are not fetched; send the {kind} itself, in base64 or as a data: URI")
@@ -211,7 +210,9 @@ def parse_media(value: object, kind: MediaKind, name: str | None = None) -> Medi
         raise InvalidRequest(f"{where}: not valid base64 (the standard alphabet, padded, without line breaks)")
     media = Media.of(data, kind, where)
     if media.format == "ppm":  # as_media's form for arrays, not one a request sends
-        raise InvalidRequest(f"{where}: not an image in a format ippon reads (PNG, JPEG, WebP, GIF, BMP, TIFF or AVIF)")
+        raise InvalidRequest(
+            f"{where}: not an image in a format ippon reads (PNG, JPEG, WebP, GIF, BMP, TIFF, AVIF or PDF)"
+        )
     return media
 
 
@@ -393,7 +394,8 @@ def check_images(images: Sequence[Media]) -> None:
     if len(images) > MAX_IMAGES:
         raise InvalidRequest(f"images: {len(images)} images in one request; at most {MAX_IMAGES}")
     for image in images:
-        image_size(image)
+        if image.format != "pdf":  # a PDF is opened by PDFium as it is read (media/pdf.py)
+            image_size(image)
 
 
 def load_rgb(media: Media, exif: bool, matte: tuple[int, int, int] | None = None) -> np.ndarray:

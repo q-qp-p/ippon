@@ -1,4 +1,5 @@
-"""NVIDIA ModelOpt checkpoints (`quantization_config.quant_method` "modelopt"), read as the MLX packings they are.
+"""NVIDIA ModelOpt and compressed-tensors checkpoints (`quantization_config.quant_method` "modelopt" or
+"compressed-tensors"), read as the MLX packings they are.
 
 ModelOpt stores an NVFP4 matrix as e2m1 codes two to a byte (the even element in the low nibble), one e4m3 scale per
 16 and an fp32 multiplier per tensor (`weight_scale_2`). MLX's NVFP4 is those bytes read four to a uint32, with the
@@ -6,6 +7,10 @@ multiplier ippon applies to Ollama's builds. An FP8 matrix is e4m3 values with o
 with every group scale 1 (e8m0 127) and that scale as the multiplier. So a load renames and reinterprets bytes and
 changes no value. The activation scales (`input_scale`) are left out: ippon multiplies fp16 or bf16 activations by the
 quantized weights, where NVIDIA's NVFP4 serving on Blackwell quantizes the activations too.
+
+A compressed-tensors FP8 build ("float-quantized", strategy "channel": vllm-sr's MOBIUS-1 Flash FP8) is e4m3 values with
+one scale per row, which names its matrices only by patterns: its e4m3 weights name them. It reads as MLX's MXFP8 with
+unit group scales and that scale as a multiplier per row, as ippon's kernels apply one to joined projections.
 
 `quantization` gives the per-matrix entries `quantization.Quantization.read` takes; `plan` maps stored tensors (from
 their headers, or the arrays MLX loaded) to the names, dtypes and shapes ippon reads, which `Weights.modelopt` applies.
@@ -19,7 +24,7 @@ from typing import Any
 
 from .errors import UnsupportedModel
 from .quantization import SCALE_2, scales_of
-from .safetensors import Tensor
+from .safetensors import COMPUTED, Tensor
 
 FORMATS = {
     "NVFP4": {"mode": "nvfp4", "bits": 4, "group_size": 16},
@@ -28,17 +33,22 @@ FORMATS = {
 UNIT_SCALE = 127  # e8m0's 2^0: an MXFP8 group scale of 1, an FP8 tensor's own scale being its multiplier
 E4M3 = ("F8_E4M3", "U8")  # e4m3 bytes as a header names them, and as MLX loads them
 LEFT_OUT = ".input_scale"  # the activations' scales, for serving that quantizes them
+CHANNEL = {**FORMATS["FP8"], "global_scale_convention": "multiplier"}  # an FP8 matrix with a scale per row
 
 
 def configured(config: Mapping[str, Any]) -> Mapping[str, Any] | None:
-    """A config's ModelOpt quantization, None when it has none."""
+    """A config's ModelOpt or compressed-tensors quantization, None when it has neither."""
     found = config.get("quantization_config")
-    return found if isinstance(found, Mapping) and found.get("quant_method") == "modelopt" else None
+    methods = ("modelopt", "compressed-tensors")
+    return found if isinstance(found, Mapping) and found.get("quant_method") in methods else None
 
 
-def quantization(found: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+def quantization(found: Mapping[str, Any]) -> dict[str, Any]:
     """Each quantized matrix's MLX packing, by its name without `.weight`, from a mixed-precision export's
-    `quantized_layers`; UnsupportedModel for another layout."""
+    `quantized_layers`; a compressed-tensors FP8 build's one packing (`CHANNEL`); UnsupportedModel for another
+    layout."""
+    if found.get("quant_method") == "compressed-tensors":
+        return channel_fp8(found)
     layers = found.get("quantized_layers")
     if found.get("quant_algo") != "MIXED_PRECISION" or not isinstance(layers, Mapping):
         raise UnsupportedModel(f"ModelOpt {found.get('quant_algo')!r}: ippon reads mixed-precision exports")
@@ -51,6 +61,28 @@ def quantization(found: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             raise UnsupportedModel(f"{name}: ModelOpt {layer!r} (ippon reads NVFP4 in groups of 16 and FP8)")
         entries[name] = {**FORMATS[algo], "global_scale_convention": "multiplier"}
     return entries
+
+
+def channel_fp8(found: Mapping[str, Any]) -> dict[str, Any]:
+    """A compressed-tensors config's FP8 matrices' MLX packing: e4m3 with one static scale per row, its activations
+    unquantized or brought to e4m3 per token as each call reads them; UnsupportedModel for another scheme."""
+    groups = found.get("config_groups")
+    schemes = list(groups.values()) if isinstance(groups, Mapping) else []
+    for scheme in schemes:
+        weights, inputs = scheme.get("weights") or {}, scheme.get("input_activations")
+        fp8 = {"num_bits": 8, "type": "float", "symmetric": True}
+        if (
+            found.get("format") != "float-quantized"
+            or any(weights.get(k) != v for k, v in {**fp8, "strategy": "channel", "dynamic": False}.items())
+            or (inputs is not None and any(inputs.get(k) != v for k, v in {**fp8, "strategy": "token"}.items()))
+            or scheme.get("output_activations") is not None
+        ):
+            raise UnsupportedModel(
+                f"compressed-tensors {found.get('format')!r} {scheme!r}: ippon reads FP8 with one scale per row"
+            )
+    if not schemes or found.get("kv_cache_scheme") is not None:
+        raise UnsupportedModel("compressed-tensors: ippon reads FP8 weights, with the KV cache in fp16 or bf16")
+    return dict(CHANNEL)
 
 
 @dataclass(frozen=True)
@@ -68,6 +100,8 @@ def plan(found: Sequence[Tensor], layers: Mapping[str, Mapping[str, Any]]) -> li
     """The tensors ippon reads from a ModelOpt checkpoint's `found` (headers or loaded arrays), its quantized matrices
     (`quantization`) packed as MLX packs them; UnsupportedModel for a matrix whose tensors don't match its format."""
     by_name = {t.name: t for t in found}
+    if layers == CHANNEL:  # compressed-tensors: every e4m3 weight is a quantized matrix
+        layers = {t.name.removesuffix(".weight"): CHANNEL for t in found if t.dtype in E4M3}
     steps, taken = [], set()
     for base, spec in layers.items():
         weight, scale = by_name.get(base + ".weight"), by_name.get(base + ".weight_scale")
@@ -84,10 +118,13 @@ def plan(found: Sequence[Tensor], layers: Mapping[str, Mapping[str, Any]]) -> li
             groups = Step(scales_of(name), "U8", scale.shape, scale.name)
         else:
             multiplier, scale_name = scale, None
-            if scale.dtype != "F32" or scale.shape not in ((), (1,)) or width % 32:
-                raise UnsupportedModel(f"{base}: FP8 needs one fp32 scale per tensor and a width in 32s")
+            per_row = layers[base] == CHANNEL and scale.shape == (rows, 1) and scale.dtype in COMPUTED
+            if not (per_row or (scale.dtype == "F32" and scale.shape in ((), (1,)))) or width % 32:
+                raise UnsupportedModel(
+                    f"{base}: FP8 needs one fp32 scale per tensor, or one per row, and a width in 32s"
+                )
             groups = Step(scales_of(name), "U8", (rows, width // 32), scale_name)
-        if multiplier.dtype != "F32" or multiplier.shape not in ((), (1,)):
+        if multiplier.shape != (rows, 1) and (multiplier.dtype != "F32" or multiplier.shape not in ((), (1,))):
             raise UnsupportedModel(f"{base}: a per-tensor multiplier must be one fp32 value")
         steps += [
             Step(name, "U32", (rows, width // 4), weight.name),

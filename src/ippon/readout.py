@@ -135,10 +135,12 @@ class CodeReadout:
     temperature: float
 
     @classmethod
-    def load(cls, ctx: LoadContext, model: ModelDir, codes: Sequence[str], temperature: float) -> CodeReadout:
-        """readout.safetensors's "weight", checked once here: CODE_ROWS rows, a code for each option shown, a
+    def load(
+        cls, ctx: LoadContext, model: ModelDir, codes: Sequence[str], temperature: float, key: str = "weight"
+    ) -> CodeReadout:
+        """readout.safetensors's tensor `key`, checked once here: CODE_ROWS rows, a code for each option shown, a
         positive finite temperature."""
-        weight = ctx.weights(model, ["readout.safetensors"]).get("weight", mx.float32)
+        weight = ctx.weights(model, ["readout.safetensors"]).get(key, mx.float32)
         if weight.shape[0] != CODE_ROWS:
             raise UnsupportedModel(f"{model.path}: the readout has {weight.shape[0]} codes, not {CODE_ROWS}")
         if not codes or len(codes) > CODE_ROWS or len(set(codes)) != len(codes):

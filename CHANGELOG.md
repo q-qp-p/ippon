@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **MOBIUS-1 Flash** - `ippon pull mobius-1-flash` runs vllm-sr's MOBIUS-1 Flash (9B, Apache-2.0) with yes or no,
+  choice, score and set questions. Every prompt is the same as vllm-sr's code gives, token for token, and the answers
+  are 0.0045 from its code in fp32 (bound 0.028). ippon reads the state once for all the questions, as the creator's
+  code does, and gives each read of a looped layer a cache of its own. ippon reads its text. Its images, videos, PDF
+  text layers and its six extension types are not supported yet.
+- **Set questions** - A set question (`{"type": "set", "criteria": {...}}`) asks which of its options apply. Each
+  option comes back as a yes or no answer, `<question>.<option>`, and `sets` holds the options over the question's
+  `threshold` (0.5 unless you give one). MOBIUS-1 Flash answers them.
+- **A question can refuse a cut state** - `"require_full_input": true` on a question makes ippon refuse a request
+  whose state does not fit the model's window, instead of shortening the state.
+- **FP8 builds in compressed-tensors** - `mobius-1-flash:fp8` loads vllm-sr's own FP8 build (9.0 GB), with one scale
+  per row. ippon reads each matrix as it is stored and keeps the activations in fp16 or bf16. Its answers are 0.204
+  from the BF16 build's, where vllm-sr's own FP8 code is 0.334 from them
+  ([accuracy.md](docs/accuracy.md#creators-quantized-builds)).
+- **PDFs** - Send a PDF where an image goes, in Python, from the command line (`--image scan.pdf`), through MCP or to
+  `ippon serve` (`data:application/pdf`). ippon renders each page as an image 1,280 pixels on its longer side, with
+  its forms and notes, as vllm-sr's MOBIUS code renders a page. A model that reads images then reads the pages in
+  order. A request holds at most 12 images, pages included. ippon told you before to turn each page into an image
+  yourself.
 - **Long states come back after a restart** - ippon now keeps long kept prefixes on disk. When a server restarts, or
   unloads an idle model and loads it again, it does not read an agent's long state again. On an M5 Pro, new questions
   about a 16,000-token state took 165 ms on Kettei Dot after a restart, against 2.16 s to read the state again (13x

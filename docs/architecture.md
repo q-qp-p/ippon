@@ -274,7 +274,7 @@ build's media status, and [Model status](models.md) shows these distinctions.
 
 | Request field | Content |
 |---|---|
-| `images` | base64 strings or `data:image/...;base64,` URIs |
+| `images` | base64 strings or `data:image/...;base64,` URIs. A PDF (`data:application/pdf;base64,`) is read as its pages, each an image 1,280 pixels on its longer side, at most 12 images in all |
 | `files` | images, videos and audio clips, distinguished by their bytes. An audio-only WebM or MP4 needs its `data:audio/...` URI, since its bytes look like a video's |
 | state `image_url` parts | inline data URIs, as many as the model's window holds. Remote URLs are refused |
 | `videos` | base64 strings or `data:video/...;base64,` URIs, read after the images |

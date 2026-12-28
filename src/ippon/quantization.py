@@ -244,15 +244,18 @@ def packed(
         raise UnsupportedModel(f"{name}: global_scale metadata requires a scale tensor")
     if len(global_scales) > 1:
         raise UnsupportedModel(f"{name}: ambiguous global scales")
-    if global_scales:  # NVFP4's (MLX's amax, or a multiplier), or an MXFP8 multiplier (a ModelOpt FP8 tensor's scale)
+    if global_scales:  # NVFP4's (MLX's amax, or a multiplier), or an MXFP8 multiplier (an FP8 tensor's or row's scale)
         kind, size = global_scales[0]
         if (
             spec.mode not in ("nvfp4", "mxfp8")
             or (spec.mode == "mxfp8" and spec.scale_convention != "multiplier")
             or kind not in COMPUTED
-            or size not in ((), (1,), shape[:-2])
+            or size
+            not in ((), (1,), shape[:-2], *([(shape[0], 1)] if spec.mode == "mxfp8" and len(shape) == 2 else []))
         ):
-            raise UnsupportedModel(f"{name}: global scale must be an NVFP4 or MXFP8 multiplier per tensor or expert")
+            raise UnsupportedModel(
+                f"{name}: global scale must be an NVFP4 or MXFP8 multiplier per tensor or expert, or MXFP8's per row"
+            )
     return spec
 
 

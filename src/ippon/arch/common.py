@@ -497,10 +497,11 @@ def hand_over(ops: Ops, layer: int, last: int, *arrays: mx.array | None) -> None
 @dataclass(frozen=True)
 class Recurrence:
     """Recurrent depth: blocks of layers read more than once within one pass, with no weights added (Fastino's GLiDE
-    9B, its decision_config.json "midloop"). Each block [a, b] (inclusive, in order, apart) is a function G of the
-    residual x entering layer a. Its `passes` P reads move x by damped Euler steps, x <- x + (G(x) - x) / P, each in
-    fp32 and rounded back to the residual's dtype, and the last x goes on to layer b + 1. P = 1 is the plain pass.
-    Only for a pass with no cache, since a block read again would overwrite what its first read kept."""
+    9B, its decision_config.json "midloop"; vllm-sr's MOBIUS-1 Flash, its "recurrence"). Each block [a, b] (inclusive,
+    in order, apart) is a function G of the residual x entering layer a. Its `passes` P reads (laps) move x by damped
+    Euler steps, x <- x + (G(x) - x) / P, each in fp32 and rounded back to the residual's dtype, and the last x goes on
+    to layer b + 1. P = 1 is the plain pass. Each lap of a layer is a step of its own in the way through the layers
+    (`way`), with a cache block of its own: a lap never overwrites what another kept, so a cache continues every lap."""
 
     blocks: tuple[tuple[int, int], ...]
     passes: int
@@ -510,6 +511,14 @@ class Recurrence:
             raise UnsupportedModel(f"recurrent depth {self}: a block is [first, last] and passes are 1 or more")
         if any(earlier[1] >= later[0] for earlier, later in zip(self.blocks, self.blocks[1:], strict=False)):
             raise UnsupportedModel(f"recurrent depth {self}: blocks go in order and must not overlap")
+
+    def way(self, layers: int) -> tuple[int, ...]:
+        """The layer each step of a pass reads, in order: every layer once, a block's layers once a lap."""
+        out: list[int] = []
+        for a, b in self.blocks:
+            out += range(len(out) and out[-1] + 1, a)
+            out += list(range(a, b + 1)) * self.passes
+        return (*out, *range(out[-1] + 1 if out else 0, layers))
 
     def step(self, entering: mx.array, out: mx.array) -> mx.array:
         """One damped Euler step from `entering` toward the block's output `out`."""
@@ -657,6 +666,14 @@ class Passes:
         one compiled trace."""
         return [None] * len(self.layers)
 
+    @property
+    def way(self) -> tuple[int, ...]:
+        """The layer each step of a pass reads: every layer once, or with `recurrence` a block's layers once a lap. A
+        cache holds a block for each step (`Hybrid.new_cache`)."""
+        if self.recurrence is None or self.recurrence.passes == 1:
+            return tuple(range(len(self.layers)))
+        return self.recurrence.way(len(self.layers))
+
     def mask_keys(self, r: Rows) -> Sequence[tuple[bool, int | None]]:
         """The (causal, window) masks the layers of pass `r` ask `mask` for: built once a pass, before the layers, so
         a compiled layer takes them as inputs instead of building them again."""
@@ -753,16 +770,16 @@ class Passes:
         at the marks; the read rows of the residual entering each of `taps`). Compiled (see above) with the ops'
         compile switch on the GPU, when every weight is an array and the rows are placed by the pass itself (`at`
         None); eagerly otherwise, and for the measuring Ops. With `recurrence`, its blocks of layers are read again as
-        it says."""
+        it says, each read of a layer with its own cache block (`way`)."""
         ops, last, kinds = self.ops, len(self.layers) - 1, self.layer_kinds
         compiled = self._compiled_layer() if at is None and keep.size and not self._oversized(x, r) else None
         kept: list[Snapshots] = []
-        blocks = cache.layers if cache is not None else [None] * len(self.layers)
+        blocks = cache.layers if cache is not None else [None] * len(self.way)
         if compiled is None:
 
-            def step(i: int, x: mx.array, pending: mx.array | None) -> tuple[mx.array, mx.array | None]:
+            def run(i: int, s: int, x: mx.array, pending: mx.array | None) -> tuple[mx.array, mx.array | None]:
                 read = keep if i == last else None
-                return self._layer(kinds[i], self.layers[i], x, pending, blocks[i], r, read, kept, constants, at)
+                return self._layer(kinds[i], self.layers[i], x, pending, blocks[s], r, read, kept, constants, at)
 
         else:
             for key in self.mask_keys(r):
@@ -775,9 +792,9 @@ class Passes:
             capacity = next((b.k.shape[2] for b in blocks if isinstance(b, Attention)), 0)
             call = compiled.start((x.shape, rows, reading, constants, capacity, tuple(shapes)))
 
-            def step(i: int, x: mx.array, pending: mx.array | None) -> tuple[mx.array, mx.array | None]:
-                block = blocks[i]
-                spec = (kinds[i], rows, reading if i == last else None, shapes[i], constants)
+            def run(i: int, s: int, x: mx.array, pending: mx.array | None) -> tuple[mx.array, mx.array | None]:
+                block = blocks[s]
+                spec = (kinds[i], rows, reading if i == last else None, shapes[s], constants)
                 x, pending, state, marks = call(x, pending, self.layers[i], block_arrays(block), arrays, spec)
                 if isinstance(block, Attention):
                     block.k, block.v = state
@@ -789,9 +806,12 @@ class Passes:
 
         recurrence = self.recurrence
         ends = {b: a for a, b in recurrence.blocks} if recurrence is not None and recurrence.passes > 1 else {}
-        if ends and cache is not None:
-            raise ValueError("a model with recurrent depth reads every pass whole, with no cache")
         starts = set(ends.values())
+        steps = iter(range(len(blocks)))  # each layer read, with its own cache block (`way`)
+
+        def step(i: int, x: mx.array, pending: mx.array | None) -> tuple[mx.array, mx.array | None]:
+            return run(i, next(steps), x, pending)
+
         pending: mx.array | None = None
         entering = x  # the residual entering the current block (`Recurrence`)
         tapped: list[mx.array] = []
@@ -1012,8 +1032,10 @@ class Hybrid(Passes):
     def new_cache(self, capacity: int, start: tuple[Any, Any] | None = None) -> HybridCache:
         c = self.config
         blocks = [
-            Attention.empty(c.kv_heads, capacity, c.head_dim, self.dtype) if kind == "full_attention" else Recurrent()
-            for kind in c.layer_types
+            Attention.empty(c.kv_heads, capacity, c.head_dim, self.dtype)
+            if c.layer_types[i] == "full_attention"
+            else Recurrent()
+            for i in self.way
         ]
         return HybridCache.of(blocks, start)
 

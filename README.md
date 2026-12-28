@@ -294,7 +294,7 @@ as their creators' code does. elephant-1 and joey-1 read each image where its `<
 each where an `<image>` mark sits. From the command line, `ippon decide MODEL request.json --image photo.jpg` (or
 `--video`, `--audio`) adds files to a request, and MCP tools accept local file paths directly too. A request to
 `ippon serve` carries them in its own `images`, `audio` and `videos` fields, each a list of base64 strings or data:
-URIs, beside the `state` and not inside it.
+URIs, beside the `state` and not inside it. A PDF goes where an image goes, and every image model reads its pages.
 
 ```python
 from ippon import Choice, Decider
@@ -365,7 +365,8 @@ downloads the build that `ippon pull --list` marks with a star. Add `:q8` after 
 own Q8_0 file). If you already have a model, give its folder, its GGUF file or `ollama://TAG` in place of the name.
 Every model answers yes or no, choice and score questions. d1-2B and d1-Omni-2B also answer
 [typed questions](src/ippon/skills/ippon/references/requests.md#typed-questions), such as a date read from the state
-or a box around a thing in an image.
+or a box around a thing in an image. MOBIUS-1 Flash also answers set questions, which pick every option that
+applies.
 
 **Text**
 
@@ -384,6 +385,7 @@ or a box around a thing in an image.
 | [Kev 9B](https://huggingface.co/jaredpalmer/kev-9b) | Jared Palmer | 9B | `kev-9b` | 19.5 GB with its base | Apache-2.0 |
 | [AutoTrust-Decider-Mini-9B](https://huggingface.co/autotrust/AutoTrust-Decider-Mini-9B) | AutoTrust | 9B | `autotrust-mini-9b` | 18.1 GB | Apache-2.0 |
 | [Nemotron 3.5 Decision 8B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16) | NVIDIA | 8B | `nemotron` | 17.0 GB | OpenMDW-1.1 |
+| [MOBIUS-1 Flash](https://huggingface.co/vllm-sr/mobius-1-flash) | vllm-sr | 9B | `mobius-1-flash` | 15.9 GB | Apache-2.0 |
 
 **Text and images**
 
@@ -411,6 +413,9 @@ or a box around a thing in an image.
 |---|---|---:|---|---:|---|
 | [d1-Omni-2B](https://huggingface.co/LiquidAI/d1-Omni-2B) | Liquid AI | 2B | `d1-omni-2b` | 4.3 GB | LFM Open License v1.0 |
 
+`mobius-1-flash:fp8` pulls vllm-sr's own [FP8 build](https://huggingface.co/vllm-sr/mobius-1-flash-FP8), 9.0 GB,
+and its answers sit closer to the full model's than vllm-sr's own FP8 code gives
+([accuracy](docs/accuracy.md#creators-quantized-builds)).
 `d1-2b:q8` pulls Liquid's own [Q8_0 file](https://huggingface.co/LiquidAI/d1-2B-GGUF) instead. It is 2.0 GB with
 its image encoder, which reads images and video too, a little further from Liquid's answers than the full model
 ([accuracy](docs/accuracy.md)). ippon runs models at full precision or 8-bit unless you ask

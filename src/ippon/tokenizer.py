@@ -173,6 +173,14 @@ class Tokenizer:
         mapping = _LITERAL.get()
         return bool(mapping) and any(p in t for t in texts for p in mapping or ())
 
+    def without_added(self) -> Tokenizer:
+        """The same tokenizer without its added tokens: every text read as ordinary text, a typed <|im_end|> as its
+        characters, as vllm-sr MOBIUS's code reads a caller's text (its prompt adds the template's tokens by id)."""
+        bare = _Tokenizer(self.backend.model)
+        bare.normalizer, bare.pre_tokenizer = self.backend.normalizer, self.backend.pre_tokenizer
+        bare.post_processor = self.backend.post_processor
+        return Tokenizer(bare)
+
     def encode(self, text: str) -> list[int]:
         return list(self._encoding(text).ids)
 

@@ -1,4 +1,4 @@
-"""Perplexity and d3: pinned creator prompts, code readouts, calibration and admission contracts."""
+"""Perplexity, d3 and MOBIUS: pinned creator prompts, code readouts, calibration and admission contracts."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from adapter_fixtures import question as q
 from ippon import hub, locate
 from ippon.adapter import AdapterBase, Hidden
 from ippon.adapters.d3 import D3Format
+from ippon.adapters.mobius import MobiusFormat
 from ippon.adapters.perplexity import (
     DEFAULT_MAX_LENGTH,
     MARKER,
@@ -215,6 +216,51 @@ def test_answers_take_d3s_shape() -> None:
     _, answer = fmt.answer(q({"type": "score", "criteria": ["low", "mid", "high"]}), [0.0, 0.0, 1.0])
     assert answer["score"] == 2.0
     assert answer["confidence"] == 1.0
+
+
+MOBIUS = "4b60ab29d4ad62381f4af3deffca7c731031cc88"  # vllm-sr/mobius-1-flash, which its reference was made from
+
+
+def mobius_format() -> MobiusFormat:
+    directory = snapshot("vllm-sr/mobius-1-flash", MOBIUS, "tokenizer.json", "decision_config.json")
+    config = json.loads((directory / "decision_config.json").read_text())
+    return MobiusFormat.of(directory / "tokenizer.json", config, CodeReadout(mx.zeros((255, 1)), config["codes"], 1.0))
+
+
+def test_mobius_prompts_and_token_counts_match_its_creators_code() -> None:
+    """Every prompt of the reference, with its state block, the questions listed in front of the state (none past
+    64, or when the list would pass 65,536 tokens) and each set read as one question an option."""
+    renderings(
+        mobius_format(), [c for c in cases(ROOT / "references/mobius/mobius-1-flash.json.gz") if "prompts" in c], 20
+    )
+
+
+def test_a_mobius_set_answers_as_its_creators_server_gives_it() -> None:
+    """A set comes back as a noul for each option, "<set>.<option>", in its place among the answers, with the
+    options over its threshold in "sets" and the threshold in "thresholds"."""
+    fmt = mobius_format()
+    request = parse_request(
+        {
+            "state": "Order 1182 arrived with a cracked lid and a missing charger.",
+            "questions": {
+                "broken": {"type": "noul", "instructions": "Is anything broken?"},
+                "issues": {"type": "set", "criteria": {"damage": "damaged", "missing": "missing", "late": "late"}},
+            },
+        }
+    )
+    rendering = fmt.render(request)
+    issues = request.questions[1]
+    typed = fmt.typed_answer(rendering, issues, mx.array([[0.1, 0.9], [0.4, 0.6], [0.8, 0.2]]))
+    response = fmt.respond(rendering, {"answers": {"broken": {"type": "noul", "noul": 0.7}, "issues": typed}})
+    assert response["answers"] == {
+        "broken": {"type": "noul", "noul": 0.7},
+        **{
+            f"issues.{o}": {"type": "noul", "noul": pytest.approx(p)}
+            for o, p in (("damage", 0.9), ("missing", 0.6), ("late", 0.2))
+        },
+    }
+    assert response["sets"]["issues"]["selected"] == ["damage", "missing"]
+    assert response["thresholds"] == {"issues": 0.5}
 
 
 class Lora:

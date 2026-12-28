@@ -270,6 +270,11 @@ class Format(Protocol):
         """The usage the creator's server reports for this request: {"input_tokens": ..., "output_tokens": ...}."""
         ...
 
+    def respond(self, rendering: Rendering, response: dict[str, Any]) -> dict[str, Any]:
+        """The response body as the creator's server gives it, from ippon's, which answers each question under its id
+        (`FormatBase.respond`)."""
+        ...
+
     def most_options(self, kind: QuestionType) -> int | None:
         """The most options (a score's levels) a question of `kind` may have; None for no fixed count."""
         ...
@@ -352,6 +357,11 @@ class FormatBase:
 
     def usage(self, rendering: Rendering) -> dict[str, int]:
         return {"input_tokens": self.input_tokens(rendering), "output_tokens": 0}
+
+    def respond(self, rendering: Rendering, response: dict[str, Any]) -> dict[str, Any]:
+        """The response body as the creator's server gives it: ippon's as it is, by default (vllm-sr MOBIUS's server
+        answers a set option by option)."""
+        return response
 
     def classify_request(self, text: str) -> dict[str, Any]:
         raise UnsupportedModel("classify() is for classifiers; ask this model questions with decide()")

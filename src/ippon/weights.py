@@ -133,7 +133,8 @@ class Weights:
 
     def _global_scale(self, name: str) -> tuple[list[str], mx.array | None]:
         """The tensor names of `name`'s global scale (at most one, as `packed` checks) and the scale itself in fp32:
-        NVFP4's multiplier, one per tensor or per expert, finite and positive."""
+        NVFP4's multiplier, one per tensor or per expert, or an FP8 matrix's, one per tensor or per row, finite and
+        positive."""
         found = [k for k in global_scale_names(name) if k in self.tensors]
         if not found:
             return found, None
@@ -177,6 +178,7 @@ class Weights:
             return array if dtype is None else array.astype(dtype)
         assert scales is not None
         scale_names, global_scale = self._global_scale(name)
+        per_row = global_scale is not None and global_scale.ndim == 2  # [rows, 1]: a compressed-tensors FP8 matrix's
         q = QuantizedMatrix(
             array,
             scales,
@@ -184,8 +186,9 @@ class Weights:
             spec.bits,
             spec.group_size,
             mode=spec.mode,
-            global_scale=global_scale,
+            global_scale=None if per_row else global_scale,
             global_scale_is_amax=spec.global_scale_is_amax(scale_names[0] if scale_names else None),
+            row_multiplier=global_scale.reshape(-1) if per_row and global_scale is not None else None,
         )
         for key in (name, scales_of(name), biases_of(name), *scale_names):
             if key in self.tensors:

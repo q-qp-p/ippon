@@ -1,0 +1,776 @@
+[
+ {
+  "name": "set",
+  "request": {
+   "state": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank.",
+   "questions": {
+    "teams": {
+     "type": "set",
+     "instructions": "Which teams must act on this ticket?",
+     "criteria": {
+      "billing": "Charges, refunds and invoices",
+      "shipping": "Deliveries and returns",
+      "accounts": "Logins and passwords",
+      "legal": null
+     },
+     "threshold": 0.4
+    }
+   }
+  }
+ },
+ {
+  "name": "set-undescribed",
+  "request": {
+   "state": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank.",
+   "questions": {
+    "topics": {
+     "type": "set",
+     "criteria": {
+      "refund": null,
+      "delivery": null,
+      "fraud": null
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "set-beside-the-core",
+  "request": {
+   "state": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank.",
+   "questions": {
+    "refund": {
+     "type": "noul",
+     "instructions": "Is the customer asking for a refund?"
+    },
+    "teams": {
+     "type": "set",
+     "instructions": "Which teams must act?",
+     "criteria": {
+      "billing": "Charges, refunds and invoices",
+      "shipping": "Deliveries and returns",
+      "accounts": "Logins and passwords",
+      "legal": null
+     }
+    },
+    "team": {
+     "type": "choice",
+     "instructions": "Which team leads?",
+     "criteria": {
+      "billing": "Charges, refunds and invoices",
+      "shipping": "Deliveries and returns",
+      "accounts": "Logins and passwords",
+      "legal": null
+     },
+     "require_full_input": true
+    },
+    "mood": {
+     "type": "score",
+     "instructions": "How upset is the customer?",
+     "criteria": [
+      "calm",
+      "annoyed",
+      "angry"
+     ],
+     "require_full_input": true
+    }
+   }
+  }
+ },
+ {
+  "name": "64-questions",
+  "request": {
+   "state": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank.",
+   "questions": {
+    "q0": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 0?"
+    },
+    "q1": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 1?"
+    },
+    "q2": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 2?"
+    },
+    "q3": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 3?"
+    },
+    "q4": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 4?"
+    },
+    "q5": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 5?"
+    },
+    "q6": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 6?"
+    },
+    "q7": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 7?"
+    },
+    "q8": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 8?"
+    },
+    "q9": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 9?"
+    },
+    "q10": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 10?"
+    },
+    "q11": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 11?"
+    },
+    "q12": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 12?"
+    },
+    "q13": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 13?"
+    },
+    "q14": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 14?"
+    },
+    "q15": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 15?"
+    },
+    "q16": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 16?"
+    },
+    "q17": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 17?"
+    },
+    "q18": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 18?"
+    },
+    "q19": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 19?"
+    },
+    "q20": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 20?"
+    },
+    "q21": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 21?"
+    },
+    "q22": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 22?"
+    },
+    "q23": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 23?"
+    },
+    "q24": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 24?"
+    },
+    "q25": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 25?"
+    },
+    "q26": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 26?"
+    },
+    "q27": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 27?"
+    },
+    "q28": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 28?"
+    },
+    "q29": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 29?"
+    },
+    "q30": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 30?"
+    },
+    "q31": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 31?"
+    },
+    "q32": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 32?"
+    },
+    "q33": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 33?"
+    },
+    "q34": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 34?"
+    },
+    "q35": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 35?"
+    },
+    "q36": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 36?"
+    },
+    "q37": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 37?"
+    },
+    "q38": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 38?"
+    },
+    "q39": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 39?"
+    },
+    "q40": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 40?"
+    },
+    "q41": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 41?"
+    },
+    "q42": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 42?"
+    },
+    "q43": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 43?"
+    },
+    "q44": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 44?"
+    },
+    "q45": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 45?"
+    },
+    "q46": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 46?"
+    },
+    "q47": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 47?"
+    },
+    "q48": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 48?"
+    },
+    "q49": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 49?"
+    },
+    "q50": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 50?"
+    },
+    "q51": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 51?"
+    },
+    "q52": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 52?"
+    },
+    "q53": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 53?"
+    },
+    "q54": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 54?"
+    },
+    "q55": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 55?"
+    },
+    "q56": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 56?"
+    },
+    "q57": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 57?"
+    },
+    "q58": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 58?"
+    },
+    "q59": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 59?"
+    },
+    "q60": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 60?"
+    },
+    "q61": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 61?"
+    },
+    "q62": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 62?"
+    },
+    "q63": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 63?"
+    }
+   }
+  }
+ },
+ {
+  "name": "65-questions",
+  "request": {
+   "state": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank.",
+   "questions": {
+    "q0": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 0?"
+    },
+    "q1": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 1?"
+    },
+    "q2": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 2?"
+    },
+    "q3": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 3?"
+    },
+    "q4": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 4?"
+    },
+    "q5": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 5?"
+    },
+    "q6": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 6?"
+    },
+    "q7": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 7?"
+    },
+    "q8": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 8?"
+    },
+    "q9": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 9?"
+    },
+    "q10": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 10?"
+    },
+    "q11": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 11?"
+    },
+    "q12": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 12?"
+    },
+    "q13": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 13?"
+    },
+    "q14": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 14?"
+    },
+    "q15": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 15?"
+    },
+    "q16": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 16?"
+    },
+    "q17": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 17?"
+    },
+    "q18": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 18?"
+    },
+    "q19": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 19?"
+    },
+    "q20": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 20?"
+    },
+    "q21": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 21?"
+    },
+    "q22": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 22?"
+    },
+    "q23": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 23?"
+    },
+    "q24": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 24?"
+    },
+    "q25": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 25?"
+    },
+    "q26": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 26?"
+    },
+    "q27": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 27?"
+    },
+    "q28": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 28?"
+    },
+    "q29": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 29?"
+    },
+    "q30": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 30?"
+    },
+    "q31": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 31?"
+    },
+    "q32": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 32?"
+    },
+    "q33": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 33?"
+    },
+    "q34": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 34?"
+    },
+    "q35": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 35?"
+    },
+    "q36": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 36?"
+    },
+    "q37": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 37?"
+    },
+    "q38": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 38?"
+    },
+    "q39": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 39?"
+    },
+    "q40": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 40?"
+    },
+    "q41": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 41?"
+    },
+    "q42": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 42?"
+    },
+    "q43": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 43?"
+    },
+    "q44": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 44?"
+    },
+    "q45": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 45?"
+    },
+    "q46": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 46?"
+    },
+    "q47": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 47?"
+    },
+    "q48": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 48?"
+    },
+    "q49": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 49?"
+    },
+    "q50": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 50?"
+    },
+    "q51": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 51?"
+    },
+    "q52": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 52?"
+    },
+    "q53": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 53?"
+    },
+    "q54": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 54?"
+    },
+    "q55": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 55?"
+    },
+    "q56": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 56?"
+    },
+    "q57": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 57?"
+    },
+    "q58": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 58?"
+    },
+    "q59": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 59?"
+    },
+    "q60": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 60?"
+    },
+    "q61": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 61?"
+    },
+    "q62": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 62?"
+    },
+    "q63": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 63?"
+    },
+    "q64": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 64?"
+    }
+   }
+  }
+ },
+ {
+  "name": "set-past-the-list",
+  "request": {
+   "state": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank.",
+   "questions": {
+    "words": {
+     "type": "set",
+     "instructions": "Which words does the ticket use?",
+     "criteria": {
+      "word 0": null,
+      "word 1": null,
+      "word 2": null,
+      "word 3": null,
+      "word 4": null,
+      "word 5": null,
+      "word 6": null,
+      "word 7": null,
+      "word 8": null,
+      "word 9": null,
+      "word 10": null,
+      "word 11": null,
+      "word 12": null,
+      "word 13": null,
+      "word 14": null,
+      "word 15": null,
+      "word 16": null,
+      "word 17": null,
+      "word 18": null,
+      "word 19": null,
+      "word 20": null,
+      "word 21": null,
+      "word 22": null,
+      "word 23": null,
+      "word 24": null,
+      "word 25": null,
+      "word 26": null,
+      "word 27": null,
+      "word 28": null,
+      "word 29": null,
+      "word 30": null,
+      "word 31": null,
+      "word 32": null,
+      "word 33": null,
+      "word 34": null,
+      "word 35": null,
+      "word 36": null,
+      "word 37": null,
+      "word 38": null,
+      "word 39": null,
+      "word 40": null,
+      "word 41": null,
+      "word 42": null,
+      "word 43": null,
+      "word 44": null,
+      "word 45": null,
+      "word 46": null,
+      "word 47": null,
+      "word 48": null,
+      "word 49": null,
+      "word 50": null,
+      "word 51": null,
+      "word 52": null,
+      "word 53": null,
+      "word 54": null,
+      "word 55": null,
+      "word 56": null,
+      "word 57": null,
+      "word 58": null,
+      "word 59": null
+     }
+    },
+    "q0": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 0?"
+    },
+    "q1": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 1?"
+    },
+    "q2": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 2?"
+    },
+    "q3": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 3?"
+    },
+    "q4": {
+     "type": "noul",
+     "instructions": "Does the ticket mention the number 4?"
+    }
+   }
+  }
+ },
+ {
+  "name": "empty-state",
+  "request": {
+   "state": "",
+   "questions": {
+    "any": {
+     "type": "noul",
+     "instructions": "Is there a question?"
+    }
+   }
+  }
+ },
+ {
+  "name": "array-state",
+  "request": {
+   "state": [
+    {
+     "from": "customer",
+     "text": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank."
+    },
+    {
+     "from": "agent",
+     "text": "We are on it."
+    }
+   ],
+   "questions": {
+    "answered": {
+     "type": "noul",
+     "instructions": "Has the agent replied?"
+    }
+   }
+  }
+ },
+ {
+  "name": "score-11",
+  "request": {
+   "state": "Order #48213 was charged twice on my card ending 4417: once on 3 October for $129.00 and again on 4 October for the same amount. I only placed one order. Your chat assistant told me a refund would arrive in five days, but nothing has come back after two weeks. I have been a customer since 2019 and this is the first problem I have had. Please reverse the second charge and confirm by email. If this is not fixed by Friday I will dispute it with my bank.",
+   "questions": {
+    "level": {
+     "type": "score",
+     "instructions": "How urgent?",
+     "criteria": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "no-state",
+  "request": {
+   "state": null,
+   "questions": {
+    "any": {
+     "type": "noul",
+     "instructions": "Is there a question?"
+    }
+   }
+  }
+ }
+]
