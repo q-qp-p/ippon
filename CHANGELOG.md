@@ -12,6 +12,9 @@
   `threshold` (0.5 unless you give one). MOBIUS-1 Flash answers them.
 - **A question can refuse a cut state** - `"require_full_input": true` on a question makes ippon refuse a request
   whose state does not fit the model's window, instead of shortening the state.
+- **`:q8` takes the creator's own 8-bit build** - When a creator publishes an 8-bit build, `FAMILY:q8` now loads it,
+  and ippon no longer quantizes the full model on your Mac instead. `mobius-1-flash:q8` loads vllm-sr's FP8 build
+  (9.0 GB, not 15.9 GB), and `d1-omni-2b:q8` and `h2o:q8` load their creators' Q8_0 files.
 - **FP8 builds in compressed-tensors** - `mobius-1-flash:fp8` loads vllm-sr's own FP8 build (9.0 GB), with one scale
   per row. ippon reads each matrix as it is stored and keeps the activations in fp16 or bf16. Its answers are 0.204
   from the BF16 build's, where vllm-sr's own FP8 code is 0.334 from them

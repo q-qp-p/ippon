@@ -185,9 +185,16 @@ def test_a_name_carries_its_precision_but_a_creators_build_keeps_its_own() -> No
     assert names.resolve("kettei-core:q8") == names.resolve("kettei-core")
     assert names.named_precision("Kettei-Core:Q8", "auto") == "q8"
     assert names.named_precision("kettei-core", "auto") == "auto"
-    # a creator's own verified 8-bit build is what :q8 takes (Liquid's Q8_0, 2 GB, never 3.8 GB quantized here)
+    # a creator's own 8-bit build is what :q8 takes (Liquid's Q8_0, 2 GB, never 3.8 GB quantized here), verified or
+    # not (vllm-sr's FP8 build, 9.0 GB, past its bound), and another publisher's only when verified (Ollama's is not)
     assert (names.find("d1-2b:q8")[0].name, names.precision_of("d1-2b:q8")) == ("d1-2b:q8_0", None)
-    assert names.find("h2o:q8")[0].kind == "safetensors"  # its own Q8_0 unverified: ippon quantizes the checkpoint
+    assert (names.find("mobius-1-flash:q8")[0].name, names.precision_of("mobius-1-flash:q8")) == (
+        "mobius-1-flash:fp8",
+        None,
+    )
+    assert (
+        names.find("d3-mini:q8")[0].kind == "safetensors"
+    )  # Ollama's MXFP8 past bound: ippon quantizes the checkpoint
     assert names.find("d1-2b:q8_0")[0].kind == "gguf"  # Liquid's own 8-bit file, loaded as published
     assert names.find("clef-flash:fp16")[0].name == "clef-flash:bf16"  # not Cloudflare's 8-bit MLX build
     assert names.precision_of("d1-2b:q8_0") is None

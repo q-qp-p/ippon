@@ -279,15 +279,22 @@ def is_name(model: str | Path) -> bool:
 PRECISIONS = (*QUANTIZED, *FULL)
 
 
-# A creator's own 8-bit build, by its tag: FAMILY:q8 takes a verified one where the family has it (d1-2b:q8 is the
-# creator's Q8_0 file, 2 GB), rather than quantizing the full-precision build here (3.8 GB downloaded, unverified)
+# An 8-bit build, by its tag: FAMILY:q8 takes the creator's own where it publishes one (d1-2b:q8 is Liquid's Q8_0
+# file, 2 GB; mobius-1-flash:q8 vllm-sr's FP8 build, 9.0 GB), or a verified one from another publisher, rather than
+# quantizing the full-precision build here (3.8 GB and 15.9 GB downloaded, unverified)
 OWN_EIGHT_BIT = tuple(name for name, tag in TAGS.items() if tag.bits == 8)
 
 
 def own_eight_bit(family: str) -> tuple[Named, ...]:
-    """The family's own 8-bit builds (OWN_EIGHT_BIT) whose answers are verified: an unverified one is never taken over
-    the full-precision build quantized here."""
-    return tuple(n for n in families().get(family, ()) if n.tag in OWN_EIGHT_BIT and n.build.status == "verified")
+    """The family's 8-bit builds (OWN_EIGHT_BIT) that FAMILY:q8 takes: those its creator publishes, in the Hub
+    organisation of its checkpoint, whatever their status, and those of other publishers whose answers are verified."""
+    builds = families().get(family, ())
+    creator = parse(builds[0].build.load).repo.partition("/")[0].lower() if builds else ""
+
+    def creators(n: Named) -> bool:
+        return parse(n.build.load).repo.partition("/")[0].lower() == creator
+
+    return tuple(n for n in builds if n.tag in OWN_EIGHT_BIT and (creators(n) or n.build.status == "verified"))
 
 
 def title(model: str | Path) -> str:
@@ -344,6 +351,8 @@ def find(name: str) -> tuple[Named, str]:
                 name, spoken(list(dict.fromkeys([*computed, *(n.name for n in builds if not n.low_bit)])))
             )
         if tag == "q8" and (own := own_eight_bit(family)) and (picked := recommended(own)):
+            if picked[0].build.status != "verified":  # only its creator's own are taken unverified
+                return picked[0], f"{family}'s own 8-bit build, from its creator"
             return picked[0], f"{family}'s own 8-bit build ({picked[1]})"
         if tag in PRECISIONS:  # ippon computes it at that precision, from a build stored at full precision
             builds = tuple(n for n in builds if n.kind == "safetensors" and n.tag in FULL)

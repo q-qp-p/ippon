@@ -361,8 +361,8 @@ ippon supports the decision models that are practical on a Mac, from creators wh
 reference code. Kettei Core and Kettei Dot sit first, and each section orders the rest by public benchmark score
 per gigabyte of memory (highest value per GB first; models without a public board score sit at the end). Each name
 downloads the build that `ippon pull --list` marks with a star. Add `:q8` after any name to run it at 8-bit
-(`kettei-core:q8`). If the creator publishes a verified 8-bit build, `:q8` takes that build (`d1-2b:q8` is Liquid's
-own Q8_0 file). If you already have a model, give its folder, its GGUF file or `ollama://TAG` in place of the name.
+(`kettei-core:q8`). If the creator publishes its own 8-bit build, `:q8` takes that build (`d1-2b:q8` is Liquid's
+own Q8_0 file, and `mobius-1-flash:q8` vllm-sr's own FP8 build). If you already have a model, give its folder, its GGUF file or `ollama://TAG` in place of the name.
 Every model answers yes or no, choice and score questions. d1-2B and d1-Omni-2B also answer
 [typed questions](src/ippon/skills/ippon/references/requests.md#typed-questions), such as a date read from the state
 or a box around a thing in an image. MOBIUS-1 Flash also answers set questions, which pick every option that
