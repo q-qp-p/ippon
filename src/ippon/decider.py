@@ -22,6 +22,7 @@ import os
 import threading
 import time
 import warnings
+from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
@@ -64,7 +65,7 @@ from .errors import (
 from .media.decode import check_images
 from .media.pdf import with_pages
 from .options import PERIOD_S, Reads, Strategy, Truncation, validate_load_options
-from .plan import DEFAULT_CHUNK
+from .plan import DEFAULT_CHUNK, Prompt
 from .precision import DTYPES, FP16_CEILING, PeakOps
 from .prefix_files import Shelf, fingerprint, stamp
 from .prefixes import Prefixes
@@ -220,6 +221,7 @@ class Decider:
             strategy=strategy,
             truncation=truncation,
         )
+        model, precision = names.own_build(model, precision)  # nemotron at q4: NVIDIA's own 4-bit build
         asked = names.named_precision(model, precision)  # what precision or a short name (kettei-core:q4) asks for
         meant = get_precision(asked)
         chosen = resolve(profile, switched=switches)
@@ -785,9 +787,20 @@ class Decider:
             self.backbone.media = MediaRows(eager, later)
         try:
             results: list[Result | None] = [None] * len(renderings)
-            prompts = [r.prompts for r in renderings]
-            for i, hidden, kept in read_requests(self.backbone, prompts, self.chunk, self.strategy, self.prefixes):
-                results[i] = replace(self._finish(renderings[i], hidden), kept_tokens=kept)
+            parts = [(i, at) for i, r in enumerate(renderings) for at in parted(r.prompts, self.backbone.block)]
+            left = Counter(i for i, _ in parts)
+            hidden: list[list[mx.array | None]] = [[None] * len(r.prompts) for r in renderings]
+            kept = [0] * len(renderings)
+            prompts = [[renderings[i].prompts[k] for k in at] for i, at in parts]
+            for n, got, reused in read_requests(self.backbone, prompts, self.chunk, self.strategy, self.prefixes):
+                i, at = parts[n]
+                for k, h in zip(at, got, strict=True):
+                    hidden[i][k] = h
+                kept[i] += reused
+                left[i] -= 1
+                if not left[i]:  # every part read: the request is finished now, before the next is read
+                    done = [h for h in hidden[i] if h is not None]
+                    results[i] = replace(self._finish(renderings[i], done), kept_tokens=kept[i])
         finally:
             self.backbone.media = None
         assert all(r is not None for r in results)
@@ -843,6 +856,17 @@ class Decider:
             response["unsure"] = result.unsure(request.unsure_below)
         phase("answer")
         return result
+
+
+def parted(prompts: Sequence[Prompt], block: bool) -> list[list[int]]:
+    """A rendering's prompts (by index) as the parts the runtime reads each as a plan of its own: those that run with
+    one adapter, from one place, and on a block backbone start with the same blocks (vllm-sr MOBIUS's extensions read
+    their own state, or a video in windows); all of them, as one part, otherwise."""
+    parts: dict[tuple[object, ...], list[int]] = {}
+    for k, p in enumerate(prompts):
+        blocks = p.tokens[: max(p.marks)] if block and p.marks else ()
+        parts.setdefault((p.adapter, p.adapt_from, p.marks if block else (), blocks), []).append(k)
+    return list(parts.values())
 
 
 def free_memory() -> None:

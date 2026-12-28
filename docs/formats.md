@@ -51,11 +51,11 @@ that ippon has not measured counts as noticeable at 6 bits and as a lot below, b
 
 | Model | 6-bit | 4-bit |
 |---|---|---|
-| `d1-2b` | close (4.6 points, top answer changed on 0 of 28) | noticeable (22.7 points, top answer changed on 3 of 28) |
-| `d1-omni-2b` | close (3.7 points, top answer changed on 0 of 28) | noticeable (20.5 points, top answer changed on 3 of 28) |
+| `d1-2b` | close (4.6 points, top answer changed on 0 of 28) | Liquid's own Q4_0 build, noticeable (21.3 points, top answer changed on 3 of 30) |
+| `d1-omni-2b` | close (3.7 points, top answer changed on 0 of 28) | Liquid's own Q4_0 build, noticeable (16.4 points, top answer changed on 3 of 30) |
 | `d3-flash` | close (8.2 points, top answer changed on 0 of 20) | a lot (39.0 points, top answer changed on 1 of 20) |
 | `d3-mini` | close (3.3 points, top answer changed on 0 of 20) | a lot (38.9 points, top answer changed on 1 of 20) |
-| `d3.1-nano` | close (9.0 points, top answer changed on 0 of 20) | noticeable (23.5 points, top answer changed on 2 of 20) |
+| `d3.1-nano` | close (9.0 points, top answer changed on 0 of 20) | vllm-sr's own INT4 build, noticeable (11.1 points, top answer changed on 1 of 20) |
 | `elephant` | noticeable (14.1 points, top answer changed on 0 of 27) | a lot (52.1 points, top answer changed on 2 of 27) |
 | `glide-2b` | noticeable (12.9 points, top answer changed on 0 of 20) | noticeable (20.1 points, top answer changed on 0 of 20) |
 | `glide-9b` | noticeable (10.8 points, top answer changed on 0 of 20) | noticeable (23.4 points, top answer changed on 4 of 20) |
@@ -67,12 +67,14 @@ that ippon has not measured counts as noticeable at 6 bits and as a lot below, b
 | `kettei-dot` | noticeable (23.5 points, top answer changed on 2 of 20) | a lot (48.0 points, top answer changed on 4 of 20) |
 | `kev-4b` | noticeable (5.3 points, top answer changed on 1 of 20) | noticeable (21.6 points, top answer changed on 5 of 20) |
 | `kev-9b` | close (3.9 points, top answer changed on 0 of 20) | a lot (29.9 points, top answer changed on 1 of 20) |
-| `nemotron` | noticeable (12.1 points, top answer changed on 0 of 25) | a lot (51.3 points, top answer changed on 2 of 25) |
+| `mobius-1-flash` | noticeable (18.7 points, top answer changed on 1 of 31) | vllm-sr's own INT4 build, a lot (26.0 points, top answer changed on 5 of 31) |
+| `nemotron` | noticeable (12.1 points, top answer changed on 0 of 25) | NVIDIA's own NVFP4 build, noticeable (19.2 points, top answer changed on 2 of 25) |
 | `pplx-flash` | noticeable (6.6 points, top answer changed on 1 of 15) | noticeable (16.0 points, top answer changed on 0 of 15) |
 | `torchcast` | close (7.6 points, top answer changed on 0 of 26) | a lot (43.1 points, top answer changed on 3 of 26) |
 
-`nemotron:nvfp4`, NVIDIA's own quantization-aware NVFP4 build, is noticeable (19.2 points, top answer changed on 2
-of 25).
+When a creator publishes its own 8-bit or 4-bit build, `FAMILY:q8` and `FAMILY:q4` load that build, and so does the
+family's name with `--precision q8` or `q4`. ippon then does not quantize the model itself, and the table gives the
+creator's build.
 
 ippon refuses 2-bit and 3-bit builds, W8A8, and GGUF types other than those in the table below. The error names an
 8-bit or full-precision build to use instead.

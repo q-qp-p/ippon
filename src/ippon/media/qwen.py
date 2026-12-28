@@ -328,7 +328,7 @@ class VisionConfig:
     @classmethod
     def from_hf(cls, config: Mapping[str, Any]) -> VisionConfig:
         v = config.get("vision_config")
-        if not isinstance(v, Mapping) or v.get("model_type") != "qwen3_5_vision":
+        if not isinstance(v, Mapping) or v.get("model_type") not in ("qwen3_5_vision", "qwen3_5"):  # MOBIUS: qwen3_5
             raise UnsupportedModel("not a Qwen3.5 vision tower (vision_config.model_type 'qwen3_5_vision')")
         rope = v.get("rope_parameters") or {}
         if rope.get("rope_type", "axial") != "axial":
@@ -715,8 +715,9 @@ class QwenImages:
         return resized
 
     def patches(self, rgb: np.ndarray) -> Patches:
-        """A decoded image as the tower takes it."""
-        return preprocess(rgb, self.config)
+        """A decoded image as the tower takes it; [2, H, W, 3], two frames at the size the tower reads them, as one
+        temporal patch (a video's moment, vllm-sr MOBIUS's)."""
+        return patches(rgb, self.config) if rgb.ndim == 4 else preprocess(rgb, self.config)
 
     def rows(self, images: Sequence[Media]) -> tuple[list[tuple[int, ...]], dict[int, np.ndarray]]:
         """Each image's placeholders, in order, and the resized pixels decoded to count them (by digest, for `encode`).
@@ -774,6 +775,11 @@ class QwenImages:
             for image in rendering.request.images:
                 digest = media_digest(image.sha256)
                 needed.setdefault(digest, rendering.pixels.get(digest, image))
+        return self.encode_pixels(needed)
+
+    def encode_pixels(self, needed: Mapping[int, Any]) -> dict[int, mx.array]:
+        """The rows of pictures by digest, from their pixels at the size the tower reads (or the media to decode):
+        those kept from before, the rest through the tower in one call."""
         return encode_kept(self._kept, needed, self._through_tower)
 
     def _through_tower(self, new: dict[int, Any]) -> dict[int, dict[int, mx.array]]:

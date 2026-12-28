@@ -40,10 +40,19 @@ def served(request: dict) -> dict:
         return request
     body = {k: v for k, v in request.items() if k not in ("images", "videos")}
     body["files"] = [
-        f"data:{TYPES[Path(p).suffix.lower()]};base64," + base64.b64encode((MEDIA / p).read_bytes()).decode()
+        f"data:{TYPES[Path(p).suffix.lower()]};base64," + base64.b64encode(found(p).read_bytes()).decode()
         for p in paths
     ]
     return body
+
+
+def found(name: str) -> Path:
+    """A media file named in a reference, looked up as the creators' reference makers look it up: in MEDIA, then its
+    images/ and videos/."""
+    for folder in (MEDIA, MEDIA / "images", MEDIA / "videos"):
+        if (folder / name).is_file():
+            return folder / name
+    raise FileNotFoundError(f"{name}: not in {MEDIA} or its images/ and videos/")
 
 
 def main() -> None:

@@ -383,11 +383,14 @@ def test_a_modelopt_export_reads_as_mlx_packings_at_its_own_values(tmp_path: Pat
     assert np.array(product.astype(mx.float32)).tolist() == [[448.0, 0.0]]
 
 
-def test_a_compressed_tensors_fp8_build_reads_as_mxfp8_with_a_multiplier_per_row(tmp_path: Path) -> None:
+def test_compressed_tensors_fp8_and_int4_builds_read_as_mlx_packings(tmp_path: Path) -> None:
     """A compressed-tensors FP8 build (e4m3, one bf16 scale per row: vllm-sr's MOBIUS-1 Flash FP8) loads packed at the
     values the format defines; q and k join as one matrix whose product is that of the values; another scheme is
-    refused."""
-    bf16 = {0.5: b"\x00\x3f", 0.25: b"\x80\x3e", 2.0: b"\x00\x40"}
+    refused. Its INT4 build (int32 words of eight 4-bit steps, a bf16 scale per 32, a weight being (step - 8) x scale)
+    loads as MLX's affine 4-bit at those values, a negative scale (GPTQ searches signed ones) included, and so does
+    one with zero points (eight rows' to an int32 word: vllm-sr's d3.1-nano INT4), a weight being (step - zero) x
+    scale."""
+    bf16 = {0.5: b"\x00\x3f", 0.25: b"\x80\x3e", 2.0: b"\x00\x40", -0.25: b"\x80\xbe"}
     stored = {
         "q.weight": ("F8_E4M3", (2, 32), bytes([0x38] * 32) + bytes([0x40, 0xB8] * 16)),  # 1.0; 2.0, -1.0
         "q.weight_scale": ("BF16", (2, 1), bf16[0.5] + bf16[0.25]),
@@ -428,6 +431,40 @@ def test_a_compressed_tensors_fp8_build_reads_as_mxfp8_with_a_multiplier_per_row
     grouped = {**scheme, "weights": {**per_row, "strategy": "group", "group_size": 128}}
     with pytest.raises(UnsupportedModel, match="one scale per row"):
         modelopt.quantization({**quantization, "config_groups": {"group_0": grouped}})
+
+    int4 = tmp_path / "int4"
+    int4.mkdir()
+    words = struct.pack("<8I", *[0x99999999] * 4, *[0xF0F0F0F0] * 4)  # steps 9; then 0, 15, the first in the low bits
+    stored4 = {
+        "q.weight_packed": ("I32", (2, 4), words),
+        "q.weight_scale": ("BF16", (2, 1), bf16[0.5] + bf16[-0.25]),
+        "q.weight_shape": ("I64", (2,), struct.pack("<2q", 2, 32)),
+        "norm.weight": ("BF16", (2,), bf16[0.5] * 2),
+    }
+    write_safetensors(int4 / "model.safetensors", stored4)
+    groups = {"num_bits": 4, "type": "int", "symmetric": True, "strategy": "group", "group_size": 32, "dynamic": False}
+    scheme4 = {**scheme, "weights": groups, "input_activations": None}
+    packed = {**quantization, "format": "pack-quantized", "config_groups": {"group_0": scheme4}}
+    (int4 / "config.json").write_text(json.dumps({"quantization_config": packed}))
+    model = ModelDir.open(int4)
+    assert model.source.formats(model, model.source.stored(model)) == {"affine": 1}
+    q4 = model.source.weights(model, None, ()).matrix("q.weight", mx.bfloat16)
+    assert isinstance(q4, QuantizedMatrix)
+    assert np.array(q4.dense(mx.float32)).tolist() == [[0.5] * 32, [2.0, -1.75] * 16]
+    zeroed = tmp_path / "int4-zeros"
+    zeroed.mkdir()
+    zeros = ("I32", (1, 1), struct.pack("<I", 0xF3))  # row 0's zero 3, row 1's 15
+    write_safetensors(zeroed / "model.safetensors", {**stored4, "q.weight_zero_point": zeros})
+    asymmetric = {**scheme4, "weights": {**groups, "symmetric": False}}
+    config = {"quantization_config": {**packed, "config_groups": {"group_0": asymmetric}}}
+    (zeroed / "config.json").write_text(json.dumps(config))
+    model = ModelDir.open(zeroed)
+    q4 = model.source.weights(model, None, ()).matrix("q.weight", mx.bfloat16)
+    assert isinstance(q4, QuantizedMatrix)
+    assert np.array(q4.dense(mx.float32)).tolist() == [[3.0] * 32, [3.75, 0.0] * 16]
+    reordered = {**scheme4, "weights": {**groups, "actorder": "group"}}
+    with pytest.raises(UnsupportedModel, match="INT4 in groups"):
+        modelopt.quantization({**packed, "config_groups": {"group_0": reordered}})
 
 
 def test_a_modelopt_export_passes_the_check_and_loads_only_as_stored(

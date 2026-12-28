@@ -228,21 +228,41 @@ MODELS = (
                 name="d1-2b:q8_0",
                 reference="d1/d1-2B.json.gz",
                 gguf=Gguf(
-                    revision="e968f6575f0d4fad928312d7af15cad90fd365c0",
+                    revision="929bede74eacc1f46df9785207e979717818c639",
                     file="d1-2B-Q8_0.gguf",
-                    sha256="073313d92b53b0ac8193db6e906cb3c78a98183d244b15b7b8f5426115c6738c",
-                    header="67b53db82607e9c7d532ff24b1e491bf99016024263ee4aa32060d7e301cf85a",
+                    sha256="21ae6d9eb6cbb9f5817786b95f3b08f9ea307abef91acc7726ce852c4d7fa687",
+                    header="27994e468845d8677c95c05660f386a2aba0fc9686861a8f1c32bf031fd1b983",
                     mmproj="mmproj-d1-2B-Q8_0.gguf",
-                    mmproj_sha256="62cc6d74fd1e5b1d6b48518566bf4c0cfd2468079a0c096ea323b74eed01e0d1",
-                    mmproj_header="8d36aa52511ff3a973f2b7cae988337f7695d3cc7f430ee474fbb86150559797",
-                    # the revision its answers were checked with (references/d1/README.md); the model's pin, 10e7671,
-                    # changed only Liquid's prompt code and lfm3.py, not the files a GGUF build reads
-                    base_revision="cfe5760ff5d5998f91d9ac56bd4b2dbd96996d41",
+                    mmproj_sha256="577bf3ff355e0d68c3c6e06897e4aa3554b371114e063aabc8c8839fc2f3eecc",
+                    mmproj_header="e06ef1abf38feea086cd19e000464a7e266828adf1d377449c9554769b290a1f",
                 ),
                 # its mmproj file reads them, through the prompts the checkpoint's are verified with; its answers
                 # about images are 0.0148 from Liquid's and about its 12 videos 0.022, past the bound of 0.01
                 # (docs/accuracy.md)
                 media=(("images", "past bound"), ("videos", "past bound")),
+            ),
+            Build(
+                "LiquidAI/d1-2B-GGUF:Q4_0",
+                Size(1.0),
+                "past bound",
+                (
+                    "the build's own Q4_0 at 0.21 from the full checkpoint's fp32, bound 0.016, top answer changed on "
+                    "3 of 30. 0.0016 from llama.cpp b11960's on the same file"
+                ),
+                name="d1-2b:q4_0",
+                distance=0.21,
+                reference="d1/d1-2B.json.gz",
+                # its Q8_0 mmproj file reads them: images 0.10 and videos 0.18 from Liquid's fp32 (docs/accuracy.md)
+                media=(("images", "past bound"), ("videos", "past bound")),
+                gguf=Gguf(
+                    revision="929bede74eacc1f46df9785207e979717818c639",
+                    file="d1-2B-Q4_0.gguf",
+                    sha256="c28038f83f9585e271035e5e6757a33d14612cefc93a2df4767e61e87090495a",
+                    header="f5006208b6419fb1eeb9401290adf2135738adb929a520254efce9291f10213f",
+                    mmproj="mmproj-d1-2B-Q8_0.gguf",
+                    mmproj_sha256="577bf3ff355e0d68c3c6e06897e4aa3554b371114e063aabc8c8839fc2f3eecc",
+                    mmproj_header="e06ef1abf38feea086cd19e000464a7e266828adf1d377449c9554769b290a1f",
+                ),
             ),
             Build(
                 "ollama://d1:2b",
@@ -284,23 +304,46 @@ MODELS = (
                 Size(1.8),
                 "past bound",
                 (
-                    "the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0033 from "
+                    "the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0024 from "
                     "llama.cpp b11960's on the same file"
                 ),
                 name="d1-omni-2b:q8_0",
                 reference="d1/d1-omni-2B.json.gz",
                 distance=0.045,
-                # its mmproj file reads them: 0.0085 on the 17 image requests and 0.0075 on the 18 audio ones, within
-                # their bounds (docs/accuracy.md); its videos run but are not compared with Liquid's
-                media=(("images", "verified"), ("audio", "verified"), ("videos", "experimental")),
+                # its mmproj file reads them: 0.0086 on the 17 image requests and 0.0076 on the 18 audio ones, within
+                # their bounds, and 0.035 on the 12 video ones, past theirs (docs/accuracy.md)
+                media=(("images", "verified"), ("audio", "verified"), ("videos", "past bound")),
                 gguf=Gguf(
-                    revision="c53ae0b1f92b17065e9158d34019c9ca1ea5bcf8",
+                    revision="7caa4b216831f7bc2db635f1a8e996c4b0e2d2d7",
                     file="d1-Omni-2B-Q8_0.gguf",
-                    sha256="aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
-                    header="cf7c51c2ea6e6699a459fc21a8202d3d44940dc2024a50df4ac183b41daac415",
+                    sha256="a8c0c2ecddd5276b3301c1065f0a65b6146ac237864e6efdf778d70815160d53",
+                    header="327e162f5d700e350aa9300f20d22b691620d9537040622f0ded43c8a75f481a",
                     mmproj="mmproj-d1-Omni-2B-Q8_0.gguf",
-                    mmproj_sha256="31778160ac0ec70f9b59f296aa1c8e70cbd1eb7e3a3ff873d695aaa4c7b8d674",
-                    mmproj_header="9b57cdca06a69254a060b5362af220523a15bffc62a9051c198cbb7529bbecab",
+                    mmproj_sha256="df82c605f811ab76c6ad27dcdadb7573630a4e7fd8207b527bf5184beb2669b3",
+                    mmproj_header="e114ed1ec2dc21948cc1c906c48da68abc1f3ad5a468cc831f842e0138b66b55",
+                ),
+            ),
+            Build(
+                "LiquidAI/d1-Omni-2B-GGUF:Q4_0",
+                Size(1.0),
+                "past bound",
+                (
+                    "the build's own Q4_0 at 0.16 from the full checkpoint's fp32, bound 0.017, top answer changed on "
+                    "3 of 30. 0.0007 from llama.cpp b11960's on the same file"
+                ),
+                name="d1-omni-2b:q4_0",
+                distance=0.16,
+                reference="d1/d1-omni-2B.json.gz",
+                # its Q8_0 mmproj file reads them: images 0.12, clips 0.12 and videos 0.10 from Liquid's fp32
+                media=(("images", "past bound"), ("audio", "past bound"), ("videos", "past bound")),
+                gguf=Gguf(
+                    revision="7caa4b216831f7bc2db635f1a8e996c4b0e2d2d7",
+                    file="d1-Omni-2B-Q4_0.gguf",
+                    sha256="248f1a8bc88bed55436774178682514fe988f0ccd6c744b72a05d95f235c6a77",
+                    header="ee5da8682f2e28ac63b4c59169fd43602dc5c2aa9373ad7955d6ea5bf5c6e7b6",
+                    mmproj="mmproj-d1-Omni-2B-Q8_0.gguf",
+                    mmproj_sha256="df82c605f811ab76c6ad27dcdadb7573630a4e7fd8207b527bf5184beb2669b3",
+                    mmproj_header="e114ed1ec2dc21948cc1c906c48da68abc1f3ad5a468cc831f842e0138b66b55",
                 ),
             ),
             Build(
@@ -378,7 +421,7 @@ MODELS = (
                 "vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e",
                 Size(9.1),
                 "verified",
-                "0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048",
+                "0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.0066, bound 0.038",
                 name="d3-mini:bf16",
                 reference="d3/d3-mini.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
@@ -416,10 +459,37 @@ MODELS = (
                 "vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b",
                 Size(4.4),
                 "verified",
-                "0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.015, bound 0.042",
+                "0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.013, bound 0.019",
                 name="d3.1-nano:bf16",
                 reference="d3/d3.1-nano.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
+            ),
+            Build(
+                "vllm-sr/d3.1-nano-FP8@235d738c70e12c6815d9f047053b4936292deef7",
+                Size(3.4),
+                "verified",
+                (
+                    "0.057 from vllm-sr's FP8 code in fp32, bound 0.079, one near tie. That code rounds each "
+                    "projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 "
+                    "answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 and videos 0.028 from "
+                    "them, bounds 0.059 and 0.019"
+                ),
+                name="d3.1-nano:fp8",
+                reference="d3/d3.1-nano-fp8.json.gz",
+                media=(("images", "past bound"), ("videos", "past bound")),
+            ),
+            Build(
+                "vllm-sr/d3.1-nano-INT4@ceb23c154a2c79d4b11b420a3b1201c3ca801451",
+                Size(2.5),
+                "verified",
+                (
+                    "0.0097 from vllm-sr's INT4 code in fp32, bound 0.012. Against the BF16 build's fp32 answers "
+                    "ippon is 0.111 off, top answer changed on 1 of 20, and vllm-sr's INT4 code 0.107. Images 0.081 "
+                    "and videos 0.167 from them, bounds 0.059 and 0.019"
+                ),
+                name="d3.1-nano:int4",
+                reference="d3/d3.1-nano-int4.json.gz",
+                media=(("images", "past bound"), ("videos", "past bound")),
             ),
         ),
     ),
@@ -432,7 +502,7 @@ MODELS = (
                 "vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d",
                 Size(16.8),
                 "verified",
-                "0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025",
+                "0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0067, bound 0.034",
                 name="d3-flash:bf16",
                 reference="d3/d3-flash.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
@@ -697,24 +767,40 @@ MODELS = (
         builds=(
             Build(
                 "vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88",
-                Size(15.9, "bf16"),
+                Size(17.7, "bf16"),
                 "verified",
-                "0.0045, bound 0.028",
+                "0.0045, bound 0.028. Images, videos and PDFs 0.0073, bound 0.01. Extensions 0.020, bound 0.075",
                 name="mobius-1-flash:bf16",
+                media=(("images", "verified"), ("videos", "verified")),
                 reference="mobius/mobius-1-flash.json.gz",
             ),
             Build(
                 "vllm-sr/mobius-1-flash-FP8@1605cd405eba4a812ff7204cc465950428260278",
-                Size(9.0),
+                Size(10.8),
                 "past bound",
                 (
                     "0.147 from vllm-sr's FP8 code in fp32, bound 0.111, top answer changed on 2 of 29. That code "
                     "rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 "
-                    "build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334"
+                    "build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334. Images and PDFs 0.0064 "
+                    "and videos 0.059 from them, bound 0.01. Extensions 0.099, bound 0.075"
                 ),
                 name="mobius-1-flash:fp8",
+                media=(("images", "verified"), ("videos", "past bound")),
                 reference="mobius/mobius-1-flash-fp8.json.gz",
                 distance=0.147,
+            ),
+            Build(
+                "vllm-sr/mobius-1-flash-INT4@b361f50b757ad436aa29577a607770ed5344fb65",
+                Size(7.8),
+                "verified",
+                (
+                    "0.0052 from vllm-sr's INT4 code in fp32, bound 0.034. Against the BF16 build's fp32 answers "
+                    "ippon is 0.260 off, top answer changed on 5 of 31, and vllm-sr's INT4 code 0.259. Images and "
+                    "PDFs 0.19 and videos 0.065 from them, bound 0.01. Extensions 0.056, bound 0.075"
+                ),
+                name="mobius-1-flash:int4",
+                media=(("images", "past bound"), ("videos", "past bound")),
+                reference="mobius/mobius-1-flash-int4.json.gz",
             ),
         ),
     ),

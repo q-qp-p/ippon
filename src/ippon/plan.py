@@ -16,6 +16,10 @@ the state) to what they change (the questions); the prefix is kept there across 
 A prompt that packs several questions after its state for a set model (Liquid's d1-2B) gives each token its group:
 -1 on the state, then one group per question. Its state reads every question, so such prompts share no prefix: each
 runs whole.
+
+A block model's prompt may carry an adapter (vllm-sr MOBIUS's extensions: a low-rank term on every projection,
+`Passes.adapted`) that runs on its tokens from `adapt_from` on: its questions only, behind the state everyone shares,
+or the whole prompt, a read of the state of its own. Prompts of one plan run with one adapter, from one place.
 """
 
 from __future__ import annotations
@@ -41,6 +45,8 @@ class Prompt:
     readouts: tuple[Readout, ...]
     marks: tuple[int, ...] = ()  # positions to keep the prefix at, such as the end of the state
     groups: tuple[int, ...] = ()  # each token's group for a set model (-1: the state); none for others
+    adapter: str | None = None  # the backbone's adapter its tokens from `adapt_from` on run with (a block model's)
+    adapt_from: int = 0
 
     def __post_init__(self) -> None:
         if not self.tokens:
@@ -53,6 +59,8 @@ class Prompt:
             raise ValueError("a mark is outside its prompt")
         if self.groups and len(self.groups) != len(self.tokens):
             raise ValueError("a set prompt gives every token a group")
+        if not 0 <= self.adapt_from < len(self.tokens):
+            raise ValueError("an adapter runs from a position inside its prompt")
 
 
 @dataclass(frozen=True)
@@ -70,6 +78,8 @@ class Plan:
     prefix: tuple[int, ...]
     tails: tuple[Tail, ...]
     marks: tuple[int, ...] = ()  # the prompts' marks within the prefix, in order
+    adapter: str | None = None  # the prompts' (`Prompt.adapter`), from `adapt_from` on
+    adapt_from: int = 0
 
 
 CLOSERS = "]}) \t\r\n"
@@ -128,6 +138,9 @@ def plan(prompts: Sequence[Prompt], *, share: bool = True, block: bool = False) 
     request, with its rows (`prefixes.py`). For a block model (`block`, Backbone.block) the prefix is the block every
     prompt marks, whatever more they share: its reading is the same for each prompt only up to there. Set prompts
     (with groups) run whole."""
+    adapter, adapt_from = prompts[0].adapter, prompts[0].adapt_from
+    if any((p.adapter, p.adapt_from) != (adapter, adapt_from) for p in prompts):
+        raise ValueError("a plan's prompts run with one adapter, from one place")
     grouped = any(p.groups for p in prompts)
     n = 0 if grouped else block_prefix(prompts) if block else shared_prefix(prompts) if share else 0
     if share and not block and not grouped and len(prompts) == 1:
@@ -139,22 +152,31 @@ def plan(prompts: Sequence[Prompt], *, share: bool = True, block: bool = False) 
             for p in prompts
         ),
         marks=tuple(sorted({m for p in prompts for m in p.marks if m <= n})),
+        adapter=adapter,
+        adapt_from=adapt_from,
     )
 
 
 def block_prefix(prompts: Sequence[Prompt]) -> int:
-    """The length of the block every prompt of a block model starts with: its one mark, the same tokens in each, and
-    every readout after it."""
+    """The length of the blocks every prompt of a block model starts with: its one mark, or two (the state, then what
+    stands between it and the questions, read after it), the same tokens in each. A readout lies after them, or
+    inside one that every reading of the plan reads again: the second block, or the first when the adapter runs from
+    the start (a read of the state of its own, never kept); those come first in a prompt's readouts."""
     if not prompts:
         raise ValueError("no prompts")
     first = prompts[0]
-    if any(len(p.marks) != 1 for p in prompts) or len({p.marks[0] for p in prompts}) != 1:
-        raise ValueError("a block model's prompts mark one boundary, the same in each")
-    n = first.marks[0]
-    if any(p.tokens[:n] != first.tokens[:n] for p in prompts):
+    if len(first.marks) not in (1, 2) or any(p.marks != first.marks for p in prompts):
+        raise ValueError("a block model's prompts mark one boundary (or two), the same in each")
+    n = first.marks[-1]
+    if any(p.tokens[:n] != first.tokens[:n] for p in prompts) or any(len(p.tokens) <= n for p in prompts):
         raise ValueError("a block model's prompts start with the same block")
-    if any(r.position < n for p in prompts for r in p.readouts) or any(len(p.tokens) <= n for p in prompts):
-        raise ValueError("a block model's readouts are after its block")
+    if first.adapter is not None and first.adapt_from not in (0, first.marks[0]):
+        raise ValueError("a block model's adapter runs from the start, or from where its first block ends")
+    fresh = 0 if first.adapter is not None and first.adapt_from == 0 else first.marks[0] if len(first.marks) > 1 else n
+    for p in prompts:
+        inside = [r.position < n for r in p.readouts]
+        if any(r.position < fresh for r in p.readouts) or inside != sorted(inside, reverse=True):
+            raise ValueError("a block model's readouts are after its block, or first in one read again for each plan")
     return n
 
 

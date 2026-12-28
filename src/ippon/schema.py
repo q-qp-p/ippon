@@ -62,11 +62,20 @@ from .errors import InvalidRequest, NonFiniteAnswer
 from .formulas import Confidence, top_probability
 from .media.decode import AUDIO_FORMATS, MAX_IMAGES, VIDEO_FORMATS, Media, MediaKind, parse_media, sniff
 
-QuestionType = Literal["noul", "choice", "score", "text", "number", "date", "box", "boxes", "set"]
-QUESTION_TYPES: tuple[QuestionType, ...] = ("noul", "choice", "score", "text", "number", "date", "box", "boxes", "set")
-TYPED_TYPES = ("text", "number", "date", "box", "boxes")  # the typed question types, which take no criteria
+QuestionType = Literal[
+    "noul", "choice", "score", "text", "number", "date", "box", "boxes", "set", "extract", "span", "verify",
+    "relation", "track",
+]  # fmt: skip
+QUESTION_TYPES: tuple[QuestionType, ...] = (
+    "noul", "choice", "score", "text", "number", "date", "box", "boxes", "set", "extract", "span", "verify",
+    "relation", "track",
+)  # fmt: skip
+# the typed question types, which take no criteria
+TYPED_TYPES = ("text", "number", "date", "box", "boxes", "extract", "verify", "relation", "track")
 # the kinds (`Question.kind`) only some models answer (`Format.typed`)
-TYPED = (*TYPED_TYPES, "estimate", "multiple", "set")
+TYPED = (*TYPED_TYPES, "estimate", "multiple", "set", "span")
+ROLES = ("user", "context", "answer")  # what a key of an object state holds (`Request.roles`, vllm-sr's MOBIUS)
+VALUES = ("text", "number", "date")  # what an extract question's value is
 MIN_SCORE_LEVELS = 2
 NOUL_OPTIONS = ("true", "false")
 SEPARATOR = "\x1f"  # in the ids ippon asks its own questions under (rounds.group_id, again_id): no caller's holds it
@@ -102,7 +111,11 @@ QUESTION: dict[str, Any] = {
     "are answered only by models trained for them (Liquid's d1-2B and d1-Omni-2B): text, number and date: the exact "
     "words in the state that answer it, where they are and P(found), or nothing when absent; number with range: an "
     "estimate on that scale; box: where one thing is in the image; boxes: where each one is; and a choice with "
-    "multiple: yes or no for each option. set (vllm-sr's MOBIUS): every option that applies, each answered yes or no.",
+    "multiple: yes or no for each option. set (vllm-sr's MOBIUS): every option that applies, each answered yes or no. "
+    "MOBIUS's extensions: extract, the value the instructions ask for and where it stands; span, every stretch of the "
+    "text each label of criteria names; verify, whether the state's answer part is supported by its context parts "
+    "(roles) and the parts that are not; relation, which of the model's relation types holds from head to tail; box, "
+    "where the target is in the state's image (or at `at` seconds of its video); track, where it is through the video.",
     "properties": {
         "type": {"type": "string", "enum": list(QUESTION_TYPES)},
         "instructions": {
@@ -142,8 +155,25 @@ QUESTION: dict[str, Any] = {
             "type": "number",
             "minimum": 0,
             "maximum": 1,
-            "description": "set only: the probability an option must pass to be selected (0.5 by default).",
+            "description": "set, span and verify only: the probability an option, a label or a doubt must pass "
+            "(0.5 by default).",
         },
+        "value": {"type": "string", "enum": list(VALUES), "description": "extract only: what the value is (text)."},
+        "locale": {"type": "string", "description": "extract only: the BCP 47 language its numbers and dates use."},
+        "over": {
+            "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}],
+            "description": "span, extract and relation only: the keys of an object state it is about.",
+        },
+        "head": {
+            "anyOf": [{"type": "string"}, {"type": "object"}],
+            "description": "relation only: the first entity, its text or {text, start, end, key} in the state.",
+        },
+        "tail": {
+            "anyOf": [{"type": "string"}, {"type": "object"}],
+            "description": "relation only: the second entity, as head.",
+        },
+        "at": {"type": "number", "minimum": 0, "description": "box only: the second of the state's video to box."},
+        "rate": {"type": "integer", "enum": [1, 2], "description": "track only: moments a second (1)."},
         "require_full_input": {
             "type": "boolean",
             "description": "Refuse the request instead of answering this question from input cut to fit the model.",
@@ -203,6 +233,12 @@ REQUEST: dict[str, dict[str, Any]] = {
         "description": "Videos as base64 or data:video/...;base64 URIs, read after the images, for a model that reads "
         "them; URLs are never fetched.",
     },
+    "roles": {
+        "type": "object",
+        "additionalProperties": {"type": "string", "enum": list(ROLES)},
+        "description": "An object state's keys by what they hold: user, context or answer (vllm-sr's MOBIUS; verify "
+        "reads one answer part against the context parts).",
+    },
 }
 STATE_FIELDS = ("state", "files", *MEDIA_FIELDS)  # what the state a request asks about is given in
 _REQUEST_FIELDS = frozenset(REQUEST)
@@ -240,8 +276,15 @@ class Question:
     range: tuple[float, float] | None = None  # a number estimated on this scale, not read from the state
     step: float | None = None  # how far apart an estimate's values are
     most: int | None = None  # a boxes question's `max`
-    threshold: float | None = None  # a set's: the probability an option must pass to be selected
+    threshold: float | None = None  # a set's, a span's, a verify's: the probability that must be passed
     full_input: bool = False  # require_full_input: never answered from cut input
+    value: str | None = None  # an extract's: text, number or date
+    locale: str | None = None  # an extract's numbers' and dates' language
+    over: tuple[str, ...] = ()  # the keys of an object state a span, extract or relation is about
+    head: Any = None  # a relation's entities: a string, or {text, start, end, key}
+    tail: Any = None
+    at: float | None = None  # a box's moment of the state's video, in seconds
+    rate: int | None = None  # a track's moments a second
 
     @property
     def kind(self) -> str:
@@ -279,6 +322,7 @@ class Request:
     audio: tuple[Media, ...] = ()  # clips, in the order the model hears them, for a model that takes audio
     videos: tuple[Media, ...] = ()  # in the order the model reads them, for a model that takes videos
     unsure_below: float | None = None  # ippon's: list the questions whose confidence is under it (`Answer.confidence`)
+    roles: tuple[tuple[str, str], ...] = ()  # an object state's keys and what each holds (ROLES), in the state's order
 
     def media(self, field: MediaField) -> tuple[Media, ...]:
         """The request's media of the kind `field` names."""
@@ -374,6 +418,7 @@ def parse_request(body: object) -> Request:
     unsure = body.get("unsure_below")
     if unsure is not None and (isinstance(unsure, bool) or not isinstance(unsure, (int, float)) or not 0 < unsure <= 1):
         raise InvalidRequest("'unsure_below' must be a number above 0 and at most 1")
+    roles = _roles(body.get("roles"), state)
     all_images = in_state or files + images  # llama.cpp's order: `files`, then `images`
     if len(all_images) > MAX_IMAGES:
         raise InvalidRequest(f"images: {len(all_images)} images in one request; at most {MAX_IMAGES}")
@@ -385,7 +430,21 @@ def parse_request(body: object) -> Request:
         audio=clips or audio,
         videos=videos,  # `files` first, as for images
         unsure_below=None if unsure is None else float(unsure),
+        roles=roles,
     )
+
+
+def _roles(given: object, state: State) -> tuple[tuple[str, str], ...]:
+    """The roles of an object state's keys, in the state's order (names of keys it lacks dropped, as vllm-sr's code
+    drops them), or InvalidRequest."""
+    if given is None:
+        return ()
+    if not isinstance(given, Mapping) or not isinstance(state, Mapping):
+        raise InvalidRequest('\'roles\' names keys of an object state: {"answer": "answer", "docs": "context"}')
+    for key, role in given.items():
+        if role not in ROLES:
+            raise InvalidRequest(f"roles: {key!r} is user, context or answer, not {role!r}")
+    return tuple((k, given[k]) for k in state if k in given)
 
 
 ANCHOR = re.compile(rf"<({'|'.join(BY_ANCHOR)}):(\d+)>")  # where a model that reads them there places a request's media
@@ -566,7 +625,7 @@ def _parse_question(qid: object, body: object) -> Question:
     criteria = body.get("criteria")
     if kind == "noul":
         pairs = _noul_criteria(qid, criteria)
-    elif kind in ("choice", "set"):
+    elif kind in ("choice", "set", "span"):
         pairs = _choice_criteria(qid, criteria)
     elif kind == "score":
         pairs = _score_criteria(qid, criteria)
@@ -575,6 +634,10 @@ def _parse_question(qid: object, body: object) -> Question:
     else:
         pairs = ()
     typed = _typed_fields(qid, kind, body)
+    if kind in ("verify", "relation") and instructions is not None:
+        raise InvalidRequest(f"{qid}: a {kind} question takes no instructions")
+    if kind in ("box", "track", "extract") and instructions in (None, "", {}, []):
+        raise InvalidRequest(f"{qid}: a {kind} question needs instructions")
     if has_image_parts(instructions) or any(has_image_parts(value) for _, value in pairs):
         # Perplexity's Decisions API documents images in the state only; the creator's code would read a part here as
         # JSON text, its base64 included.
@@ -597,11 +660,13 @@ def _typed_fields(qid: str, kind: str, body: Mapping[str, Any]) -> dict[str, Any
         out["full_input"] = body["require_full_input"]
     if "threshold" in body:
         least = body["threshold"]
-        if kind != "set" or not _number(least) or not 0 <= least <= 1:
+        if kind not in ("set", "span", "verify") or not _number(least) or not 0 <= least <= 1:
             raise InvalidRequest(
-                f'{qid}: "threshold" belongs to a set, from 0 to 1: {{"type": "set", "threshold": 0.4}}'
+                f'{qid}: "threshold" belongs to a set, a span or a verify, from 0 to 1: '
+                '{"type": "set", "threshold": 0.4}'
             )
         out["threshold"] = float(least)
+    out |= _extension_fields(qid, kind, body)
     if "multiple" in body:
         if not isinstance(body["multiple"], bool) or (body["multiple"] and kind != "choice"):
             raise InvalidRequest(f'{qid}: "multiple" belongs to a choice: {{"type": "choice", "multiple": true}}')
@@ -633,6 +698,63 @@ def _typed_fields(qid: str, kind: str, body: Mapping[str, Any]) -> dict[str, Any
             )
         out["range"], out["step"] = (float(low), float(high)), None if step is None else float(step)
     return out
+
+
+def _extension_fields(qid: str, kind: str, body: Mapping[str, Any]) -> dict[str, Any]:
+    """The fields of vllm-sr MOBIUS's extension questions, each only on its own types, as its code checks them
+    (mobius_media._check_question)."""
+    out: dict[str, Any] = {}
+
+    def only(field: str, *kinds: str) -> bool:
+        if field in body and kind not in kinds:
+            raise InvalidRequest(f'{qid}: "{field}" belongs to {" or ".join(kinds)} questions')
+        return field in body
+
+    if only("value", "extract"):
+        if body["value"] not in VALUES:
+            raise InvalidRequest(f"{qid}: an extract's value is text, number or date")
+        out["value"] = body["value"]
+    if only("locale", "extract"):
+        if not isinstance(body["locale"], str) or not body["locale"].strip():
+            raise InvalidRequest(f"{qid}: locale is a BCP 47 tag, such as de or en-US")
+        out["locale"] = body["locale"]
+    if only("over", "span", "extract", "relation"):
+        over = body["over"]
+        keys = [over] if isinstance(over, str) else over
+        if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and k for k in keys):
+            raise InvalidRequest(f"{qid}: over is a state key or a list of state keys")
+        out["over"] = tuple(keys)
+    if kind == "relation":
+        out["head"], out["tail"] = (_entity(qid, body.get(end), end) for end in ("head", "tail"))
+    else:
+        only("head", "relation")
+        only("tail", "relation")
+    if only("at", "box"):
+        at = body["at"]
+        if not _number(at) or at < 0:
+            raise InvalidRequest(f"{qid}: at is a number of seconds from 0")
+        out["at"] = float(at)
+    if only("rate", "track"):
+        if body["rate"] not in (1, 2) or isinstance(body["rate"], bool):
+            raise InvalidRequest(f"{qid}: rate is 1 or 2 moments a second")
+        out["rate"] = int(body["rate"])
+    return out
+
+
+def _entity(qid: str, value: object, end: str) -> Any:
+    """A relation's entity: its text, or {text, start, end, key} placing it in the state (mobius_media._entity)."""
+    if isinstance(value, str) and value.strip():
+        return value
+    if isinstance(value, Mapping) and isinstance(value.get("text"), str):
+        if set(value) - {"text", "start", "end", "key"} or not value["text"].strip():
+            raise InvalidRequest(f"{qid}: {end} is a string or {{text, start, end, key}}")
+        offsets = [value.get("start"), value.get("end")]
+        if any(o is not None for o in offsets) and not all(
+            isinstance(o, int) and not isinstance(o, bool) for o in offsets
+        ):
+            raise InvalidRequest(f"{qid}: {end}'s start and end are whole numbers")
+        return dict(value)
+    raise InvalidRequest(f"{qid}: a relation question needs {end}, the entity's text")
 
 
 def _spoken(qid: str, instructions: Mapping[str, Any]) -> Media:

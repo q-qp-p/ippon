@@ -42,11 +42,26 @@ does. Other models refuse these questions. Typed questions take no `criteria`, e
 | `{"type": "box"}` | where one thing is in the image | `box` (`top`, `bottom`, `left`, `right`, 0 to 1), `found`, `confidence` |
 | `{"type": "boxes", "max": 8}` | where each thing of a kind is, up to `max` (16 at most) | `boxes`, `count`, `at_least`, `presence` |
 
-vllm-sr's MOBIUS-1 Flash answers a set question, as its creator's code does. Other models refuse it.
+vllm-sr's MOBIUS-1 Flash answers a set question and the six questions of its extensions, as its creator's code
+does. Other models refuse them. The extensions download with the model, and ippon loads each one when a question
+needs it.
 
 | Question | Asks | Answer |
 |---|---|---|
 | `{"type": "set", "criteria": {"late": "...", "damaged": "..."}, "threshold": 0.5}` | each option that applies, `threshold` optional (0.5) | a yes or no answer `<question>.<option>` for each option, and in `sets` the `selected` options and their `probabilities` |
+| `{"type": "extract", "instructions": "The invoice total", "value": "number", "locale": "de"}` | the value the instructions name, `value` is `text` (the default), `number` or `date` | `found` (P that the state holds it), `value`, `text`, `start`, `end` |
+| `{"type": "span", "criteria": {"person": "...", "company": "..."}, "threshold": 0.5}` | every part of the text that each label names | `noul` (P that a label is in the text), `spans` (each with its `label`, `text`, `start`, `end` and `probability`) |
+| `{"type": "verify"}` | whether the context supports the answer (`roles` on the request) | `noul` (P that it is supported), `spans` (the parts of the answer it does not support) |
+| `{"type": "relation", "head": "Marie Curie", "tail": "Warsaw"}` | which of the model's relation types holds from `head` to `tail` | `relation`, `confidence`, every type's `probabilities` |
+| `{"type": "box", "instructions": "The bison"}` | where the target is in the state's one image, or `"at": 1.5` seconds into its video | `box` (`top`, `bottom`, `left`, `right`, 0 to 1), `confidence`, and with `at` also `time` and `visible` |
+| `{"type": "track", "instructions": "The red ball", "rate": 2}` | where the target is through the state's one video, `rate` 1 (the default) or 2 moments a second | `track`, which gives the `time`, `box`, `confidence` and `visible` (P that it is in view) of each moment |
+
+- `over` names the keys of an object state that a span, extract or relation question reads.
+- `roles` on the request says what each key of an object state holds, `user`, `context` or `answer`. A verify question
+  needs one `answer` key and one or more `context` keys.
+- `head` and `tail` are text in the state, or `{"text", "start", "end", "key"}` objects that say where it is.
+- When the text comes from a PDF, an answer that gives a place also gives the `asset`, the `page` and the `box` of
+  the text on the page.
 
 Any question may add `"require_full_input": true`. Then ippon refuses the request when the state does not fit the
 model's window, and does not shorten the state.

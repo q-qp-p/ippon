@@ -49,6 +49,7 @@ from .common import (
     attend,
     embed,
     finish_layer,
+    lora,
     output_head,
     placeholders,
     rows_of,
@@ -368,7 +369,11 @@ class Qwen35(Hybrid):
         return Places(r.start, axes=mx.array(np.concatenate(parts, axis=1).astype(np.int32)))
 
     def _mlp(self, h: mx.array, layer: Mapping[str, Any]) -> mx.array:
-        dense = self.ops.mm(self.ops.glu_mm(h, layer["gate_up"], "silu"), layer["down"])
+        if "lora" in layer:  # an adapter switched on: its term goes in before the GLU, so the GLU runs on its own
+            g = self.ops.glu(lora(h, self.ops.mm(h, layer["gate_up"]), layer, "gate_up"), "silu")
+            dense = lora(g, self.ops.mm(g, layer["down"]), layer, "down")
+        else:
+            dense = self.ops.mm(self.ops.glu_mm(h, layer["gate_up"], "silu"), layer["down"])
         if "router" not in layer:
             return dense
         return self._moe(h, layer) + mx.sigmoid(h @ layer["shared_gate"].T) * dense  # the shared expert, gated
@@ -394,7 +399,7 @@ class Qwen35(Hybrid):
     ) -> mx.array:
         c = self.config
         b, n, qw, kw = h.shape[0], r.n, c.heads * c.head_dim * 2, c.kv_heads * c.head_dim
-        proj = self.ops.mm(h, layer["qkv"])
+        proj = lora(h, self.ops.mm(h, layer["qkv"]), layer, "qkv")
         d = c.head_dim
         gate = proj[..., :qw].reshape(b, n, c.heads, 2 * d)[..., d:]
         v = proj[..., qw + kw :].reshape(b, n, c.kv_heads, d)
@@ -409,8 +414,8 @@ class Qwen35(Hybrid):
             if read.size == 0:
                 return mx.zeros((b, 0, c.hidden), dtype=self.dtype)
             gate = read.take(gate)
-        o = o * mx.sigmoid(gate)
-        return self.ops.mm(o.reshape(b, o.shape[1], c.heads * c.head_dim), layer["o"])
+        o = (o * mx.sigmoid(gate)).reshape(b, o.shape[1], c.heads * c.head_dim)
+        return lora(o, self.ops.mm(o, layer["o"]), layer, "o")
 
     def _mrope(self, proj: mx.array, offset: int, stride: int, heads: int, w: mx.array, axes: mx.array) -> mx.array:
         """Queries or keys [sequences, heads, rows, head_dim] of a pass with image rows (`ops.norm_rope`'s layout):
@@ -434,13 +439,13 @@ class Qwen35(Hybrid):
         read: Read | None,
         snapshots: list[Snapshots],
     ) -> mx.array:
-        proj = self.ops.mm(h, layer["in"])  # [sequences, n, conv | z | b | a]
+        proj = lora(h, self.ops.mm(h, layer["in"]), layer, "in")  # [sequences, n, conv | z | b | a]
         y = self._recurrent(
             proj, block, r, snapshots, lambda rows, held, marks: self._recurrence(rows, layer, held, marks)
         )
         if read is not None:
             y = read.take(y)
-        return self.ops.mm(y, layer["out"])
+        return lora(y, self.ops.mm(y, layer["out"]), layer, "out")
 
     def _recurrence(
         self,
@@ -478,6 +483,38 @@ class Qwen35(Hybrid):
             o, state = self.ops.gated_delta(q, k, v, gamma, beta, state)
         y = self.ops.gated_norm(o, proj, conv, layer["norm"], c.eps)  # z: proj's columns conv..
         return y, (state, window_before(window, inputs, k1, length)), kept
+
+
+# each joined matrix's parts, in the order they are joined (`Qwen35.__init__`), by the module names of their weights
+JOINED = {
+    "qkv": ("self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj"),
+    "o": ("self_attn.o_proj",),
+    "in": ("linear_attn.in_proj_qkv", "linear_attn.in_proj_z", "linear_attn.in_proj_b", "linear_attn.in_proj_a"),
+    "out": ("linear_attn.out_proj",),
+    "gate_up": ("mlp.gate_proj", "mlp.up_proj"),
+    "down": ("mlp.down_proj",),
+}
+
+
+def low_rank(factors: Mapping[str, mx.array], scale: float, layers: int) -> list[dict[str, Any]]:
+    """An adapter's factors as each layer's by its joined matrices' keys (`common.lora`), in fp32: the parts' A
+    ("layers.<i>.<module>.lora_a", [rank, in]) stacked, each part's B (".lora_b", [out, rank]) times `scale` (alpha
+    / rank). A joined matrix's parts are changed all together or not at all."""
+    out: list[dict[str, Any]] = []
+    for i in range(layers):
+        mine: dict[str, Any] = {}
+        for key, parts in JOINED.items():
+            names = [f"layers.{i}.{part}" for part in parts]
+            found = [f"{n}.lora_a" in factors for n in names]
+            if not any(found):
+                continue
+            if not all(found):
+                raise UnsupportedModel(f"layer {i}: an adapter changes some of {key}'s parts only")
+            downs = [factors[f"{n}.lora_a"].astype(mx.float32) for n in names]
+            mine[key] = (mx.concatenate(downs), [factors[f"{n}.lora_b"].astype(mx.float32) * scale for n in names])
+        mx.eval(arrays(list(mine.values())))
+        out.append(mine)
+    return out
 
 
 def load(

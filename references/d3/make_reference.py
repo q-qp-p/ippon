@@ -13,6 +13,14 @@ option order (a noul as true, false). A prefix_bidir checkpoint (d3.1) also reco
 
 For additional cases at an already established bound, use --fp32-only --bound VALUE. This does not fit a new
 bound to the new cases. --only selects case names without changing their requests.
+
+A quantized build (vllm-sr's d3.1-nano FP8 and INT4, compressed-tensors) loads as the creator's `d3q.load.load_d3`
+loads it: its `d3q.kernels.load_backbone` keeps the weights compressed and puts its `Int4Linear` and `Float8Linear`
+layers in. Those call two Triton kernels, which need a CUDA or ROCm card, so on the CPU each is the same arithmetic in
+torch: an INT4 weight unpacked as ((step - 8) - (zero - 8)) x scale in fp32 and stored in bf16, as `_unpack_int4`
+stores it; FP8 activations brought to e4m3 per row at max(|row|, 1e-12) / 448, as `_quantize_rows` does, and
+multiplied by the e4m3 weights with both scales applied after, as `torch._scaled_mm` applies them. Needs
+compressed-tensors (0.19.0, the version its config names).
 """
 
 from __future__ import annotations
@@ -23,6 +31,7 @@ import importlib
 import json
 import math
 import sys
+import types
 from pathlib import Path
 from runpy import run_path
 from typing import Any
@@ -49,6 +58,8 @@ def main() -> None:
 
     import torch
 
+    if "quantization_config" in json.loads((root / "config.json").read_text()):
+        quantized(runtime, root)
     d3 = runtime.D3(root, device="cpu", batch_size=1)
     cases = json.loads(args.requests.read_text())
     if args.only:
@@ -115,6 +126,58 @@ def main() -> None:
     data = dumps(reference, ensure_ascii=False).encode()
     args.out.write_bytes(gzip.compress(data) if args.out.suffix == ".gz" else data)
     print(f"{len(out)} requests -> {args.out} (bound {bound}{', tokens only' if not precisions else ''})")
+
+
+def quantized(runtime: Any, root: Path) -> None:
+    """The creator's quantized load (d3q/load.py) on the CPU: its loader and layers, each Triton kernel as torch."""
+    import torch
+
+    language = types.SimpleNamespace(constexpr=Any)  # what the kernels' signatures name, never run
+    stubs = {"triton": types.SimpleNamespace(jit=lambda f: f, language=language), "triton.language": language}
+    sys.modules.update(stubs)  # type: ignore[arg-type]
+    try:
+        kernels = importlib.import_module("d3q.kernels")
+    finally:  # gone again before transformers looks for Triton
+        for name in stubs:
+            del sys.modules[name]
+
+    def unpacked(self: Any) -> Any:  # _unpack_int4
+        rows, words = self.weight_packed.shape
+        shifts = torch.arange(0, 32, 4, dtype=torch.int32)
+        steps = ((self.weight_packed[:, :, None] >> shifts) & 0xF).reshape(rows, words * 8).float() - 8
+        scale = self.weight_scale.float().repeat_interleave(self.group_size, dim=1)
+        if self.weight_zero_point is not None:
+            zeros = (self.weight_zero_point[:, None, :] >> shifts[None, :, None]) & 0xF
+            zeros = zeros.reshape(-1, self.weight_scale.shape[1])[:rows].float() - 8
+            steps = steps - zeros.repeat_interleave(self.group_size, dim=1)
+        return (steps * scale).to(torch.bfloat16)
+
+    def fp8_init(self: Any, weight: Any, scale: Any, in_features: int, out_features: int, bias: Any = None) -> None:
+        torch.nn.Module.__init__(self)
+        self.in_features, self.out_features, self.bias = in_features, out_features, bias
+        self.register_buffer("weight", weight.contiguous())
+        self.register_buffer("weight_scale", scale.float().reshape(out_features, 1).t().contiguous())
+
+    def fp8_forward(self: Any, x: Any) -> Any:  # _quantize_rows, then the scaled product
+        shape, fmax = x.shape, torch.finfo(torch.float8_e4m3fn).max
+        rows = x.reshape(-1, shape[-1]).float()
+        s = rows.abs().amax(dim=1, keepdim=True).clamp_min(1e-12) / fmax
+        q = (rows * (1.0 / s)).clamp(-fmax, fmax).to(torch.float8_e4m3fn)
+        out = (q.float() @ self.weight.float().t()) * s * self.weight_scale.float()
+        out = out.to(x.dtype) if self.bias is None else out.to(x.dtype) + self.bias
+        return out.reshape(*shape[:-1], self.out_features)
+
+    kernels.Int4Linear.unpacked = unpacked
+    kernels.Float8Linear.__init__, kernels.Float8Linear.forward = fp8_init, fp8_forward
+    importlib.import_module("d3q.load")  # the creator's own: it puts the quantized backbone in place of the runtime's
+
+    class QuantizedBackbone:  # as load_d3 does
+        @staticmethod
+        def from_pretrained(folder: str, **options: Any) -> Any:
+            options.pop("device_map", None)
+            return kernels.load_backbone(folder, device="cpu", **options)
+
+    runtime.backbone_class = lambda kind: QuantizedBackbone
 
 
 if __name__ == "__main__":

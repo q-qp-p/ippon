@@ -1,0 +1,418 @@
+[
+ {
+  "name": "relation",
+  "request": {
+   "state": "Marie Curie was born in Warsaw, the capital of Poland. She moved to Paris in 1891 and won the Nobel Prize in Physics in 1903 with Pierre Curie.",
+   "questions": {
+    "born": {
+     "type": "relation",
+     "head": "Marie Curie",
+     "tail": "Warsaw"
+    },
+    "capital": {
+     "type": "relation",
+     "head": "Warsaw",
+     "tail": "Poland"
+    },
+    "prize": {
+     "type": "relation",
+     "head": {
+      "text": "Marie Curie",
+      "start": 0,
+      "end": 11
+     },
+     "tail": "Nobel Prize in Physics"
+    }
+   }
+  }
+ },
+ {
+  "name": "relation-beside-core",
+  "request": {
+   "state": "Marie Curie was born in Warsaw, the capital of Poland. She moved to Paris in 1891 and won the Nobel Prize in Physics in 1903 with Pierre Curie.",
+   "questions": {
+    "science": {
+     "type": "noul",
+     "instructions": "Is this about a scientist?"
+    },
+    "field": {
+     "type": "choice",
+     "instructions": "Which field?",
+     "criteria": [
+      "physics",
+      "music",
+      "law"
+     ]
+    },
+    "moved": {
+     "type": "relation",
+     "head": "Marie Curie",
+     "tail": "Paris"
+    }
+   }
+  }
+ },
+ {
+  "name": "span-threshold",
+  "request": {
+   "state": "Invoice 2209 from Acme GmbH. Total: 1.234,50 EUR, due on 16. März 2026. Contact: Jana Novak.",
+   "questions": {
+    "people": {
+     "type": "span",
+     "instructions": "Mark the names.",
+     "criteria": {
+      "person": "a person's name",
+      "company": null
+     },
+     "threshold": 0.3
+    }
+   }
+  }
+ },
+ {
+  "name": "extract-values",
+  "request": {
+   "state": "Invoice 2209 from Acme GmbH. Total: 1.234,50 EUR, due on 16. März 2026. Contact: Jana Novak.",
+   "questions": {
+    "total": {
+     "type": "extract",
+     "instructions": "What is the total?",
+     "value": "number",
+     "locale": "de"
+    },
+    "due": {
+     "type": "extract",
+     "instructions": "When is it due?",
+     "value": "date",
+     "locale": "de"
+    },
+    "contact": {
+     "type": "extract",
+     "instructions": "Who is the contact?",
+     "value": "text"
+    },
+    "tax": {
+     "type": "extract",
+     "instructions": "What is the VAT number?"
+    }
+   }
+  }
+ },
+ {
+  "name": "span-extract-and-core",
+  "request": {
+   "state": "Invoice 2209 from Acme GmbH. Total: 1.234,50 EUR, due on 16. März 2026. Contact: Jana Novak.",
+   "questions": {
+    "invoice": {
+     "type": "noul",
+     "instructions": "Is this an invoice?"
+    },
+    "people": {
+     "type": "span",
+     "instructions": "Mark the names.",
+     "criteria": {
+      "person": "a person's name",
+      "company": null
+     }
+    },
+    "total": {
+     "type": "extract",
+     "instructions": "What is the total?",
+     "value": "number",
+     "locale": "de"
+    }
+   }
+  }
+ },
+ {
+  "name": "span-over",
+  "request": {
+   "state": {
+    "from": "Jana Novak",
+    "notes": "Please call Peter Brandt at Acme GmbH before Friday."
+   },
+   "questions": {
+    "named": {
+     "type": "span",
+     "instructions": "Mark the names.",
+     "criteria": {
+      "person": "a person's name",
+      "company": null
+     },
+     "over": [
+      "notes"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "verify-unsupported",
+  "request": {
+   "state": {
+    "question": "When was the Eiffel Tower finished?",
+    "docs": "The Eiffel Tower was completed in 1889 for the World's Fair. It is 330 metres tall and stands on the Champ de Mars in Paris.",
+    "answer": "It was finished in 1889 and is 450 metres tall."
+   },
+   "roles": {
+    "question": "user",
+    "docs": "context",
+    "answer": "answer"
+   },
+   "questions": {
+    "v": {
+     "type": "verify"
+    }
+   }
+  }
+ },
+ {
+  "name": "verify-supported",
+  "request": {
+   "state": {
+    "question": "Where is the Eiffel Tower?",
+    "docs": "The Eiffel Tower was completed in 1889 for the World's Fair. It is 330 metres tall and stands on the Champ de Mars in Paris.",
+    "answer": "It stands on the Champ de Mars in Paris."
+   },
+   "roles": {
+    "question": "user",
+    "docs": "context",
+    "answer": "answer"
+   },
+   "questions": {
+    "v": {
+     "type": "verify",
+     "threshold": 0.4
+    },
+    "polite": {
+     "type": "noul",
+     "instructions": "Is the answer polite?"
+    }
+   }
+  }
+ },
+ {
+  "name": "extract-from-pdf",
+  "request": {
+   "state": "A customer's letter: <image:1>",
+   "images": [
+    "pdfs/notice-2-pages.pdf"
+   ],
+   "questions": {
+    "order": {
+     "type": "extract",
+     "instructions": "What is the order number?",
+     "value": "number"
+    },
+    "signed": {
+     "type": "extract",
+     "instructions": "Who signed the letter?"
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "pdfs/notice-2-pages.pdf",
+    "sha256": "7d45d5db750d6f1b5835f0251ab4dbacb27062378dffb9820d11a08b4e595bc5"
+   }
+  ]
+ },
+ {
+  "name": "span-beside-a-picture",
+  "request": {
+   "state": "Jana Novak sent this photo from Yellowstone.",
+   "images": [
+    "images/bison.jpg"
+   ],
+   "questions": {
+    "animal": {
+     "type": "noul",
+     "instructions": "Is there an animal?"
+    },
+    "people": {
+     "type": "span",
+     "instructions": "Mark the names.",
+     "criteria": {
+      "person": "a person's name",
+      "company": null
+     }
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "images/bison.jpg",
+    "sha256": "2376d7a0ba8c5ad53168bced299f234a04d22a4e4a592bb531e8db36b1bfebb0"
+   }
+  ]
+ },
+ {
+  "name": "box-and-core",
+  "request": {
+   "state": "A photo: <image:1>",
+   "images": [
+    "images/bison.jpg"
+   ],
+   "questions": {
+    "animal": {
+     "type": "noul",
+     "instructions": "Is there an animal?"
+    },
+    "where": {
+     "type": "box",
+     "instructions": "the bison"
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "images/bison.jpg",
+    "sha256": "2376d7a0ba8c5ad53168bced299f234a04d22a4e4a592bb531e8db36b1bfebb0"
+   }
+  ]
+ },
+ {
+  "name": "box-on-a-scanned-page",
+  "request": {
+   "state": "<image:1>",
+   "images": [
+    "pdfs/scan-1-page.pdf"
+   ],
+   "questions": {
+    "stamp": {
+     "type": "box",
+     "instructions": "the red circle"
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "pdfs/scan-1-page.pdf",
+    "sha256": "2bdf19a924b2566850e67f6ff39d5779c6802f28c86c701a34e4c404f0dd2f3a"
+   }
+  ]
+ },
+ {
+  "name": "track-and-box-at",
+  "request": {
+   "state": "The clip: <video:1>",
+   "videos": [
+    "videos/ball-h264-320x240-24fps-3s.mp4"
+   ],
+   "questions": {
+    "ball": {
+     "type": "track",
+     "instructions": "the ball"
+    },
+    "fast": {
+     "type": "track",
+     "instructions": "the ball",
+     "rate": 2
+    },
+    "then": {
+     "type": "box",
+     "instructions": "the ball",
+     "at": 1.0
+    },
+    "moving": {
+     "type": "noul",
+     "instructions": "Does something move?"
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "videos/ball-h264-320x240-24fps-3s.mp4",
+    "sha256": "1de5c38c5619ccbbeda79a1b971a46828c528d1d3fb06adc57401b35921a52bb"
+   }
+  ]
+ },
+ {
+  "name": "track-two-windows",
+  "request": {
+   "state": {
+    "clip": "<video:1>",
+    "note": "A bar crosses the frame."
+   },
+   "videos": [
+    "videos/bar-h264-1280x720-29.97fps-20s.mp4"
+   ],
+   "questions": {
+    "bar": {
+     "type": "track",
+     "instructions": "the bar"
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "videos/bar-h264-1280x720-29.97fps-20s.mp4",
+    "sha256": "1d409aabc724b79d07a863b566329a6899fdb5958f16180afeab9aa4c84c7f0a"
+   }
+  ]
+ },
+ {
+  "name": "box-without-a-picture",
+  "request": {
+   "state": "Marie Curie was born in Warsaw, the capital of Poland. She moved to Paris in 1891 and won the Nobel Prize in Physics in 1903 with Pierre Curie.",
+   "questions": {
+    "where": {
+     "type": "box",
+     "instructions": "Warsaw"
+    }
+   }
+  }
+ },
+ {
+  "name": "verify-without-roles",
+  "request": {
+   "state": {
+    "docs": "The Eiffel Tower was completed in 1889 for the World's Fair. It is 330 metres tall and stands on the Champ de Mars in Paris.",
+    "answer": "It is 330 metres tall."
+   },
+   "questions": {
+    "v": {
+     "type": "verify"
+    }
+   }
+  }
+ },
+ {
+  "name": "over-a-missing-key",
+  "request": {
+   "state": {
+    "notes": "Call Peter."
+   },
+   "questions": {
+    "named": {
+     "type": "span",
+     "instructions": "Mark the names.",
+     "criteria": {
+      "person": "a person's name",
+      "company": null
+     },
+     "over": [
+      "body"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "entity-out-of-place",
+  "request": {
+   "state": "Marie Curie was born in Warsaw, the capital of Poland. She moved to Paris in 1891 and won the Nobel Prize in Physics in 1903 with Pierre Curie.",
+   "questions": {
+    "born": {
+     "type": "relation",
+     "head": {
+      "text": "Marie Curie",
+      "start": 3,
+      "end": 14
+     },
+     "tail": "Warsaw"
+    }
+   }
+  }
+ }
+]

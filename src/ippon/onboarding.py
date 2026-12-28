@@ -170,14 +170,18 @@ class Choice:
     @property
     def steps(self) -> list[Choice]:
         """What ← and → step through, from the most memory to the least: a full-precision checkpoint at each of
-        TURNED its name loads it at, a quantized build (a creator's GGUF file) as published. `d1-2b:q8` is Liquid's
-        own Q8_0 file, so d1-2B's checkpoint isn't also offered at 8 bits."""
-        out = [
-            replace(self, named=n, precision=p)
-            for n in self.builds or (self.named,)
-            for p in (TURNED if n.kind == "safetensors" and n.tag in FULL else (None,))
-            if p is None or names.find(f"{n.family}:{p}")[0] == n
-        ]
+        TURNED, or in its place the creator's own build its name loads there as published (`names.own_builds`:
+        `d1-2b:q8` and `:q4` are Liquid's Q8_0 and Q4_0 files), and a quantized build (a creator's GGUF file) as
+        published."""
+        out: list[Choice] = []
+        for n in self.builds or (self.named,):
+            for p in TURNED if n.kind == "safetensors" and n.tag in FULL else (None,):
+                loaded = names.find(f"{n.family}:{p}")[0] if p else n
+                step = (
+                    replace(self, named=n, precision=p) if loaded == n else replace(self, named=loaded, precision=None)
+                )
+                if step not in out:
+                    out.append(step)
         return sorted(out, key=lambda c: -c.gigabytes)
 
     @property

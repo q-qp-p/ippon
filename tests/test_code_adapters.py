@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 import mlx.core as mx
+import numpy as np
 import pytest
 
 from adapter_fixtures import cases, renderings, snapshot
@@ -14,7 +16,8 @@ from adapter_fixtures import question as q
 from ippon import hub, locate
 from ippon.adapter import AdapterBase, Hidden
 from ippon.adapters.d3 import D3Format
-from ippon.adapters.mobius import MobiusFormat
+from ippon.adapters.mobius import IMAGE, MobiusFormat
+from ippon.adapters.mobius_extensions import EXTENSIONS, Extension
 from ippon.adapters.perplexity import (
     DEFAULT_MAX_LENGTH,
     MARKER,
@@ -26,13 +29,16 @@ from ippon.adapters.perplexity import (
     escapes,
     sequence_limit,
 )
-from ippon.errors import ContextTooLong, UnsupportedModel
+from ippon.arch.common import media_of
+from ippon.arch.qwen35 import places
+from ippon.errors import ContextTooLong, DecisionError, UnsupportedModel
+from ippon.media.qwen import ImageConfig, QwenImages
 from ippon.model_dir import ModelDir
 from ippon.readout import CODE_ROWS, CodeReadout
 from ippon.schema import parse_request
 from ippon.tokenizer import Tokenizer
-from ippon.verify import load_reference
-from media_references import hub_files
+from ippon.verify import load_reference, media_files, reference_request
+from media_references import hub_files, load, no_tower
 
 ROOT = Path(__file__).resolve().parents[1]
 FULL = ROOT / "references" / "perplexity" / "pplx-decider-flash-v1.3.json.gz"
@@ -261,6 +267,82 @@ def test_a_mobius_set_answers_as_its_creators_server_gives_it() -> None:
     }
     assert response["sets"]["issues"]["selected"] == ["damage", "missing"]
     assert response["thresholds"] == {"issues": 0.5}
+
+
+def distinct(pictures: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each picture once, in the order it is first shown: the creator's code resizes a picture again for each read and
+    each place that shows it, where ippon resizes it once."""
+    return list({p["sha256"]: p for p in pictures}.values())
+
+
+def shown(rendering: Any) -> list[dict[str, Any]]:
+    """Each picture ippon gives the model, as its vision code resized it, in the order the prompts first show it, and
+    a track moment as its two frames (`distinct`)."""
+    starts = [media_of(t)[0] for p in rendering.prompts for t in p.tokens if t < 0 and media_of(t)[1] == 0]
+    frames = [f for d in starts for p in [rendering.pixels[d]] for f in (p if p.ndim == 4 else [p])]
+    return distinct([{"size": list(f.shape[:2]), "sha256": hashlib.sha256(f.tobytes()).hexdigest()} for f in frames])
+
+
+def test_mobius_media_prompts_positions_and_pictures_match_its_creators_code() -> None:
+    """vllm-sr's code on image, video and PDF requests (references/mobius/make_reference.py): every prompt, with a
+    picture's rows where the creator's has its image token; every row's (t, h, w) position; each picture's size and
+    pixels as its vision code resizes them, in order; the usage. A request the creator refuses is refused."""
+    path = ROOT / "references/mobius/mobius-1-flash-media.json.gz"
+    reference = load(path)
+    directory = snapshot("vllm-sr/mobius-1-flash", MOBIUS, "processor_config.json")
+    fmt = mobius_format()
+    image = ImageConfig.from_hf(json.loads((directory / "processor_config.json").read_text()))
+    fmt.images = QwenImages(image, False, fmt.control[IMAGE], no_tower, budget=None)
+    token, files = reference["media_format"]["image_token"], media_files(path, reference)
+    for case in reference["requests"]:
+        request = reference_request(case, files(case))
+        if "error" in case:
+            with pytest.raises(DecisionError):
+                fmt.render(request)
+            continue
+        rendering = fmt.render(request)
+        assert shown(rendering) == distinct(case["pictures"]), case["name"]
+        grids = {d: (1, p.shape[0] // 32, p.shape[1] // 32) for d, p in rendering.pixels.items()}
+        for prompt, ids, positions in zip(rendering.prompts, case["prompts"], case["positions"], strict=True):
+            assert [t if t >= 0 else token for t in prompt.tokens] == ids, case["name"]
+            assert places(np.array(prompt.tokens, np.int64), 0, 0, grids)[0].tolist() == positions, case["name"]
+        assert fmt.input_tokens(rendering) == case["input_tokens"], case["name"]
+
+
+def test_mobius_extension_prompts_blocks_and_adapters_match_its_creators_code() -> None:
+    """vllm-sr's code on the six extensions' requests (references/mobius/make_reference.py): every prompt whole, with
+    the image token where a picture's rows are and the video token where a track moment's are; where its blocks end;
+    the adapter it runs with and the first token that adapter changes; every row's position; each frame the vision
+    code resizes, in order; the usage. A request the creator refuses is refused."""
+    path = ROOT / "references/mobius/mobius-1-flash-extensions.json.gz"
+    reference = load(path)
+    directory = snapshot("vllm-sr/mobius-1-flash", MOBIUS, "processor_config.json", "extensions/*/extension.json")
+    fmt = mobius_format()
+    image = ImageConfig.from_hf(json.loads((directory / "processor_config.json").read_text()))
+    fmt.images = QwenImages(image, False, fmt.control[IMAGE], no_tower, budget=None)
+    rules = [json.loads((directory / f"extensions/{name}/extension.json").read_text()) for name in EXTENSIONS]
+    fmt.extensions = {r["type"]: Extension.of(f"extensions/{r['type']}", r, 32) for r in rules}
+    tokens, files = reference["media_format"], media_files(path, reference)
+    for case in reference["requests"]:
+        request = reference_request(case, files(case))
+        if "error" in case:
+            with pytest.raises(DecisionError):
+                fmt.render(request)
+            continue
+        rendering = fmt.render(request)
+        moving = {d for d, p in rendering.pixels.items() if p.ndim == 4}  # a track's moments, two frames each
+        assert shown(rendering) == distinct(case.get("pictures", [])), case["name"]
+        token = {True: tokens["video_token"], False: tokens["image_token"]}
+        ids = [[t if t >= 0 else token[media_of(t)[0] in moving] for t in p.tokens] for p in rendering.prompts]
+        assert ids == case["prompts"], case["name"]
+        assert [list(p.marks) for p in rendering.prompts] == case["marks"], case["name"]
+        adapters = [[p.adapter, p.adapt_from] if p.adapter else None for p in rendering.prompts]
+        assert adapters == case["adapters"], case["name"]
+        if "positions" in case:
+            grids = {d: (1, p.shape[-3] // 32, p.shape[-2] // 32) for d, p in rendering.pixels.items()}
+            positions = [places(np.array(p.tokens, np.int64), 0, 0, grids)[0].tolist() for p in rendering.prompts]
+            assert positions == case["positions"], case["name"]
+        assert fmt.input_tokens(rendering) == case["input_tokens"], case["name"]
 
 
 class Lora:

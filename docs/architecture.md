@@ -14,8 +14,9 @@ compute dtype. For example, `kettei-core:bf16` uses automatic compute precision 
 
 A precision in place of a build's tag (`kettei-core:q8`, `:fp16` or `:fp32`) loads the family's recommended
 full-precision build. ippon then runs that build at that precision, as `--precision` does. If you give both, they
-must agree. `FAMILY:q8` first takes the family's own verified 8-bit build where it has one, so `d1-2b:q8` loads the
-creator's Q8_0 file (`names.own_eight_bit`). That file also keeps its build tag (`d1-2b:q8_0`).
+must agree. `FAMILY:q8` and `FAMILY:q4` first take the creator's own build of that width where it publishes one
+(`names.own_builds`), so `d1-2b:q8` loads Liquid's Q8_0 file and `mobius-1-flash:q4` loads vllm-sr's INT4 build. Such a
+build also keeps its build tag (`d1-2b:q8_0`, `mobius-1-flash:int4`).
 
 A bare family name first keeps the verified builds whose answers are verified about the most kinds of media. Among
 those it chooses the smallest. It prefers a verified safetensors build when that build is at most 1.5 times that

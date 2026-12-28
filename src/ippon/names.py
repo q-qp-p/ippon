@@ -4,8 +4,8 @@ A build's name is FAMILY:TAG, its `name` in verified.py, so the names, the build
 come from one table. The tag says what the build is, in one vocabulary across families (TAGS): the creator's checkpoint
 in the precision it ships (bf16, or fp16 or fp32 where that is what the creator publishes), MLX's affine builds (8bit,
 6bit, 5bit, 4bit), GGUF builds (q8_0) and Ollama's builds (mxfp8, nvfp4, mxfp4), nvfp4 also a creator's own NVFP4
-export on the Hub and fp8 a creator's own FP8 build (modelopt.py). A size is in the family's name only where the
-creator publishes several sizes as one model.
+export on the Hub, and fp8 and int4 a creator's own FP8 and INT4 builds (modelopt.py). A size is in the family's name
+only where the creator publishes several sizes as one model.
 
 A bare FAMILY loads its recommended build (`recommended`, the one rule): the smallest whose answers are verified,
 or a verified safetensors build (the creator's checkpoint or an MLX build) at most 1.5 times its size; else the
@@ -24,7 +24,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, overload
 
 from . import terminal
 from .errors import DecisionError, InvalidRequest, UnsupportedModel
@@ -47,7 +47,9 @@ TAGS: dict[str, Tag] = {
     "5bit": Tag(("safetensors",), 5),
     "4bit": Tag(("safetensors",), 4),
     "fp8": Tag(("safetensors",), 8),  # a creator's own FP8 build, in compressed-tensors (mobius-1-flash:fp8)
+    "int4": Tag(("safetensors",), 4),  # a creator's own INT4 build, in compressed-tensors (mobius-1-flash:int4)
     "q8_0": Tag(("gguf",), 8),
+    "q4_0": Tag(("gguf",), 4),
     "mxfp8": Tag(("ollama",), 8),
     "nvfp4": Tag(("ollama", "safetensors"), 4),  # safetensors: a ModelOpt export (nemotron:nvfp4)
     "mxfp4": Tag(("ollama",), 4),
@@ -279,22 +281,26 @@ def is_name(model: str | Path) -> bool:
 PRECISIONS = (*QUANTIZED, *FULL)
 
 
-# An 8-bit build, by its tag: FAMILY:q8 takes the creator's own where it publishes one (d1-2b:q8 is Liquid's Q8_0
-# file, 2 GB; mobius-1-flash:q8 vllm-sr's FP8 build, 9.0 GB), or a verified one from another publisher, rather than
-# quantizing the full-precision build here (3.8 GB and 15.9 GB downloaded, unverified)
-OWN_EIGHT_BIT = tuple(name for name, tag in TAGS.items() if tag.bits == 8)
+# The width each precision tag stands for when the family publishes a build of it: FAMILY:q8 and FAMILY:q4 take the
+# creator's own where it publishes one (d1-2b:q8 is Liquid's Q8_0 file, 2 GB; mobius-1-flash:q8 vllm-sr's FP8 build,
+# 9.0 GB, and mobius-1-flash:q4 its INT4 build; nemotron:q4 NVIDIA's NVFP4 export), rather than quantizing the
+# full-precision build here (3.8 GB and 15.9 GB downloaded, unverified)
+OWN_WIDTHS = {"q8": 8, "q4": 4}
 
 
-def own_eight_bit(family: str) -> tuple[Named, ...]:
-    """The family's 8-bit builds (OWN_EIGHT_BIT) that FAMILY:q8 takes: those its creator publishes, in the Hub
-    organisation of its checkpoint, whatever their status, and those of other publishers whose answers are verified."""
-    builds = families().get(family, ())
+def own_builds(family: str, tag: str) -> tuple[Named, ...]:
+    """The family's builds that FAMILY:TAG (OWN_WIDTHS) takes, of the tag's width: those its creator publishes, in the
+    Hub organisation of its checkpoint, whatever their status, and at 8 bits those of other publishers whose answers
+    are verified (below 8 bits only the creator's own: none other is verified)."""
+    bits = OWN_WIDTHS.get(tag)
+    builds = families().get(family, ()) if bits else ()
     creator = parse(builds[0].build.load).repo.partition("/")[0].lower() if builds else ""
 
-    def creators(n: Named) -> bool:
-        return parse(n.build.load).repo.partition("/")[0].lower() == creator
+    def taken(n: Named) -> bool:
+        creators = parse(n.build.load).repo.partition("/")[0].lower() == creator
+        return TAGS[n.tag].bits == bits and (creators or (bits == 8 and n.build.status == "verified"))
 
-    return tuple(n for n in builds if n.tag in OWN_EIGHT_BIT and (creators(n) or n.build.status == "verified"))
+    return tuple(n for n in builds if taken(n))
 
 
 def title(model: str | Path) -> str:
@@ -312,15 +318,30 @@ def title(model: str | Path) -> str:
 
 def precision_of(model: str | Path) -> str | None:
     """The precision a short name asks for, as in kettei-core:q8 or kettei-core:q4, when its tag is a precision
-    rather than one of the family's builds (nor q8 of a family that publishes its own 8-bit build); None otherwise."""
+    rather than one of the family's builds (nor q8 or q4 of a family that publishes its own build of that width); None
+    otherwise."""
     if not is_name(model):
         return None
     wanted = str(model).strip().lower()
     family, _, tag = wanted.partition(":")
     exact = any(n.name == wanted for n in named())
-    if tag == "q8" and own_eight_bit(family):
+    if own_builds(family, tag):
         return None
     return tag if tag in PRECISIONS and not exact and family in families() else None
+
+
+@overload
+def own_build(model: str, precision: str) -> tuple[str, str]: ...
+@overload
+def own_build(model: str | Path, precision: str) -> tuple[str | Path, str]: ...
+def own_build(model: str | Path, precision: str) -> tuple[str | Path, str]:
+    """`model` at `precision`, as the name and precision that load it: a short name of a family whose creator
+    publishes a build of that width (q8 or q4, `own_builds`) as FAMILY:q8 or FAMILY:q4 as published, so ippon never
+    quantizes what its creator already did (nemotron at q4 loads NVIDIA's NVFP4 build); anything else as given."""
+    family = str(model).strip().lower().partition(":")[0]
+    if isinstance(model, str) and is_name(model) and own_builds(family, precision):
+        return f"{family}:{precision}", "auto"
+    return model, precision
 
 
 def named_precision(model: str | Path, precision: str) -> str:
@@ -350,10 +371,11 @@ def find(name: str) -> tuple[Named, str]:
             raise unsupported_format(
                 name, spoken(list(dict.fromkeys([*computed, *(n.name for n in builds if not n.low_bit)])))
             )
-        if tag == "q8" and (own := own_eight_bit(family)) and (picked := recommended(own)):
-            if picked[0].build.status != "verified":  # only its creator's own are taken unverified
-                return picked[0], f"{family}'s own 8-bit build, from its creator"
-            return picked[0], f"{family}'s own 8-bit build ({picked[1]})"
+        if own := own_builds(family, tag):  # below 8 bits recommended takes none: the smallest
+            picked, why = recommended(own) or (min(own, key=lambda n: n.size), "")
+            if picked.build.status != "verified":  # only its creator's own are taken unverified
+                return picked, f"{family}'s own {OWN_WIDTHS[tag]}-bit build, from its creator"
+            return picked, f"{family}'s own {OWN_WIDTHS[tag]}-bit build ({why})"
         if tag in PRECISIONS:  # ippon computes it at that precision, from a build stored at full precision
             builds = tuple(n for n in builds if n.kind == "safetensors" and n.tag in FULL)
         chosen = recommended(builds) if not tagged or tag in PRECISIONS else None

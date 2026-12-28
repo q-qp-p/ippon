@@ -68,9 +68,11 @@ def tiny_gguf(
     factors: list[float] = TURNING,
     extra: dict[str, tuple[np.ndarray, str]] | None = None,
     changes: dict[str, Any] | None = None,
+    dims: int = 0,
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     """A tiny d1 on LFM3 written as llama.cpp b11960 writes d1-2B: Q8_0 where rows allow, convolutions [channels,
-    taps], the full layers' RoPE as `factors` per angle pair (rope_freqs); its config and the values it stores."""
+    taps], the full layers' RoPE as `factors` per angle pair (rope_freqs), every shape given `dims` dimensions
+    (`write`); its config and the values it stores."""
     c = lfm3_numpy.tiny_config(LFM3_LAYERS)
     w = lfm3_numpy.tiny_weights(c)
     tensors = {}
@@ -99,7 +101,7 @@ def tiny_gguf(
         **{f"lfm3.decision.temperature.{k}": 1.5 for k in ("noul", "choice", "score")},
         "tokenizer.ggml.tokens": ["a", "b"],  # skipped by the reader
     }
-    stored = write(path, meta | (changes or {}), tensors | (extra or {}))
+    stored = write(path, meta | (changes or {}), tensors | (extra or {}), dims)
     return c, {name: stored[gguf_name(name)].reshape(x.shape) for name, x in w.items()}
 
 
@@ -177,6 +179,11 @@ def test_an_lfm3_build_computes_as_its_checkpoint_and_holds_its_rope_to_the_conf
     width = {"U32": 4, "F16": 2, "F32": 4}
     counted = sum(math.prod(t.shape) * width[t.dtype] for t in model.source.stored(model))
     assert counted == sum(a.nbytes for a in load(read_header(tmp_path / "m.gguf")).values())
+
+    c, stored = tiny_gguf(tmp_path / "m.gguf", dims=4)  # every shape in four dimensions: the same model
+    m = lfm3.load(str(model.path), model.config, dtype=mx.float32, weights=LoadContext().weights(model))
+    got = m.prefill(ids, m.new_cache(len(ids)), list(range(len(ids))))
+    np.testing.assert_allclose(np.array(got), lfm3_numpy.forward(c, stored, ids), atol=2e-4, rtol=2e-4)
 
     tiny_gguf(tmp_path / "m.gguf", [1.0, 1.0, 1.0, 1.0])  # every pair turning: another RoPE
     with pytest.raises(UnsupportedModel, match="rope_freqs are not 2 of 4 pairs turning"):

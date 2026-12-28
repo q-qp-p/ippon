@@ -118,8 +118,11 @@ def dequantize(raw: bytes, kind: str) -> np.ndarray:
     return np.array(out, np.float32)
 
 
-def write(path: Path, metadata: dict[str, Any], tensors: dict[str, tuple[np.ndarray, str]]) -> dict[str, np.ndarray]:
-    """Write the GGUF file; each tensor's values as stored (Q8_0's rounding applied)."""
+def write(
+    path: Path, metadata: dict[str, Any], tensors: dict[str, tuple[np.ndarray, str]], dims: int = 0
+) -> dict[str, np.ndarray]:
+    """Write the GGUF file; each tensor's values as stored (Q8_0's rounding applied). With `dims`, every shape is
+    given that many dimensions, as some writers keep all four of ggml's (Liquid's Q4_0 files)."""
     infos, data, stored, offset = [], [], {}, 0
     for name, (x, kind) in tensors.items():
         if kind == "F32":
@@ -131,10 +134,10 @@ def write(path: Path, metadata: dict[str, Any], tensors: dict[str, tuple[np.ndar
         else:
             raw, kept = k_quant(x.size, kind), x
         stored[name] = kept
-        dims = tuple(reversed(x.shape))
+        shape = (*reversed(x.shape), *(1,) * (dims - x.ndim))
         infos.append(
             _string(name)
-            + struct.pack(f"<I{len(dims)}Q", len(dims), *dims)
+            + struct.pack(f"<I{len(shape)}Q", len(shape), *shape)
             + struct.pack("<IQ", TYPE_IDS[kind], offset)
         )
         raw += bytes(-len(raw) % ALIGN)

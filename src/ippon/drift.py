@@ -35,13 +35,16 @@ Level = Literal["close", "noticeable", "a lot"]
 # requests whose top answer changed.
 MEASURED: dict[str, Level] = {
     "d1-2b:q4": "noticeable",  # 22.7 points, 3 of 28
+    "d1-2b:q4_0": "noticeable",  # 21.3 points, 3 of 30: Liquid's own Q4_0 build
     "d1-2b:q6": "close",  # 4.6 points, 0 of 28
     "d1-omni-2b:q4": "noticeable",  # 20.5 points, 3 of 28
+    "d1-omni-2b:q4_0": "noticeable",  # 16.4 points, 3 of 30: Liquid's own Q4_0 build
     "d1-omni-2b:q6": "close",  # 3.7 points, 0 of 28
     "d3-flash:q4": "a lot",  # 39.0 points, 1 of 20
     "d3-flash:q6": "close",  # 8.2 points, 0 of 20
     "d3-mini:q4": "a lot",  # 38.9 points, 1 of 20
     "d3-mini:q6": "close",  # 3.3 points, 0 of 20
+    "d3.1-nano:int4": "noticeable",  # 11.1 points, 1 of 20: vllm-sr's own INT4 build
     "d3.1-nano:q4": "noticeable",  # 23.5 points, 2 of 20
     "d3.1-nano:q6": "close",  # 9.0 points, 0 of 20
     "elephant:q4": "a lot",  # 52.1 points, 2 of 27
@@ -66,8 +69,9 @@ MEASURED: dict[str, Level] = {
     "kev-4b:q6": "noticeable",  # 5.3 points, 1 of 20
     "kev-9b:q4": "a lot",  # 29.9 points, 1 of 20
     "kev-9b:q6": "close",  # 3.9 points, 0 of 20
+    "mobius-1-flash:int4": "a lot",  # 26.0 points, 5 of 31: vllm-sr's own INT4 build
+    "mobius-1-flash:q6": "noticeable",  # 18.7 points, 1 of 31
     "nemotron:nvfp4": "noticeable",  # 19.2 points, 2 of 25: NVIDIA's own quantization-aware build
-    "nemotron:q4": "a lot",  # 51.3 points, 2 of 25
     "nemotron:q6": "noticeable",  # 12.1 points, 0 of 25
     "pplx-flash:q4": "noticeable",  # 16.0 points, 0 of 15
     "pplx-flash:q6": "noticeable",  # 6.6 points, 1 of 15

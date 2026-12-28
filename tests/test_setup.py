@@ -255,16 +255,18 @@ def test_left_and_right_turn_a_model_through_its_precisions(monkeypatch: pytest.
     gguf = onboarding.Choice(names.find("d1-2b:q8_0")[0])
     assert gguf.steps == [gguf]  # a published build alone has only itself
     assert gguf.turned(1) == gguf
-    # a family with another verified build steps on to it in memory's order: d1-2B's checkpoint, Liquid's Q8_0 in
-    # place of the checkpoint at 8 bits (`d1-2b:q8` loads that file), then 6 and 4 bits, each reading what d1 reads
+    # a family steps in memory's order through its checkpoint and the creator's own builds: d1-2B's checkpoint,
+    # Liquid's Q8_0 in place of the checkpoint at 8 bits (`d1-2b:q8` loads that file), 6 bits, then Liquid's Q4_0
+    # in place of 4 bits, each reading what d1 reads
     d1 = next(c for c in onboarding.choices(device) if c.named.family == "d1-2b")
     shown = [(c.name, onboarding.form(c), round(c.gigabytes, 1)) for c in d1.steps]
     assert shown == [
         ("d1-2b:bf16", "◂ full ▸", 3.8),
         ("d1-2b:q8_0", "◂ Q8_0 ▸", 1.8),
         ("d1-2b:q6", "◂ 6-bit ▸", 1.5),
-        ("d1-2b:q4", "◂ 4-bit ▸", 1.1),
+        ("d1-2b:q4_0", "◂ Q4_0 ▸", 1.0),
     ]
+    assert onboarding.tag(d1.steps[-1]) == drift.TAG["noticeable"]  # as measured against Liquid's fp32
     assert {" · ".join(c.reads) for c in d1.steps} == {"text · images · video"}
 
 

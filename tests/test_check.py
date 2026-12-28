@@ -39,6 +39,7 @@ def test_a_models_builds_are_found_by_any_of_their_ids() -> None:
     assert d1 == [
         "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
         "LiquidAI/d1-2B-GGUF:Q8_0",
+        "LiquidAI/d1-2B-GGUF:Q4_0",
         "ollama://d1:2b",
         "ollama://d1:2b-mxfp8",
     ]

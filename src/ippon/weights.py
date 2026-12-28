@@ -106,14 +106,22 @@ class Weights:
         return cls(tensors, str(directory), quantization=quantization, paths=paths)
 
     def modelopt(self, layers: Mapping[str, Mapping[str, Any]]) -> Weights:
-        """These weights as a ModelOpt checkpoint's are read (modelopt.py): its NVFP4 and FP8 matrices' bytes viewed
-        as MLX packs them, under MLX's names, and the activations' scales left out."""
+        """These weights as a ModelOpt or compressed-tensors checkpoint's are read (modelopt.py): its NVFP4, FP8 and
+        INT4 matrices' bytes viewed as MLX packs them, under MLX's names, and the activations' scales left out."""
         found = [Tensor(k, header_dtype(v), tuple(v.shape)) for k, v in self.tensors.items()]
         tensors: dict[str, mx.array] = {}
         paths: dict[str, tuple[Path, str]] = {}  # those read as they are stored
         for step in plan(found, layers):
             if step.source is None:
                 tensors[step.name] = mx.full(step.shape, UNIT_SCALE, mx.uint8)
+            elif step.times is not None:
+                tensors[step.name] = self.tensors[step.source] * step.times
+            elif step.zeros is not None:  # eight rows' zeros to a word, the first row's in the low bits
+                words = mx.view(self.tensors[step.zeros], mx.uint32)[:, None, :]
+                nibbles = (words >> mx.arange(0, 32, 4, dtype=mx.uint32)[None, :, None]) & 0xF
+                scale = self.tensors[step.source]
+                zeros = nibbles.reshape(-1, scale.shape[1])[: scale.shape[0]]
+                tensors[step.name] = (-zeros.astype(mx.float32) * scale.astype(mx.float32)).astype(scale.dtype)
             elif step.dtype == "U32":
                 tensors[step.name] = mx.view(self.tensors[step.source], mx.uint32)
             else:

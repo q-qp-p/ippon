@@ -80,20 +80,25 @@ def compare(
 # of a typed answer (a span and its text, a value, the choices, a box's edges, a count) is its pick, which must be the
 # reference's, but for a value read off a grid (a box's edge, an estimate's) as many steps of its grid from it as the
 # creator's own bf16 moves one (the reference's "grid_steps", one at least): a near tie, its mass reaching the level
-# read about a step's edge
-TYPED_PROBABILITIES = frozenset(("found", "confidence", "presence", "probabilities"))
+# read about a step's edge. A reference names more of them in "typed_probabilities": values its model reads as a
+# probability-weighted mean, not off a grid (vllm-sr MOBIUS's box edges)
+TYPED_PROBABILITIES = frozenset(("found", "confidence", "presence", "probabilities", "probability", "noul", "visible"))
 
 
 def typed_difference(
-    got: Any, want: Any, step: float | None = None, probability: bool = False
+    got: Any,
+    want: Any,
+    step: float | None = None,
+    probability: bool = False,
+    keys: frozenset[str] = TYPED_PROBABILITIES,
 ) -> tuple[float, bool, bool]:
-    """The largest difference of a typed answer's probabilities (`TYPED_PROBABILITIES`) from the reference's, whether
+    """The largest difference of a typed answer's probabilities (those under `keys`) from the reference's, whether
     the rest of it is the same, and whether a value of its read off a grid is another but no more than `step` from the
     reference's (a near tie)."""
     if isinstance(want, Mapping) and isinstance(got, Mapping) and set(got) == set(want):
-        parts = [typed_difference(got[k], want[k], step, probability or k in TYPED_PROBABILITIES) for k in want]
+        parts = [typed_difference(got[k], want[k], step, probability or k in keys, keys) for k in want]
     elif isinstance(want, list) and isinstance(got, list) and len(got) == len(want):
-        parts = [typed_difference(g, w, step, probability) for g, w in zip(got, want, strict=True)]
+        parts = [typed_difference(g, w, step, probability, keys) for g, w in zip(got, want, strict=True)]
     elif probability and _real(got) and _real(want):
         return abs(got - want), True, False
     elif step is not None and _real(got) and _real(want) and got != want:
@@ -133,7 +138,8 @@ def _real(x: Any) -> bool:
 #    "requests": [{"name": ..., "request": {...}, "prompts": [[ids...], ...], "probabilities": {"q": [...]},
 #                  "answers": {"read": {"type": "text", ...}}, "input_tokens": 412}, ...]}
 #
-# and optionally "thresholds": [0.5, 0.7, 0.9] (probabilities whose crossings are counted, a diagnostic) and
+# and optionally "thresholds": [0.5, 0.7, 0.9] (probabilities whose crossings are counted, a diagnostic),
+# "typed_probabilities": ["top", ...] (more keys of a typed answer held to the bound, `TYPED_PROBABILITIES`) and
 # "reference_kind": "serving", "checkpoint_dequantized" or "original_fp32" (what the probabilities came from; the
 # first two name an Ollama build's checkpoint identity as the model's "revision", which the loaded build must
 # match: the SHA-256 of the sorted digests of its tensor blobs and the assets its adapter reads, ollama.py).
@@ -342,6 +348,7 @@ def verify_model(
         audio_token = ref.get("media_format", {}).get("audio_token")
         video_token = ref.get("media_format", {}).get("video_token")
         bound = float(ref.get("bound", BOUND))
+        typed_keys = TYPED_PROBABILITIES | frozenset(ref.get("typed_probabilities", ()))
         checkpoint = decider.details.get("checkpoint")
         same_checkpoint = ref.get("reference_kind") in ("serving", "checkpoint_dequantized")
         if same_checkpoint and checkpoint and ref.get("model", {}).get("revision") != checkpoint:
@@ -361,15 +368,17 @@ def verify_model(
                 rendering = decider.format.render(request)
                 # a media reference names the creator's image token (and audio and video tokens): its prompts are the
                 # whole prompt with that token where the placeholders (arch/common) are, the clip's rows' the audio
-                # token, the pictures' the image token, the rest (a video's frame pairs') the video token
+                # token, the pictures' the image token, a picture made of two frames (a moment of a video, its
+                # pixels [2, H, W, 3]) the video token, as is the rest (a video's frame pairs)
                 if image_token is None:
                     text = [list(p.tokens) for p in rendering.prompts]
                 else:
                     clips = [*request.audio, *(q.spoken for q in request.questions)]
                     heard = {media_digest(c.sha256) for c in clips if c is not None}
                     pictures = {media_digest(i.sha256) for i in request.images}
-                    found = dict.fromkeys(heard, audio_token) | dict.fromkeys(pictures, image_token)
-                    other = image_token if video_token is None else video_token  # a video's frame pairs'
+                    other = image_token if video_token is None else video_token
+                    parts = {d: other if p.ndim == 4 else image_token for d, p in rendering.pixels.items()}
+                    found = parts | dict.fromkeys(heard, audio_token) | dict.fromkeys(pictures, image_token)
                     text = [
                         [found.get(media_of(t)[0], other) if is_placeholder(t) else t for t in p.tokens]
                         for p in rendering.prompts
@@ -385,7 +394,9 @@ def verify_model(
                     for q in (q for q in request.questions if q.typed):
                         step = grid_step(q)
                         step = None if step is None else step * max(1, int(ref.get("grid_steps", 1)))
-                        far, same, near = typed_difference(result[q.id].typed, case["answers"][q.id], step)
+                        far, same, near = typed_difference(
+                            result[q.id].typed, case["answers"][q.id], step, keys=typed_keys
+                        )
                         scored = replace(
                             scored,
                             max_abs_difference=max(scored.max_abs_difference, far),

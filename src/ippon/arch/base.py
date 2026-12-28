@@ -22,6 +22,7 @@ needs to continue from a position, and `new_cache(capacity, start)` continues fr
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Any, Protocol
 
 import mlx.core as mx
@@ -159,6 +160,19 @@ class Backbone(Layered, Protocol):
         the head and its own earlier tokens only, all in one pass: the end of a shared prefix and every question.
         The final hidden states [len(rows[i]), hidden] of each tail's rows. The recurrent state is left at the end
         of the head (kept at `marks` inside it too); the attention buffers may hold the tails' keys past `length`."""
+        ...
+
+    def add_adapter(self, name: str, factors: Sequence[Mapping[str, Any]]) -> None:
+        """Keep an adapter that `adapted` switches on: each layer's low-rank factors of the matrices it changes."""
+        ...
+
+    def adapters(self) -> frozenset[str]:
+        """The names of the adapters it keeps."""
+        ...
+
+    def adapted(self, name: str) -> AbstractContextManager[None]:
+        """The adapter `name` (`add_adapter`) switched on for the passes inside: a low-rank term on the projections
+        of the tokens those passes read (vllm-sr MOBIUS's extensions)."""
         ...
 
     def batch(

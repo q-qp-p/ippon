@@ -9,8 +9,8 @@ the creator's code gives on the [standard requests](../references/requests/stand
 
 | Adapter | Models | Architecture | How it runs | Status |
 |---|---|---|---|---|
-| `vllm-sr/d3` | vllm-sr/d3-mini, d3-flash and d3.1-nano (text, images, videos) | Qwen3.5, non-causal attention (d3.1-nano: the state block both ways, then each question both ways after it), with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches (d3.1-nano: the state block read once, then the questions on it), and an image's or video's rows encoded once | prompts verified (20 of 21, all three). Answers 0.0055, 0.0034 and 0.0026 from vllm-sr's fp32 (bounds 0.029, 0.016, 0.018), images 0.0090, 0.012 and 0.051 (bounds 0.019, 0.022, 0.059), videos 0.020, 0.0022 and 0.016 (bounds 0.048, 0.025, 0.042) |
-| `vllm-sr/mobius` | vllm-sr/mobius-1-flash and its FP8 build (text) | Qwen3.5, the state block both ways, then each question both ways after it, layers 4 to 15 read twice in three blocks of four, 255-code readout | the state block read once, with up to 64 questions listed in front of it, then every question its own block after it, and each read of a looped layer with a cache of its own | prompts verified (29 of 31, and the 2 others refused as vllm-sr's code refuses them). Answers 0.0045 from vllm-sr's fp32 (bound 0.028). FP8 build 0.147 from vllm-sr's FP8 code (bound 0.111) |
+| `vllm-sr/d3` | vllm-sr/d3-mini, d3-flash and d3.1-nano (text, images, videos) | Qwen3.5, non-causal attention (d3.1-nano: the state block both ways, then each question both ways after it), with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches (d3.1-nano: the state block read once, then the questions on it), and an image's or video's rows encoded once | prompts verified (20 of 21, all three). Answers 0.0055, 0.0034 and 0.0026 from vllm-sr's fp32 (bounds 0.029, 0.016, 0.018), images 0.0090, 0.012 and 0.051 (bounds 0.019, 0.022, 0.059), videos 0.0066, 0.0067 and 0.013 (bounds 0.038, 0.034, 0.019) |
+| `vllm-sr/mobius` | vllm-sr/mobius-1-flash and its FP8 and INT4 builds (text, images, videos, PDFs, its six extensions) | Qwen3.5, the state block both ways, then each question both ways after it, layers 4 to 15 read twice in three blocks of four, 255-code readout, with Qwen's vision tower for images, PDF pages and a video's moments, and each extension a LoRA adapter with heads of its own | the state block read once, with up to 64 questions listed in front of it, then every question its own block after it, and each read of a looped layer with a cache of its own. An extension's questions go behind the state, or read the text again with its adapter, and a track reads its video again in windows, as vllm-sr's code does | prompts verified (29 of 31 text, 17 of 19 media and 14 of 18 extension requests, and the others refused as vllm-sr's code refuses them). Answers 0.0045 from vllm-sr's fp32 (bound 0.028), media 0.0073 (bound 0.01), extensions 0.020 (bound 0.075). FP8 build 0.147 from vllm-sr's FP8 code (bound 0.111), INT4 build 0.0052 from its INT4 code (bound 0.034) |
 | `liquid/d1` | LiquidAI/d1-2B (text, images, videos) and d1-Omni-2B (text, images, audio clips, spoken questions, videos) | LFM3 under set attention. A gated conv and attention tower for images and timestamped video frame pairs. A log-mel front end, strided convolutions and a causal LFM2 for clips | up to 16 questions after their state in one prompt, prompts whole in shared batches, and each medium's rows encoded once | prompts verified (30 of 30, both, plus 17 of 17 with images, 18 of 18 with clips, 12 of 12 with videos). Answers 0.0012 and 0.0018 from the creator's fp32 (bound 0.016, 0.017), images 0.0016 and 0.0048 (0.01, 0.019), clips 0.0010 (0.014), videos 0.0015 and 0.0021 (0.01, 0.0145). Explicit Omni video bf16 0.0156, past bound |
 | `torchcast/decision` | torchcast-ai/torchcast-decision-4b (Qwen3.5-4B, v1.3.1), text and images | Qwen3.5, full attention both ways, letter labels at the last token | every question's prompt whole, in shared batches, and a state past 16,384 tokens cut around its middle as the package cuts it | prompts verified (26 of 26 it reads in one pass, against its serving package). Answers 0.0026 from its fp32 (bound 0.043, its own bf16 server's distance). With images at `<image>` marks (else ahead of the state), prompts verified (21) and 0.0080 (bound 0.020) |
 | `h2oai/h2o-lightning` | h2oai/h2o-lightning-4b (Qwen3.5-4B, v2.0.6) and its Q8_0 GGUF build, text and images | Qwen3.5, full attention both ways (its GGUF one way), 255 option labels at the last token, and H2O's calibration head on the residual stream of four layers | every question's prompt whole, in shared batches, and an unsure answer read again as the server reads it | prompts verified (28 of 28, with the prompts of the 32 questions the server read again). Answers 0.0022 from its fp32 in mode aa (bound 0.014) and 0.0032 in mode jevbench (bound 0.019). With images ahead of the state, prompts verified (18) and 0.0049 from the server's fp32 (bound 0.038). The GGUF build's prompts verified against its llama.cpp launcher too (28 of 28, and 18 with images), and its Q8_0 file 0.029 from the launcher's fp32 (bound 0.022), past it on 2 requests with every top answer the same |
@@ -116,6 +116,7 @@ runs, but a check that its note names is still open or past its bound.
 |---|---:|---|
 | `LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0` | 3.8 GB (bf16) | verified (0.0012, bound 0.016. Images 0.0016, bound 0.01. Videos 0.0015, bound 0.01. Typed questions 0.0005, bound 0.0231) |
 | `LiquidAI/d1-2B-GGUF:Q8_0` | 1.8 GB | verified (0.010, bound 0.016. 0.0023 from llama.cpp b11960's on the same file) |
+| `LiquidAI/d1-2B-GGUF:Q4_0` | 1.0 GB | past bound (the build's own Q4_0 at 0.21 from the full checkpoint's fp32, bound 0.016, top answer changed on 3 of 30. 0.0016 from llama.cpp b11960's on the same file) |
 | `ollama://d1:2b` | 3.9 GB | verified (Ollama's default d1 build, BF16, at 0.0012, bound 0.016. Ollama 0.40.13's own answers 0.0125) |
 | `ollama://d1:2b-mxfp8` | 2.4 GB | past bound (0.10, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.081 on the requests it takes) |
 
@@ -127,7 +128,8 @@ runs, but a check that its note names is still open or past its bound.
 | Load | Weights | Checked |
 |---|---:|---|
 | `LiquidAI/d1-Omni-2B@a0b7ef8eb06a45718a171cf08ac774a5d34432b8` | 4.3 GB (bf16) | verified (0.0018, bound 0.017. Images 0.0048, bound 0.019. Clips 0.0010, bound 0.014. Videos 0.0021, bound 0.0145. Typed questions 0.0015, bound 0.0402. Explicit video bf16 0.0156, past bound) |
-| `LiquidAI/d1-Omni-2B-GGUF:Q8_0` | 1.8 GB | past bound (the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0033 from llama.cpp b11960's on the same file) |
+| `LiquidAI/d1-Omni-2B-GGUF:Q8_0` | 1.8 GB | past bound (the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0024 from llama.cpp b11960's on the same file) |
+| `LiquidAI/d1-Omni-2B-GGUF:Q4_0` | 1.0 GB | past bound (the build's own Q4_0 at 0.16 from the full checkpoint's fp32, bound 0.017, top answer changed on 3 of 30. 0.0007 from llama.cpp b11960's on the same file) |
 | `ollama://d1-omni:2b` | 4.4 GB | verified (Ollama's default d1-omni build, BF16, at 0.0018, bound 0.017. Ollama 0.40.13's own answers 0.029, past it) |
 | `ollama://d1-omni:2b-mxfp8` | 2.9 GB | past bound (0.15, bound 0.017. Ollama 0.40.13's own answers 0.15 on the requests it takes) |
 
@@ -165,7 +167,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048) |
+| `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.0066, bound 0.038) |
 | `ollama://d3:4b-mxfp8` | 5.6 GB | past bound (0.062 from the creator's fp32, bound 0.029, and 0.0059 from the build's own weights in fp32. Ollama 0.40.13's own answers 0.050 on the requests it takes) |
 | `ollama://d3:4b-nvfp4` | 4.0 GB | experimental (0.00895 from the same weights in fp32, bound 0.01. Up to 0.018 from Ollama's own answers. Original fp32 quality unmeasured. Loads only by name, with a drift warning) |
 
@@ -176,7 +178,9 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b` | 4.4 GB | verified (0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.015, bound 0.042) |
+| `vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b` | 4.4 GB | verified (0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.013, bound 0.019) |
+| `vllm-sr/d3.1-nano-FP8@235d738c70e12c6815d9f047053b4936292deef7` | 3.4 GB | verified (0.057 from vllm-sr's FP8 code in fp32, bound 0.079, one near tie. That code rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 and videos 0.028 from them, bounds 0.059 and 0.019) |
+| `vllm-sr/d3.1-nano-INT4@ceb23c154a2c79d4b11b420a3b1201c3ca801451` | 2.5 GB | verified (0.0097 from vllm-sr's INT4 code in fp32, bound 0.012. Against the BF16 build's fp32 answers ippon is 0.111 off, top answer changed on 1 of 20, and vllm-sr's INT4 code 0.107. Images 0.081 and videos 0.167 from them, bounds 0.059 and 0.019) |
 
 ### d3-flash
 
@@ -185,7 +189,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d` | 16.8 GB | verified (0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025) |
+| `vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d` | 16.8 GB | verified (0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0067, bound 0.034) |
 | `ollama://d3:9b-mxfp8` | 10.1 GB | past bound (0.044, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.039 on the requests it takes) |
 
 ### Torchcast Decision 4B
@@ -314,8 +318,9 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88` | 15.9 GB (bf16) | verified (0.0045, bound 0.028) |
-| `vllm-sr/mobius-1-flash-FP8@1605cd405eba4a812ff7204cc465950428260278` | 9.0 GB | past bound (0.147 from vllm-sr's FP8 code in fp32, bound 0.111, top answer changed on 2 of 29. That code rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334) |
+| `vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88` | 17.7 GB (bf16) | verified (0.0045, bound 0.028. Images, videos and PDFs 0.0073, bound 0.01. Extensions 0.020, bound 0.075) |
+| `vllm-sr/mobius-1-flash-FP8@1605cd405eba4a812ff7204cc465950428260278` | 10.8 GB | past bound (0.147 from vllm-sr's FP8 code in fp32, bound 0.111, top answer changed on 2 of 29. That code rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334. Images and PDFs 0.0064 and videos 0.059 from them, bound 0.01. Extensions 0.099, bound 0.075) |
+| `vllm-sr/mobius-1-flash-INT4@b361f50b757ad436aa29577a607770ed5344fb65` | 7.8 GB | verified (0.0052 from vllm-sr's INT4 code in fp32, bound 0.034. Against the BF16 build's fp32 answers ippon is 0.260 off, top answer changed on 5 of 31, and vllm-sr's INT4 code 0.259. Images and PDFs 0.19 and videos 0.065 from them, bound 0.01. Extensions 0.056, bound 0.075) |
 
 ### Kettei Core
 

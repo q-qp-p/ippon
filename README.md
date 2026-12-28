@@ -189,10 +189,11 @@ To use the same questions again, save them in a `request.json` file and run `ipp
 </p>
 
 A `noul` question asks yes or no, and its answer is the probability of yes. A `choice` answer gives each option's
-probability, and a `score` answer places the message on your scale. Liquid's d1-2B and d1-Omni-2B also answer
-[typed questions](src/ippon/skills/ippon/references/requests.md#typed-questions), which read a name, an amount or a
-date from the state and give where it is, estimate a number with an 80% interval, pick each option that applies, and
-find things in an image. Add `--json` to get the whole response.
+probability, and a `score` answer places the message on your scale. Liquid's d1-2B and d1-Omni-2B and vllm-sr's
+MOBIUS-1 Flash also answer [typed questions](src/ippon/skills/ippon/references/requests.md#typed-questions), which
+read a name, an amount or a date from the state and give where it is, estimate a number with an 80% interval, pick
+each option that applies, and find things in an image. MOBIUS-1 Flash also checks an answer against its context and
+follows a thing through a video. Add `--json` to get the whole response.
 Add `:q8` after a model's name to run it at 8-bit in about half the memory.
 
 To ask from Python, in your own process, load the model with `ippon.Decider`:
@@ -290,11 +291,12 @@ and other MCP hosts.
 Add an image, an audio clip or a video to a request and ask about it as you would about text. ippon
 prepares each input just as the model's own code does. [examples/multimodal.py](examples/multimodal.py) asks
 Liquid's d1-2B about a photo, a document image and a short video by file path. Most models read media ahead of the text,
-as their creators' code does. elephant-1 and joey-1 read each image where its `<image:N>` tag sits, and Torchcast reads
-each where an `<image>` mark sits. From the command line, `ippon decide MODEL request.json --image photo.jpg` (or
+as their creators' code does. elephant-1, joey-1 and MOBIUS-1 Flash read each image where its `<image:N>` tag sits
+(MOBIUS-1 Flash each video where its `<video:N>` tag sits too), and Torchcast reads each where an `<image>` mark sits. From the command line, `ippon decide MODEL request.json --image photo.jpg` (or
 `--video`, `--audio`) adds files to a request, and MCP tools accept local file paths directly too. A request to
 `ippon serve` carries them in its own `images`, `audio` and `videos` fields, each a list of base64 strings or data:
 URIs, beside the `state` and not inside it. A PDF goes where an image goes, and every image model reads its pages.
+MOBIUS-1 Flash also reads a PDF's text, and its answers give the page and the box the text came from.
 
 ```python
 from ippon import Choice, Decider
@@ -361,12 +363,12 @@ ippon supports the decision models that are practical on a Mac, from creators wh
 reference code. Kettei Core and Kettei Dot sit first, and each section orders the rest by public benchmark score
 per gigabyte of memory (highest value per GB first; models without a public board score sit at the end). Each name
 downloads the build that `ippon pull --list` marks with a star. Add `:q8` after any name to run it at 8-bit
-(`kettei-core:q8`). If the creator publishes its own 8-bit build, `:q8` takes that build (`d1-2b:q8` is Liquid's
-own Q8_0 file, and `mobius-1-flash:q8` vllm-sr's own FP8 build). If you already have a model, give its folder, its GGUF file or `ollama://TAG` in place of the name.
-Every model answers yes or no, choice and score questions. d1-2B and d1-Omni-2B also answer
+(`kettei-core:q8`). If the creator publishes its own 8-bit or 4-bit build, `:q8` and `:q4` take that build
+(`d1-2b:q8` is Liquid's own Q8_0 file, and `mobius-1-flash:q4` vllm-sr's own INT4 build). If you already have a model, give its folder, its GGUF file or `ollama://TAG` in place of the name.
+Every model answers yes or no, choice and score questions. d1-2B, d1-Omni-2B and MOBIUS-1 Flash also answer
 [typed questions](src/ippon/skills/ippon/references/requests.md#typed-questions), such as a date read from the state
 or a box around a thing in an image. MOBIUS-1 Flash also answers set questions, which pick every option that
-applies.
+applies, and the questions of its six extensions (extract, span, verify, relation, box and track).
 
 **Text**
 
@@ -385,7 +387,6 @@ applies.
 | [Kev 9B](https://huggingface.co/jaredpalmer/kev-9b) | Jared Palmer | 9B | `kev-9b` | 19.5 GB with its base | Apache-2.0 |
 | [AutoTrust-Decider-Mini-9B](https://huggingface.co/autotrust/AutoTrust-Decider-Mini-9B) | AutoTrust | 9B | `autotrust-mini-9b` | 18.1 GB | Apache-2.0 |
 | [Nemotron 3.5 Decision 8B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16) | NVIDIA | 8B | `nemotron` | 17.0 GB | OpenMDW-1.1 |
-| [MOBIUS-1 Flash](https://huggingface.co/vllm-sr/mobius-1-flash) | vllm-sr | 9B | `mobius-1-flash` | 15.9 GB | Apache-2.0 |
 
 **Text and images**
 
@@ -406,6 +407,7 @@ applies.
 | [d3-mini](https://huggingface.co/vllm-sr/d3-mini) | vllm-sr | 4B | `d3-mini` | 9.1 GB | Apache-2.0 |
 | [d3-flash](https://huggingface.co/vllm-sr/d3-flash) | vllm-sr | 9B | `d3-flash` | 16.8 GB | Apache-2.0 |
 | [Clef-Flash 9B](https://huggingface.co/Cloudflare/clef-flash) | Cloudflare | 9B | `clef-flash` | 10.7 GB, MLX 8-bit | Apache-2.0 |
+| [MOBIUS-1 Flash](https://huggingface.co/vllm-sr/mobius-1-flash) | vllm-sr | 9B | `mobius-1-flash` | 17.7 GB | Apache-2.0 |
 
 **Text, images, video and audio**
 
@@ -413,9 +415,10 @@ applies.
 |---|---|---:|---|---:|---|
 | [d1-Omni-2B](https://huggingface.co/LiquidAI/d1-Omni-2B) | Liquid AI | 2B | `d1-omni-2b` | 4.3 GB | LFM Open License v1.0 |
 
-`mobius-1-flash:fp8` pulls vllm-sr's own [FP8 build](https://huggingface.co/vllm-sr/mobius-1-flash-FP8), 9.0 GB,
+`mobius-1-flash:fp8` pulls vllm-sr's own [FP8 build](https://huggingface.co/vllm-sr/mobius-1-flash-FP8), 10.8 GB,
 and its answers sit closer to the full model's than vllm-sr's own FP8 code gives
-([accuracy](docs/accuracy.md#creators-quantized-builds)).
+([accuracy](docs/accuracy.md#creators-quantized-builds)). `mobius-1-flash:int4` pulls its
+[INT4 build](https://huggingface.co/vllm-sr/mobius-1-flash-INT4), 7.8 GB.
 `d1-2b:q8` pulls Liquid's own [Q8_0 file](https://huggingface.co/LiquidAI/d1-2B-GGUF) instead. It is 2.0 GB with
 its image encoder, which reads images and video too, a little further from Liquid's answers than the full model
 ([accuracy](docs/accuracy.md)). ippon runs models at full precision or 8-bit unless you ask

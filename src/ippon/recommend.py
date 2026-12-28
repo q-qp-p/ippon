@@ -170,9 +170,9 @@ def as_json(task: str, picks: list[Pick], device: Device) -> dict[str, Any]:
 # the 8-bit file was the faster one; a full-precision build is offered where it fits with room to spare (`fit`).
 def faster_here(n: names.Named, builds: list[names.Named], device: Device) -> names.Named | None:
     """On a Mac without neural accelerators, the smallest verified full-precision build of the family that fits with
-    room to spare, when `n` is an 8-bit one (names.OWN_EIGHT_BIT): faster here, and nearer its creator's answers.
+    room to spare, when `n` is an 8-bit one (by names.TAGS): faster here, and nearer its creator's answers.
     None otherwise."""
-    if device.neural_accelerators or n.tag not in names.OWN_EIGHT_BIT:
+    if device.neural_accelerators or names.TAGS[n.tag].bits != 8:
         return None
     full = [m for m in builds if m.tag in FULL and m.build.status == "verified" and fit(m.resident, device) == "fits"]
     return min(full, key=lambda m: m.size) if full else None

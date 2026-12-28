@@ -4,7 +4,7 @@ on tiny random checkpoints: the Gated DeltaNet as its token-by-token recurrence,
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -47,9 +47,10 @@ def forward(
     causal: bool = True,
     embeds: np.ndarray | None = None,
     positions: np.ndarray | None = None,
-    block: int | None = None,
+    block: int | Sequence[int] | None = None,
     recurrence: tuple[list[tuple[int, int]], int] | None = None,
     entering: int | None = None,
+    adapter: tuple[Mapping[str, np.ndarray], int] | None = None,
 ) -> np.ndarray:
     """Final-normed hidden states [n, hidden] of one sequence (with `entering`, the residual stream entering that
     layer instead): of `ids`, or of rows `embeds` [n, hidden] (an image's
@@ -57,12 +58,21 @@ def forward(
     attention as transformers' blockwise overlay makes it: a key is seen when it is earlier or in the query's block
     (the first `block` rows, or the rest). With `recurrence` ([(a, b), ...], P), recurrent depth as Fastino's
     glide/recurrent.py runs it: each block of layers a..b, G, takes its input x_0 through P damped Euler steps
-    x_k = (1 - 1/P) x_(k-1) + (1/P) G(x_(k-1))."""
+    x_k = (1 - 1/P) x_(k-1) + (1/P) G(x_(k-1)). `block` may give several boundaries (blocks one after another). With
+    `adapter` (deltas, first), the rows from `first` on multiply each weight named in `deltas` with that delta added
+    (an adapter merged: alpha / rank * B @ A)."""
     n = len(ids) if embeds is None else len(embeds)
     eps = c["rms_norm_eps"]
     x = (w["embed_tokens.weight"][ids] if embeds is None else embeds).astype(F)
     pos = np.arange(n) if positions is None else positions
     section = tuple(c["rope_parameters"].get("mrope_section", (11, 11, 10)))
+
+    def mm(h: np.ndarray, name: str) -> np.ndarray:
+        y = h @ w[name].T
+        if adapter is not None and name in adapter[0]:
+            first = adapter[1]
+            y[first:] += h[first:] @ adapter[0][name].T
+        return np.asarray(y)
 
     def layer(i: int, x: np.ndarray) -> np.ndarray:
         kind = c["layer_types"][i]
@@ -70,10 +80,10 @@ def forward(
         h = rms(x, eps) * (1 + w[p + "input_layernorm.weight"])
         if kind == "full_attention":
             hd, nh, kv = c["head_dim"], c["num_attention_heads"], c["num_key_value_heads"]
-            qg = (h @ w[p + "self_attn.q_proj.weight"].T).reshape(n, nh, 2 * hd)
+            qg = mm(h, p + "self_attn.q_proj.weight").reshape(n, nh, 2 * hd)
             q, gate = qg[..., :hd], qg[..., hd:].reshape(n, nh * hd)
-            k = (h @ w[p + "self_attn.k_proj.weight"].T).reshape(n, kv, hd)
-            v = (h @ w[p + "self_attn.v_proj.weight"].T).reshape(n, kv, hd)
+            k = mm(h, p + "self_attn.k_proj.weight").reshape(n, kv, hd)
+            v = mm(h, p + "self_attn.v_proj.weight").reshape(n, kv, hd)
             q = rms(q, eps) * (1 + w[p + "self_attn.q_norm.weight"])
             k = rms(k, eps) * (1 + w[p + "self_attn.k_norm.weight"])
             rot = int(hd * c["partial_rotary_factor"])
@@ -86,13 +96,13 @@ def forward(
             if causal or block is not None:
                 seen = np.tril(np.ones((n, n), bool))
                 if block is not None:
-                    after = np.arange(n) >= block
-                    seen |= after[:, None] == after[None, :]
+                    part = np.searchsorted([block] if isinstance(block, int) else list(block), np.arange(n), "right")
+                    seen |= part[:, None] == part[None, :]
                 scores = np.where(seen, scores, -np.inf)
             probs = np.exp(scores - scores.max(-1, keepdims=True))
             probs /= probs.sum(-1, keepdims=True)
             o = (probs @ v).transpose(1, 0, 2).reshape(n, nh * hd) * (1 / (1 + np.exp(-gate)))
-            mixed = o @ w[p + "self_attn.o_proj.weight"].T
+            mixed = mm(o, p + "self_attn.o_proj.weight")
         else:
             hk, hv, dk, dv = (
                 c["linear_num_key_heads"],
@@ -102,10 +112,10 @@ def forward(
             )
             kern = c["linear_conv_kernel_dim"]
             g_ = p + "linear_attn."
-            qkv = h @ w[g_ + "in_proj_qkv.weight"].T
-            z = (h @ w[g_ + "in_proj_z.weight"].T).reshape(n, hv, dv)
-            b = h @ w[g_ + "in_proj_b.weight"].T
-            a = h @ w[g_ + "in_proj_a.weight"].T
+            qkv = mm(h, g_ + "in_proj_qkv.weight")
+            z = mm(h, g_ + "in_proj_z.weight").reshape(n, hv, dv)
+            b = mm(h, g_ + "in_proj_b.weight")
+            a = mm(h, g_ + "in_proj_a.weight")
             conv_w = w[g_ + "conv1d.weight"][:, 0, :]  # [channels, kernel]
             padded = np.concatenate([np.zeros((kern - 1, qkv.shape[1])), qkv], 0)
             conv = sum((padded[j : j + n] * conv_w[:, j] for j in range(kern)), np.zeros_like(qkv))
@@ -129,10 +139,15 @@ def forward(
                 state = state + k[t][:, :, None] * delta[:, None, :]
                 out[t] = (state * q[t][:, :, None]).sum(1)
             y = rms(out, eps) * w[g_ + "norm.weight"] * silu(z)
-            mixed = y.reshape(n, hv * dv) @ w[g_ + "out_proj.weight"].T
+            mixed = mm(y.reshape(n, hv * dv), g_ + "out_proj.weight")
         x = x + mixed
         h = rms(x, eps) * (1 + w[p + "post_attention_layernorm.weight"])
-        return np.asarray(x + (moe(c, w, p + "mlp.", h) if c.get("num_experts") else mlp(w, p + "mlp.", h)))
+        if c.get("num_experts"):
+            return np.asarray(x + moe(c, w, p + "mlp.", h))
+        m = p + "mlp."
+        return np.asarray(
+            x + mm(silu(mm(h, m + "gate_proj.weight")) * mm(h, m + "up_proj.weight"), m + "down_proj.weight")
+        )
 
     blocks, passes = recurrence or ([], 1)
     starts = dict(blocks)

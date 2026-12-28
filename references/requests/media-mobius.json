@@ -1,0 +1,483 @@
+[
+ {
+  "name": "earth-in-front",
+  "request": {
+   "state": "Photo from a NASA archive.",
+   "questions": {
+    "q": {
+     "type": "choice",
+     "instructions": "What does the picture show?",
+     "criteria": {
+      "earth": "the Earth from space",
+      "moon": "the Moon",
+      "other": null
+     }
+    }
+   },
+   "images": [
+    "images/earth-apollo17.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/earth-apollo17.jpg",
+    "sha256": "16eaa54446f761a80ee8de604107b66432a1e6b489aa99d4777dc92765fae80a"
+   }
+  ]
+ },
+ {
+  "name": "exif-arrow",
+  "request": {
+   "state": "Which way does the arrow point?",
+   "questions": {
+    "q": {
+     "type": "choice",
+     "instructions": "Direction",
+     "criteria": {
+      "up": null,
+      "down": null,
+      "left": null,
+      "right": null
+     }
+    }
+   },
+   "images": [
+    "images/arrow-exif6.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/arrow-exif6.jpg",
+    "sha256": "8c91d6808f8053ec7bc74fb57dd739ec28bdc299393eed024e164c5e4317456d"
+   }
+  ]
+ },
+ {
+  "name": "transparency-and-palette",
+  "request": {
+   "state": "Two test images.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Are both images mostly white?"
+    }
+   },
+   "images": [
+    "images/rgba-circle-512x384.png",
+    "images/palette-stripes-600x400.png"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/rgba-circle-512x384.png",
+    "sha256": "7cb1f2368a2dc7c3dcaa09a672ca2f09f82da049fd37694e1b9766f5b59b3216"
+   },
+   {
+    "name": "images/palette-stripes-600x400.png",
+    "sha256": "b3eda3496d4f37bcfcf410854866dc0ccbbc4fae856eca06f2d572aa41aea4e0"
+   }
+  ]
+ },
+ {
+  "name": "cmyk-and-gray16",
+  "request": {
+   "state": "Two scans.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Do the scans hold any text?"
+    }
+   },
+   "images": [
+    "images/cmyk-blocks-640x480.jpg",
+    "images/gray16-gradient-512x256.png"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/cmyk-blocks-640x480.jpg",
+    "sha256": "5a4e611d850a49abca6c111dfea83e8d1483714d06eaa8d47f5dcf2bafca4a2a"
+   },
+   {
+    "name": "images/gray16-gradient-512x256.png",
+    "sha256": "a940449e5c27dc3cf4bc8636d49a06b271f80751abbf270c922b6adccf3d78d8"
+   }
+  ]
+ },
+ {
+  "name": "tiny-images",
+  "request": {
+   "state": "",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is the first image red?"
+    }
+   },
+   "images": [
+    "images/solid-red-1x1.png",
+    "images/solid-blue-24x24.png",
+    "images/small-circle-100x80.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/solid-red-1x1.png",
+    "sha256": "0d241b0667c6ffc3e6c2c21c9c329f10d6b8a5f3405f94164240d0e651f48895"
+   },
+   {
+    "name": "images/solid-blue-24x24.png",
+    "sha256": "95cc787aecfc872d45535f9de8ecfae03346cfca79a34f9c1559b25575700ae7"
+   },
+   {
+    "name": "images/small-circle-100x80.jpg",
+    "sha256": "fdece6983d94f41ba28608f1031321d315c73438a050767141db63ad511262d1"
+   }
+  ]
+ },
+ {
+  "name": "banner-and-receipt",
+  "request": {
+   "state": "A banner and a receipt.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is there a receipt?"
+    }
+   },
+   "images": [
+    "images/banner-3000x60.png",
+    "images/receipt-400x3200.png"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/banner-3000x60.png",
+    "sha256": "77d83ce47d10a85c742c8c6bb6098fec3b4508ef9a8a5bc31314e37e20244704"
+   },
+   {
+    "name": "images/receipt-400x3200.png",
+    "sha256": "52bf3f48c400064b445accbe9c4d7e28187fb5fee0f4190e901cef088c072c75"
+   }
+  ]
+ },
+ {
+  "name": "photo-12-mp",
+  "request": {
+   "state": "Shapes on a table.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Are there circles?"
+    }
+   },
+   "images": [
+    "images/shapes-4000x3000.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/shapes-4000x3000.jpg",
+    "sha256": "c8d6253a74d7b36b0f3f2c8ae779a510ca0ab64bf97e8207b79008da9945a61e"
+   }
+  ]
+ },
+ {
+  "name": "anchors-in-text",
+  "request": {
+   "state": "Is <image:2> the same place as <image:1>? Look again at <image:2>.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Do both photos show the same place?"
+    }
+   },
+   "images": [
+    "images/earth-apollo17.jpg",
+    "images/aldrin-apollo11.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/earth-apollo17.jpg",
+    "sha256": "16eaa54446f761a80ee8de604107b66432a1e6b489aa99d4777dc92765fae80a"
+   },
+   {
+    "name": "images/aldrin-apollo11.jpg",
+    "sha256": "097b768344bf458b8fa51489c56a7986cb1a12b60b919e125a7335dc010baa10"
+   }
+  ]
+ },
+ {
+  "name": "anchors-in-json",
+  "request": {
+   "state": {
+    "ticket": "The parcel arrived like this: <image:1>",
+    "customer": "Dana",
+    "order": 4417
+   },
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is the parcel damaged?"
+    },
+    "r": {
+     "type": "choice",
+     "instructions": "Team",
+     "criteria": {
+      "returns": null,
+      "billing": null
+     }
+    }
+   },
+   "images": [
+    "images/vegetables.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/vegetables.jpg",
+    "sha256": "a35f08d332b811fef531eb9f9c3541f3343d64aae7bfd9bd0ccb44d825256bc4"
+   }
+  ]
+ },
+ {
+  "name": "one-anchor-of-two",
+  "request": {
+   "state": "Here is the chart: <image:2>",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is one image a chart?"
+    }
+   },
+   "images": [
+    "images/table-invoice-1024x512.png",
+    "images/chart-bars-800x600.png"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/table-invoice-1024x512.png",
+    "sha256": "66680e94211973dc7e53a2574b2078f9db8ee5f3a127c0d971ceab79d0b68e99"
+   },
+   {
+    "name": "images/chart-bars-800x600.png",
+    "sha256": "7c4300d01ae4559927263a74f92cc73ae095a25e2338114fc6427954fa187c34"
+   }
+  ]
+ },
+ {
+  "name": "video-3-s",
+  "request": {
+   "state": "A short clip.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Does something move across the frame?"
+    }
+   },
+   "videos": [
+    "videos/ball-h264-320x240-24fps-3s.mp4"
+   ]
+  },
+  "media": [
+   {
+    "name": "videos/ball-h264-320x240-24fps-3s.mp4",
+    "sha256": "1de5c38c5619ccbbeda79a1b971a46828c528d1d3fb06adc57401b35921a52bb"
+   }
+  ]
+ },
+ {
+  "name": "video-1-s",
+  "request": {
+   "state": "A flash.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Does the clip flash?"
+    }
+   },
+   "videos": [
+    "videos/flash-h264-64x48-5fps-1s.mp4"
+   ]
+  },
+  "media": [
+   {
+    "name": "videos/flash-h264-64x48-5fps-1s.mp4",
+    "sha256": "c25547b92e2424f2339774e11bbbb38481488428e8569e510eed905763335e5e"
+   }
+  ]
+ },
+ {
+  "name": "video-20-s",
+  "request": {
+   "state": {
+    "clip": "<video:1>",
+    "note": "dashcam"
+   },
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Does a bar move?"
+    }
+   },
+   "videos": [
+    "videos/bar-h264-1280x720-29.97fps-20s.mp4"
+   ]
+  },
+  "media": [
+   {
+    "name": "videos/bar-h264-1280x720-29.97fps-20s.mp4",
+    "sha256": "1d409aabc724b79d07a863b566329a6899fdb5958f16180afeab9aa4c84c7f0a"
+   }
+  ]
+ },
+ {
+  "name": "video-and-image",
+  "request": {
+   "state": "The clip <video:1> and a still <image:1>.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is the still from the clip?"
+    }
+   },
+   "images": [
+    "images/circles-720x720.png"
+   ],
+   "videos": [
+    "videos/ball-h264-320x240-24fps-3s.mp4"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/circles-720x720.png",
+    "sha256": "b105ac9db6c66de51403457a32b69444fe6dc14c486573626492b7489c7f4994"
+   },
+   {
+    "name": "videos/ball-h264-320x240-24fps-3s.mp4",
+    "sha256": "1de5c38c5619ccbbeda79a1b971a46828c528d1d3fb06adc57401b35921a52bb"
+   }
+  ]
+ },
+ {
+  "name": "pdf-text",
+  "request": {
+   "state": "A customer's letter.",
+   "questions": {
+    "q": {
+     "type": "choice",
+     "instructions": "What does the customer want?",
+     "criteria": {
+      "refund": null,
+      "replacement": null,
+      "nothing": null
+     }
+    }
+   },
+   "images": [
+    "pdfs/notice-2-pages.pdf"
+   ]
+  },
+  "media": [
+   {
+    "name": "pdfs/notice-2-pages.pdf",
+    "sha256": "7d45d5db750d6f1b5835f0251ab4dbacb27062378dffb9820d11a08b4e595bc5"
+   }
+  ]
+ },
+ {
+  "name": "pdf-page-without-text",
+  "request": {
+   "state": {
+    "document": "<image:1>"
+   },
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is this an invoice?"
+    }
+   },
+   "images": [
+    "pdfs/mixed-2-pages.pdf"
+   ]
+  },
+  "media": [
+   {
+    "name": "pdfs/mixed-2-pages.pdf",
+    "sha256": "84e8b044d970b1fd2107383da5bcf460ae620a1f6dfaa67b31d5bc0e9e25ee04"
+   }
+  ]
+ },
+ {
+  "name": "pdf-scan",
+  "request": {
+   "state": "A scanned form, then a photo: <image:1> <image:2>",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is the form filled in?"
+    }
+   },
+   "images": [
+    "pdfs/scan-1-page.pdf",
+    "images/dashboard-1000x800.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "pdfs/scan-1-page.pdf",
+    "sha256": "2bdf19a924b2566850e67f6ff39d5779c6802f28c86c701a34e4c404f0dd2f3a"
+   },
+   {
+    "name": "images/dashboard-1000x800.jpg",
+    "sha256": "b8475f4f2e0f789e84c4c6ee9030f76967f0d31f49639d4154110800e3920067"
+   }
+  ]
+ },
+ {
+  "name": "json-names-none",
+  "request": {
+   "state": {
+    "ticket": "See the photo."
+   },
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is a photo attached?"
+    }
+   },
+   "images": [
+    "images/bison.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/bison.jpg",
+    "sha256": "2376d7a0ba8c5ad53168bced299f234a04d22a4e4a592bb531e8db36b1bfebb0"
+   }
+  ]
+ },
+ {
+  "name": "question-names-an-image",
+  "request": {
+   "state": "A photo.",
+   "questions": {
+    "q": {
+     "type": "noul",
+     "instructions": "Is <image:1> a bison?"
+    }
+   },
+   "images": [
+    "images/bison.jpg"
+   ]
+  },
+  "media": [
+   {
+    "name": "images/bison.jpg",
+    "sha256": "2376d7a0ba8c5ad53168bced299f234a04d22a4e4a592bb531e8db36b1bfebb0"
+   }
+  ]
+ }
+]

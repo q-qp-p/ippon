@@ -45,16 +45,21 @@ def config_token(model: ModelDir, tokenizer: Tokenizer, text: str, key: str) -> 
 
 
 def encoder_loader(
-    load: Callable[[Weights, Mapping[str, Any], mx.Dtype], E], model: ModelDir, ctx: LoadContext, backbone: Backbone
+    load: Callable[[Weights, Mapping[str, Any], mx.Dtype], E],
+    model: ModelDir,
+    ctx: LoadContext,
+    backbone: Backbone,
+    weights: Callable[[], Weights] | None = None,
 ) -> Callable[[], E]:
     """A media path's encoder, built on its first use by `load` (its class's `load`) from the model's media weights
-    (`LoadContext.media_weights`) in the load's dtype, so a text-only server never holds them. Each call hands it the
-    backbone's ops as they are then: a warm-up or a profile swaps in measuring ops for a while."""
+    (`LoadContext.media_weights`, or `weights` for a creator that stores them apart) in the load's dtype, so a
+    text-only server never holds them. Each call hands it the backbone's ops as they are then: a warm-up or a profile
+    swaps in measuring ops for a while."""
     built: list[E] = []
 
     def encoder() -> E:
         if not built:
-            built.append(load(ctx.media_weights(model), model.config, ctx.dtype))
+            built.append(load(weights() if weights else ctx.media_weights(model), model.config, ctx.dtype))
         built[0].ops = backbone.ops
         return built[0]
 

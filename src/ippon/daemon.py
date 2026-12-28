@@ -483,6 +483,7 @@ def match(
     the weights asked for (`ServedModel.answers`, names.weights_at: kettei-core:q8 or precision q8 8-bit, otherwise
     as published), and loaded as asked (`ServedModel.unlike`: a compute precision or a load option given outright is
     the server's own); ModelNotFound naming the served builds otherwise, before the request is sent."""
+    asked, precision = names.own_build(asked, precision)  # nemotron at q4: NVIDIA's own 4-bit build
     weights, chosen = names.weights_at(asked, precision), names.named_precision(asked, precision)
     reads = reads or {}
     named = [m for m in listed if m.answers(asked, weights)]

@@ -3,8 +3,10 @@
 Every file in `images/` and `audio/`, and every file in `videos/` but one, is in the public domain or dedicated CC0
 1.0. The one exception, vllm-sr's own example clip, is Apache-2.0 (below). The licence of each photograph, recording
 and clip comes from its Wikimedia Commons file page (its licence template, checked 23 and 29 October 2026). The
-requests that use these files, with the sha256 of each file, are in `../requests/media-d1.json`, `../requests/media-d1-audio.json`,
-`../requests/media-qwen.json` and `../requests/media-video.json`.
+PDFs in `pdfs/` are this repository's own, drawn by `make_pdfs.py`, under its Apache-2.0 licence. The requests that
+use these files, with the sha256 of each file, are in `../requests/media-d1.json`, `../requests/media-d1-audio.json`,
+`../requests/media-qwen.json`, `../requests/media-video.json`, `../requests/media-mobius.json` and
+`../requests/mobius-extensions.json`.
 
 ## Photographs and scans (Wikimedia Commons, public domain)
 

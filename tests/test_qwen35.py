@@ -157,6 +157,55 @@ def test_block_attention_reads_the_prefix_once_and_each_question_both_ways(
         assert not np.allclose(np.array(got[0][0]), causal, atol=1e-3)  # the question's first token reads its last
 
 
+@pytest.mark.parametrize("own", [False, True])
+def test_an_adapter_runs_where_its_plan_says_as_if_merged(tmp_path: Path, own: bool) -> None:
+    """vllm-sr MOBIUS's extensions: an adapter's low-rank term on every projection (the joined ones' parts each their
+    own) against the numpy model with it merged, on the rows it runs on: behind a state read without it, through a
+    block between the state and the questions and the questions (the state resumed from the one a plan without the
+    adapter kept), or on the whole prompt, a read of the state of its own that is never kept nor resumed; rows inside
+    the blocks read too. A plan without it then reads as before."""
+    from ippon.prefixes import Prefixes
+
+    layers = ENDS_IN_ATTENTION
+    _, config, weights = model(tmp_path, layers)
+    laps = ([(0, len(layers) - 2)], 2)
+    m = qwen35.load(str(tmp_path), config, block=True, recurrence=Recurrence(tuple(laps[0]), laps[1]), dtype=mx.float32)
+    rng = np.random.default_rng(3)
+    factors: dict[str, mx.array] = {}
+    deltas: dict[str, np.ndarray] = {}
+    for name, w in weights.items():
+        module = name.removesuffix(".weight")
+        if any(module.endswith(part) for parts in qwen35.JOINED.values() for part in parts):
+            a, b = rng.normal(0, 0.05, (4, w.shape[1])), rng.normal(0, 0.05, (w.shape[0], 4))
+            factors |= {f"{module}.lora_a": mx.array(a, dtype=mx.float32), f"{module}.lora_b": mx.array(b, mx.float32)}
+            deltas[name] = 2.0 * b @ a
+    m.add_adapter("x", qwen35.low_rank(factors, 2.0, len(layers)))
+    store = Prefixes(1 << 30)
+    state, between, questions = tokens(12, 3), tokens(5, 7), [tokens(3, 4), tokens(4, 6)]
+    blocks = (len(state), len(state) + len(between))
+    core = [Prompt(tuple(state + q), (Readout("c", len(state) + len(q) - 1),), blocks[:1]) for q in questions]
+    run(m, plan(core, block=True), prefixes=store)
+    inside = [1, 7] if own else [blocks[0] + 1]  # word rows in the state read with it, or in the block between
+    prompts = [
+        Prompt(
+            tuple(state + between + q),
+            (*(Readout("words", at) for at in inside[: 1 - i or None]), Readout(f"q{i}", blocks[1] + len(q) - 1)),
+            blocks,
+            adapter="x",
+            adapt_from=0 if own else blocks[0],
+        )
+        for i, q in enumerate(questions)
+    ]
+    got = run(m, plan(prompts, block=True), prefixes=store)
+    assert store.stats.tokens_reused == (0 if own else len(state))
+    for p, g in zip(prompts, got, strict=True):
+        want = forward(config, weights, list(p.tokens), block=blocks, recurrence=laps, adapter=(deltas, p.adapt_from))
+        np.testing.assert_allclose(np.array(g), want[[r.position for r in p.readouts]], atol=2e-4, rtol=2e-4)
+    again = run(m, plan(core, block=True), prefixes=store)  # the store holds the plain state, and no adapter runs
+    plain = forward(config, weights, list(core[0].tokens), block=len(state), recurrence=laps)
+    np.testing.assert_allclose(np.array(again[0]), plain[[core[0].readouts[0].position]], atol=2e-4, rtol=2e-4)
+
+
 @pytest.mark.parametrize("bits", [8, 4])
 def test_quantized_weights_stay_close_to_full_precision(tmp_path: Path, bits: int) -> None:
     full, config, _ = model(tmp_path, ENDS_IN_ATTENTION)

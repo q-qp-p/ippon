@@ -20,11 +20,12 @@ their state for `prefixes.py`: they split the recurrence there, not the pass.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import hmac
 import secrets
 from collections import OrderedDict
-from collections.abc import Callable, Hashable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -645,6 +646,33 @@ class Passes:
     # [final | tap 1 | tap 2 ...] (H2O-Lightning's calibration head reads layers 10, 16, 21 and 26)
     taps: tuple[int, ...] = ()
     _compiled: tuple[Ops, Compiled | None] | None = None  # the compiled layer, for the ops it was traced with
+    # adapters (`add_adapter`): for each, every layer's low-rank factors by the key of the matrix they change (`lora`)
+    _adapters: Mapping[str, Sequence[Mapping[str, Any]]] = {}
+    _adapter: str | None = None  # the one switched on (`adapted`)
+
+    def add_adapter(self, name: str, factors: Sequence[Mapping[str, Any]]) -> None:
+        """Keep an adapter that passes switch on by `name` (vllm-sr MOBIUS's extensions): for each layer, the
+        low-rank factors of the matrices it changes, by their keys (`lora`)."""
+        if len(factors) != len(self.layers):
+            raise ValueError(f"an adapter has factors for each of the {len(self.layers)} layers")
+        self._adapters = {**self._adapters, name: list(factors)}
+
+    def adapters(self) -> frozenset[str]:
+        return frozenset(self._adapters)
+
+    @contextlib.contextmanager
+    def adapted(self, name: str) -> Iterator[None]:
+        """The adapter `name` switched on for the passes inside: every layer's weights with its factors under "lora",
+        which the architecture's projections add (`lora`). Its layers run eagerly, never in a trace made without it."""
+        plain = self.layers
+        self.layers = [
+            layer | {"lora": f} if f else layer for layer, f in zip(plain, self._adapters[name], strict=True)
+        ]
+        self._adapter = name
+        try:
+            yield
+        finally:
+            self.layers, self._adapter = plain, None
 
     @property
     def max_tokens(self) -> int | None:
@@ -772,7 +800,8 @@ class Passes:
         None); eagerly otherwise, and for the measuring Ops. With `recurrence`, its blocks of layers are read again as
         it says, each read of a layer with its own cache block (`way`)."""
         ops, last, kinds = self.ops, len(self.layers) - 1, self.layer_kinds
-        compiled = self._compiled_layer() if at is None and keep.size and not self._oversized(x, r) else None
+        eager = at is not None or not keep.size or self._adapter is not None or self._oversized(x, r)
+        compiled = None if eager else self._compiled_layer()
         kept: list[Snapshots] = []
         blocks = cache.layers if cache is not None else [None] * len(self.way)
         if compiled is None:
@@ -935,6 +964,20 @@ class Passes:
         keep = Read.of([list(r) + [r[-1]] * (width - len(r)) for r in rows])  # padded with a repeat
         out = self._forward(ids, None, Rows.batch(lengths, groups), keep)
         return [out[i, : len(r)] for i, r in enumerate(rows)]
+
+
+def lora(x: mx.array, y: mx.array, layer: Mapping[str, Any], key: str) -> mx.array:
+    """`y`, the product of `x` and the layer's matrix `key`, plus the switched-on adapter's low-rank term for it, as
+    vllm-sr's Linear.forward adds it: x A^T B^T in fp32, rounded to y's dtype. A joined matrix's parts share one
+    stacked A, each part's B reading its own columns of x A^T. `y` itself when no adapter changes the matrix."""
+    found = layer.get("lora")
+    if found is None or key not in found:
+        return y
+    down, ups = found[key]
+    low = x.astype(mx.float32) @ down.T
+    rank = low.shape[-1] // len(ups)
+    parts = [low[..., i * rank : (i + 1) * rank] @ up.T for i, up in enumerate(ups)]
+    return y + (parts[0] if len(parts) == 1 else mx.concatenate(parts, axis=-1)).astype(y.dtype)
 
 
 def finish_layer(layer: dict[str, Any], linears: Sequence[str], bits: int | None) -> dict[str, Any]:

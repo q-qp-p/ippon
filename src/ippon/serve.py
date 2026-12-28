@@ -972,7 +972,8 @@ def specs(given: Sequence[str], precision: str) -> list[Spec]:
     out = []
     for spec in given:
         name, model = parse_served(spec)
-        out.append(Spec(name, str(names.resolve(model)), names.named_precision(model, precision)))
+        model, at = names.own_build(model, precision)
+        out.append(Spec(name, str(names.resolve(model)), names.named_precision(model, at)))
     return out
 
 

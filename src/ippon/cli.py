@@ -947,9 +947,10 @@ def _eval(args: argparse.Namespace) -> int:
     rows = evaluate.load(args.data, shared)  # before any model loads: data that can't be scored costs no load
     models = []
     for named in args.model:
-        precision = names.named_precision(named, args.precision)
+        model, precision = names.own_build(named, args.precision)
+        precision = names.named_precision(model, precision)
         models.append(
-            (named, functools.partial(load, args, str(names.resolve(named)), precision=precision, prefix_disk=0))
+            (named, functools.partial(load, args, str(names.resolve(model)), precision=precision, prefix_disk=0))
         )
     results, about = evaluate.run(models, rows, args.batch, log=lambda m: print(m, file=sys.stderr))
     if not results:  # no model loaded: the first one's error, with its exit code
@@ -2393,6 +2394,8 @@ def _handle(args: argparse.Namespace) -> int:
                 args.precision = args.precision or chosen
             args.precision = args.precision or "auto"
         if isinstance(args.model, str):  # one model, by a short name: its build, from here on (names.py)
+            if args.precision is not None:  # nemotron --precision q4: NVIDIA's own 4-bit build
+                args.model, args.precision = names.own_build(args.model, args.precision)
             args.named = args.model
             if args.precision is not None:  # kettei-core:q8 asks for 8 bits as --precision q8 does
                 args.precision = names.named_precision(args.model, args.precision)

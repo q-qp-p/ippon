@@ -192,6 +192,13 @@ def test_a_name_carries_its_precision_but_a_creators_build_keeps_its_own() -> No
         "mobius-1-flash:fp8",
         None,
     )
+    # :q4 takes the creator's own 4-bit build too, and a short name asked at q8 or q4 loads that build as published
+    assert (names.find("nemotron:q4")[0].name, names.own_build("nemotron:bf16", "q4")) == (
+        "nemotron:nvfp4",
+        ("nemotron:q4", "auto"),
+    )
+    assert names.find("d1-2b:q4")[0].name == "d1-2b:q4_0"  # Liquid's own Q4_0 file
+    assert names.own_build("kettei-core", "q4") == ("kettei-core", "q4")  # no 4-bit build of its own: quantized here
     assert (
         names.find("d3-mini:q8")[0].kind == "safetensors"
     )  # Ollama's MXFP8 past bound: ippon quantizes the checkpoint

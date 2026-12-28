@@ -3,10 +3,14 @@
 ## Unreleased
 
 - **MOBIUS-1 Flash** - `ippon pull mobius-1-flash` runs vllm-sr's MOBIUS-1 Flash (9B, Apache-2.0) with yes or no,
-  choice, score and set questions. Every prompt is the same as vllm-sr's code gives, token for token, and the answers
-  are 0.0045 from its code in fp32 (bound 0.028). ippon reads the state once for all the questions, as the creator's
-  code does, and gives each read of a looped layer a cache of its own. ippon reads its text. Its images, videos, PDF
-  text layers and its six extension types are not supported yet.
+  choice, score and set questions, and the questions of its six extensions: extract, span, verify, relation, box and
+  track. It reads images, videos and PDFs where the state places them, and a PDF's text layer beside its pages. Every
+  prompt is the same as vllm-sr's code gives, token for token, and so is every image, PDF page and video frame as its
+  vision code resizes it. The answers are 0.0045 from vllm-sr's code in fp32 on text (bound 0.028), 0.0073 on images,
+  videos and PDFs (bound 0.01) and 0.020 on the extensions (bound 0.075), where vllm-sr's own code in bf16 is
+  0.074 away. ippon reads the state once for all the questions, as the
+  creator's code does, and gives each read of a looped layer a cache of its own. The extensions (0.94 GB) download
+  with the model, and ippon loads each one when a question needs it.
 - **Set questions** - A set question (`{"type": "set", "criteria": {...}}`) asks which of its options apply. Each
   option comes back as a yes or no answer, `<question>.<option>`, and `sets` holds the options over the question's
   `threshold` (0.5 unless you give one). MOBIUS-1 Flash answers them.
@@ -14,10 +18,22 @@
   whose state does not fit the model's window, instead of shortening the state.
 - **`:q8` takes the creator's own 8-bit build** - When a creator publishes an 8-bit build, `FAMILY:q8` now loads it,
   and ippon no longer quantizes the full model on your Mac instead. `mobius-1-flash:q8` loads vllm-sr's FP8 build
-  (9.0 GB, not 15.9 GB), and `d1-omni-2b:q8` and `h2o:q8` load their creators' Q8_0 files.
-- **FP8 builds in compressed-tensors** - `mobius-1-flash:fp8` loads vllm-sr's own FP8 build (9.0 GB), with one scale
-  per row. ippon reads each matrix as it is stored and keeps the activations in fp16 or bf16. Its answers are 0.204
-  from the BF16 build's, where vllm-sr's own FP8 code is 0.334 from them
+  (10.8 GB, not 17.7 GB), `d3.1-nano:q8` loads its FP8 build (3.4 GB), and `d1-omni-2b:q8` and `h2o:q8` load their
+  creators' Q8_0 files.
+- **`:q4` takes the creator's own 4-bit build** - When a creator publishes a 4-bit build, `FAMILY:q4` now loads it,
+  as `:q8` does, and `ippon setup` steps to it. `d1-2b:q4` and `d1-omni-2b:q4` load Liquid's Q4_0 files (1.0 GB),
+  `mobius-1-flash:q4` and `d3.1-nano:q4` load vllm-sr's INT4 builds (7.8 GB and 2.5 GB), and `nemotron:q4` loads
+  NVIDIA's NVFP4 build. ippon reads Liquid's files as llama.cpp b11960 reads them, within 0.0016
+  on d1-2B and 0.0007 on d1-Omni-2B. ippon now also reads a GGUF file that gives every tensor four dimensions, as
+  Liquid's Q4_0 files do.
+- **Liquid's current d1 GGUF files** - `d1-2b:q8_0` and `d1-omni-2b:q8_0` now load the files that Liquid converted
+  again with its calibration tables. Their answers stay as close to Liquid's as before. d1-Omni-2B's Q8_0 file now
+  has a measured video result, 0.035 from Liquid's code, past the bound of 0.0145.
+- **FP8 and INT4 builds in compressed-tensors** - `mobius-1-flash:fp8` and `d3.1-nano:fp8` load vllm-sr's own FP8
+  builds, with one scale per row, and `mobius-1-flash:int4` and `d3.1-nano:int4` its INT4 builds, in groups of 32
+  with or without zero points. ippon reads each matrix as it is stored and keeps the activations in fp16 or bf16. On
+  each INT4 build its answers are within the bound of vllm-sr's own INT4 code (0.0052 on MOBIUS-1 Flash, 0.0097 on
+  d3.1-nano), and on d3.1-nano's FP8 build within the bound of its FP8 code
   ([accuracy.md](docs/accuracy.md#creators-quantized-builds)).
 - **PDFs** - Send a PDF where an image goes, in Python, from the command line (`--image scan.pdf`), through MCP or to
   `ippon serve` (`data:application/pdf`). ippon renders each page as an image 1,280 pixels on its longer side, with
@@ -31,6 +47,11 @@
   memory, bit for bit. ippon keeps prefixes of 1,024 tokens or more, in its cache folder, readable only by you, in at
   most 16 GB or 1/4 of the free disk space. `--prefix-disk 0` or `Decider.load(..., prefix_disk=0)` turns it off, and
   `ippon remove all` deletes the files ([architecture.md](docs/architecture.md#kept-prefixes-on-disk-prefix_filespy)).
+- **Video frames as the creators' current code decodes them** - ippon now requires OpenCV 5.1, which a new install
+  of vllm-sr's d3 and MOBIUS code takes. Its FFmpeg turns a frame's colours into RGB a level or two differently from
+  OpenCV 5.0, so the d3 video references were made again with it, and ippon's frames match the creators' bit for bit
+  again. d3-mini's videos are now 0.0066 from vllm-sr's code (bound 0.038), d3-flash's 0.0067 (bound 0.034) and d3.1-nano's
+  0.013 (bound 0.019).
 - **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as
   a WebM that a browser recorded, a little differently from Liquid's processor (28.565 frames a second instead of
   28.568 on the reference clip), and a new install on Python 3.12 or later took it. ippon now requires PyAV below 19,

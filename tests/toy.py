@@ -9,6 +9,7 @@ per question, then a readout token.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -118,6 +119,15 @@ class ToyBackbone:
         if head:
             self.prefill(head, cache, (), marks)
         return [self.prefill(tail, cache.fork(), r) for tail, r in zip(tails, rows, strict=True)]
+
+    def add_adapter(self, name: str, factors: Sequence[Mapping[str, Any]]) -> None:
+        raise NotImplementedError("a toy backbone has no layers to adapt")
+
+    def adapters(self) -> frozenset[str]:
+        return frozenset()
+
+    def adapted(self, name: str) -> AbstractContextManager[None]:
+        raise NotImplementedError("a toy backbone has no layers to adapt")
 
     def batch(
         self,

@@ -118,6 +118,8 @@ def read_header(path: str | Path, *, skip_tokenizer: bool = True) -> Header:
     for name, kind, dims, offset in found["tensors"]:
         if kind not in TYPES:
             raise UnsupportedModel(f"{path.name}: tensor {name!r} has an unknown ggml type {kind}")
+        while len(dims) > 1 and dims[-1] == 1:  # ggml_n_dims's: some writers keep all four (Liquid's Q4_0 files)
+            dims = dims[:-1]
         tensors[name] = Tensor(name, TYPES[kind][0], tuple(reversed(dims)), offset)
     end = found["end"]
     with path.open("rb") as f:

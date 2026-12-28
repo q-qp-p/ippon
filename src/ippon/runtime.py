@@ -16,7 +16,9 @@ The strategy follows from the plan and the backbone; nobody chooses it:
   tokens' groups (set prompts); a lone prompt is a batch of one, which fills no cache (nothing could reuse it) and
   pads nothing;
 - **block backbone** (`Backbone.block`): the prefix the prompts mark, once and in one pass (it reads itself both
-  ways), then the tails as branches from it, each reading itself both ways (`blocks`);
+  ways), then the tails as branches from it, each reading itself both ways (`blocks`). Prompts may mark a second
+  block, read after the first and before the tails (what stands between a state and its questions), and run with an
+  adapter (`Plan.adapter`, switched on for the passes it runs in);
 - **"reference"**: every prompt whole, one after another, each from an empty cache (a block model's: its prefix,
   then its tail; a non-causal one's, a batch of one). It is the simple path the others are tested against, and
   what `verify` can use to separate a format's errors from the runtime's.
@@ -35,6 +37,7 @@ the weights once between them. Each request is planned once.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable, Iterator, Sequence
 from contextvars import ContextVar
 
@@ -208,6 +211,8 @@ def run(
     """The hidden states of every tail's readouts, [readouts, hidden] per tail, in the plan's order, by the strategy
     the module docstring describes."""
     go_on()
+    if plan.adapter is not None and not backbone.block:
+        raise ValueError("an adapter runs on a block model's plans only")
     if backbone.block:
         return blocks(backbone, plan, chunk, None if strategy == "reference" else prefixes, strategy == "reference")
     if not backbone.causal or (strategy != "reference" and whole_in_batches(plan, backbone, chunk, prefixes)):
@@ -223,29 +228,55 @@ def run(
 def blocks(
     backbone: Backbone, plan: Plan, chunk: int, prefixes: Prefixes | None, apart: bool = False
 ) -> list[mx.array]:
-    """A block model's plan: its prefix in one pass (from a kept prefix only when one is all of it), kept whole, then
-    its tails as branches from it, at most a chunk of their rows a pass; `apart`, each tail from a prefix read again
-    (the reference)."""
-    tails, prefix = plan.tails, plan.prefix
+    """A block model's plan: its first block in one pass (from a kept one only when one is all of it), kept whole, a
+    second block after it when the prompts mark two (it reads the first and itself both ways, and no tail), then the
+    tails as branches, at most a chunk of their rows a pass; `apart`, each tail from blocks read again (the
+    reference). The plan's adapter runs in the passes from `adapt_from` on: the tails' and the second block's, and the
+    first block's when it runs from the start, a reading of its own that is never kept nor resumed. Readouts inside
+    the blocks (negative tail positions) are read by the pass that reads them, ahead of the tail's own."""
+    tails, prefix, adapter = plan.tails, plan.prefix, plan.adapter
+    first = plan.marks[0] if len(plan.marks) > 1 else len(prefix)
+    own = adapter is not None and plan.adapt_from == 0
+    inside = sorted({len(prefix) + r.position for t in tails for r in t.readouts if r.position < 0})
+    store = None if own or (inside and inside[0] < first) else prefixes
     groups = [[i] for i in range(len(tails))] if apart else branch_groups([len(t.tokens) for t in tails], chunk)
     capacity = len(prefix) + max(sum(len(tails[i].tokens) for i in g) for g in groups)
     cache: Cache | None = None
+    read: dict[int, mx.array] = {}  # rows inside the blocks, by position
     hidden: list[mx.array] = []
     for group in groups:
         go_on()
         if cache is None or apart:
-            if prefixes is not None:
-                cache, _, _ = prefixes.start(backbone, prefix, capacity, whole=True)
+            if store is not None:
+                cache, _, _ = store.start(backbone, prefix[:first], capacity, whole=True)
             else:
                 cache = backbone.new_cache(capacity)
-            if cache.length < len(prefix):
-                backbone.prefill(prefix, cache, ())
-                if prefixes is not None and prefix:
-                    prefixes.keep(prefix, cache, {len(prefix): cache.checkpoint(len(prefix))})
-        hidden += backbone.branch(
-            [tails[i].tokens for i in group], cache, [[r.position for r in tails[i].readouts] for i in group]
-        )
+            if cache.length < first:
+                rows = [at for at in inside if at < first]
+                with adapted(backbone, adapter if own else None):
+                    read |= dict(zip(rows, backbone.prefill(prefix[:first], cache, rows), strict=True))
+                if store is not None and first:
+                    store.keep(prefix[:first], cache, {first: cache.checkpoint(first)})
+            if first < len(prefix):
+                rows = [at for at in inside if at >= first]
+                with adapted(backbone, adapter):
+                    between = backbone.prefill(prefix[first:], cache, [at - first for at in rows])
+                read |= dict(zip(rows, between, strict=True))
+        with adapted(backbone, adapter):
+            got = backbone.branch(
+                [tails[i].tokens for i in group],
+                cache,
+                [[r.position for r in tails[i].readouts if r.position >= 0] for i in group],
+            )
+        for i, h in zip(group, got, strict=True):
+            ahead = [read[len(prefix) + r.position] for r in tails[i].readouts if r.position < 0]
+            hidden.append(mx.concatenate([mx.stack(ahead), h]) if ahead else h)
     return hidden
+
+
+def adapted(backbone: Backbone, adapter: str | None) -> contextlib.AbstractContextManager[None]:
+    """The backbone with `adapter` switched on for the passes inside (`Passes.adapted`); as it is for None."""
+    return contextlib.nullcontext() if adapter is None else backbone.adapted(adapter)
 
 
 def whole_in_batches(plan: Plan, backbone: Backbone, chunk: int, prefixes: Prefixes | None) -> bool:
@@ -423,15 +454,17 @@ def together(
     requests: Sequence[Sequence[Prompt]], backbone: Backbone, strategy: Strategy, alone: Callable[[int], Plan]
 ) -> list[list[int]]:
     """Which requests to read as one plan: on a causal or block backbone, those whose prompts start the same up to the
-    first mark (the end of the state, or of the block), or that share the whole prefix (`alone(i)`, request i's own
-    plan) when unmarked; on a non-causal one, all of them (in batches); with the reference strategy, none."""
+    first mark (the end of the state; a block backbone's last, the end of its blocks), or that share the whole prefix
+    (`alone(i)`, request i's own plan) when unmarked, and run with the same adapter; on a non-causal one, all of them
+    (in batches); with the reference strategy, none."""
     if strategy == "reference":
         return [[i] for i in range(len(requests))]
     if not backbone.causal and not backbone.block:
         return [list(range(len(requests)))] if requests else []
-    groups: dict[tuple[int, ...], list[int]] = {}
+    groups: dict[tuple[object, ...], list[int]] = {}
     for i, prompts in enumerate(requests):
         first = prompts[0]
-        start = min(first.marks) if first.marks else len(alone(i).prefix)
-        groups.setdefault(first.tokens[:start], []).append(i)
+        start = (max if backbone.block else min)(first.marks) if first.marks else len(alone(i).prefix)
+        key = (first.adapter, first.adapt_from, first.marks if backbone.block else (), first.tokens[:start])
+        groups.setdefault(key, []).append(i)
     return list(groups.values())
