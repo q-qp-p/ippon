@@ -7,7 +7,8 @@ prefix a file gives more of than any kept prefix reads that file back into the s
 prefix kept in memory, with the same keys, values, recurrent states and rows, bit for bit.
 
 Only a prefix of at least MIN_TOKENS tokens is written, and a file is read only to resume at least that many: a shorter
-prefix costs little to read again (about 0.1 s on an M5 Pro), not worth a file for every short state. The files are in
+prefix costs little to read again (about 0.1 s on an M5 Pro), not worth a file for every short state. A prefix that
+holds an image or a clip stays in memory only, since its placeholders are this process's own. The files are in
 one folder per fingerprint (`fingerprint`): ippon's version and code, MLX, the build read, its precision, the chip and
 kernels, and the load options that change a reading, so a model reads only a file it would have computed the same. All
 the folders together hold at most `budget` bytes (DISK_BUDGET, and at most a quarter of the disk's free space when the
@@ -205,10 +206,13 @@ class Shelf:
         return entry
 
     def save(self, entry: _Entry) -> None:
-        """Write `entry` to a file of its own, unless it is shorter than `min_tokens`, larger than the budget or on
-        disk already; then delete the least recently used files of every fingerprint past the budget. A disk that
-        refuses the file (full) just doesn't keep it."""
+        """Write `entry` to a file of its own, unless it is shorter than `min_tokens`, larger than the budget, on disk
+        already or holding an image's or a clip's placeholders, whose ids are this process's own (arch.common: no
+        later process, nor the file's 32-bit tokens, can match them); then delete the least recently used files of
+        every fingerprint past the budget. A disk that refuses the file (full) just doesn't keep it."""
         if entry.saved is not None or len(entry.tokens) < self.min_tokens or entry.nbytes > self.budget:
+            return
+        if (entry.tokens < 0).any():
             return
         if not isinstance(entry.keys, Keys) or not all(isinstance(m, Checkpoint) for m in entry.marks.values()):
             return

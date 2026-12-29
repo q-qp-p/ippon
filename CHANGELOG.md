@@ -58,8 +58,10 @@
   about a 16,000-token state took 165 ms on Kettei Dot after a restart, against 2.16 s to read the state again (13x
   faster). joey-1 took 170 ms against 4.8 s, and d3.1-nano took 118 ms against 7.9 s. The answers are the same as from
   memory, bit for bit. ippon keeps prefixes of 1,024 tokens or more, in its cache folder, readable only by you, in at
-  most 16 GB or 1/4 of the free disk space. `--prefix-disk 0` or `Decider.load(..., prefix_disk=0)` turns it off, and
-  `ippon remove all` deletes the files ([architecture.md](docs/architecture.md#kept-prefixes-on-disk-prefix_filespy)).
+  most 16 GB or 1/4 of the free disk space. A file holds the tokens of the text that the model read.
+  `--prefix-disk 0` or `Decider.load(..., prefix_disk=0)` turns it off, a command given `--prefix-disk 0` never sends
+  its state to a server that keeps files, and `ippon remove all` deletes the files
+  ([architecture.md](docs/architecture.md#kept-prefixes-on-disk-prefix_filespy)).
 - **A changed request gets its own answer** - ippon answers a repeated request from the answers it keeps. It kept
   them by each question's name, type, instructions and options, so a request that changed only a field that ippon
   reads after the model, such as a set's `threshold`, got the earlier answer. ippon now keeps them by every field of

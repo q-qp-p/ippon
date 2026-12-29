@@ -23,13 +23,15 @@ class Reads:
     """The load options that change what a model answers, at their defaults unless given: special tokens' strings in
     a state read as text (`literal_state`), input past the window cut as its creator's code cuts it or refused
     (`truncation`), a window in place of the creator's (`window`), and a bring-your-own model's ippon.json from
-    elsewhere (`settings`). A server lists them for each model it serves, so a client that reuses it can tell whether
-    it answers as the client asks (`unlike`)."""
+    elsewhere (`settings`), and whether it keeps long prefixes on disk (`prefix_disk`), which holds the text they were
+    read from. A server lists them for each model it serves, so a client that reuses it can tell whether it answers as
+    the client asks (`unlike`): `--prefix-disk 0` never sends a state to a server that would write it to disk."""
 
     literal_state: bool = False
     truncation: Truncation = "creator"
     window: int | None = None
     settings: Mapping[str, Any] | None = None
+    prefix_disk: bool = True  # a server too old to say kept them on disk
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -43,8 +45,11 @@ class Reads:
     @classmethod
     def of(cls, options: Mapping[str, Any]) -> Reads:
         """These options among `options` (a server's listing, or `Decider.load`'s keywords), each left out at its
-        default."""
-        return cls(**{f.name: options[f.name] for f in fields(cls) if f.name in options})
+        default: `prefix_disk` as bytes (0 keeps none) or as a listing's true or false."""
+        found = {f.name: options[f.name] for f in fields(cls) if f.name in options}
+        if "prefix_disk" in found:
+            found["prefix_disk"] = found["prefix_disk"] != 0  # False == 0: a listing's false stays false
+        return cls(**found)
 
 
 def precision_argv(precision: str | None) -> list[str]:

@@ -776,6 +776,16 @@ def test_a_server_of_other_models_is_no_server_for_this_one(tmp_path: Path, monk
     with pytest.raises(ModelNotFound, match=r"other --truncation than asked"):
         daemon.match(refusing, "kettei-dot", reads=given)
     assert daemon.match(refusing, "kettei-dot", reads=cli.asked_reads(cli.common_options().parse_args([])))
+    # --prefix-disk 0 never sends its state to a server that keeps prefixes on disk, nor to one too old to say
+    keeping = ServedModel(
+        "kettei-dot", "Sqwish/Kettei-Dot", reads=Reads.of({"prefix_disk": 16 << 30}), precision="fp16"
+    )
+    off = cli.asked_reads(cli.common_options().parse_args(["--prefix-disk", "0"]))
+    for server in (keeping, replace(keeping, reads=None), ServedModel.from_json(keeping.to_json())):
+        with pytest.raises(ModelNotFound, match=r"other --prefix-disk than asked"):
+            daemon.match([server], "kettei-dot", reads=off)
+    without = ServedModel.from_json(replace(keeping, reads=Reads.of({"prefix_disk": 0})).to_json())
+    assert daemon.match([without], "kettei-dot", reads=off)
     # the MCP tool that lists models describes the server a decision would use: none yet for Core, Dot for Dot
     monkeypatch.setattr(mcp, "listing", lambda describe: [])
     monkeypatch.setattr(daemon, "describe", lambda server, key: {"url": server.url})

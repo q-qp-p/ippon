@@ -41,7 +41,12 @@ These parts of ippon are in scope.
   1.5 GiB. The queue is bounded. Requests have no default deadline, and `--timeout-s` sets one.
 - Shared clients. The CLI and MCP HTTP client accepts local endpoints, refuses redirects, and never writes a
   configured API key into server records. Automatic MCP startup requires downloaded models and uses offline Hub
-  access. Server records and logs live under the ippon cache, and kept prefixes stay in the server's memory.
+  access. Server records and logs live under the ippon cache.
+- Kept prefixes. A model keeps the prefixes it reads in memory. When a prefix of 1,024 tokens or more leaves memory,
+  or when the model closes, ippon also writes it to a file under the ippon cache. The file holds the prefix's tokens,
+  so the text that the model read can be decoded from it. Only its owner can read the file. `--prefix-disk 0` on
+  `ippon serve` or any command writes no file, and a command that gives it never sends its state to a server that
+  writes them. `ippon remove all` deletes the files.
 
 These are out of scope.
 

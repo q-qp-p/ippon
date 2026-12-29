@@ -296,7 +296,9 @@ def asked_reads(args: argparse.Namespace) -> dict[str, Any]:
     absent: `--truncation creator` given asks for the creator's cut, while no --truncation takes a server's either
     way."""
     given = {name: getattr(args, name) for name in ("literal_state", "truncation", "window")}
-    return {name: value for name, value in (given | {"settings": _settings(args)}).items() if value is not None}
+    disk = None if args.prefix_disk is None else args.prefix_disk != 0  # --prefix-disk 0: no server that writes one
+    given |= {"settings": _settings(args), "prefix_disk": disk}
+    return {name: value for name, value in given.items() if value is not None}
 
 
 def _settings(args: argparse.Namespace) -> Any:

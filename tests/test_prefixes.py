@@ -3,6 +3,7 @@ last position kept before it changes, and the answers are those of reading every
 
 from __future__ import annotations
 
+import copy
 import os
 import time
 from collections.abc import Callable
@@ -16,6 +17,7 @@ import pytest
 from backbone_fixtures import QWEN_ATTENTION, QWEN_DELTANET, qwen35_model, tokens
 from ippon import Decider, Loaded
 from ippon.arch.base import Backbone
+from ippon.arch.common import media_id
 from ippon.options import AWAKE_WINDOW_S
 from ippon.plan import Prompt, Readout, plan
 from ippon.prefix_files import Shelf
@@ -295,6 +297,12 @@ def test_states_on_disk_resume_as_kept_ones_within_the_disk_budget(tmp_path: Pat
 
     files = list((tmp_path / "cache" / "prefixes" / "model").glob("*.safetensors"))
     assert len(files) == 1
+    # a prefix holding an image stays in memory only: its placeholders are this process's own, never matched again
+    pictured = copy.copy(next(iter(second._lru.values())))
+    pictured.tokens, pictured.saved = np.concatenate([[media_id(7, 0)], pictured.tokens[1:]]), None
+    assert second.shelf is not None
+    second.shelf.save(pictured)
+    assert list((tmp_path / "cache" / "prefixes" / "model").glob("*.safetensors")) == files
     small = store(budget=int(files[0].stat().st_size * 1.5))  # room for one file
     run(m, asked(states[1], 20), chunk=5, prefixes=small)
     small.close()  # writes the second state's file: the first state's, used less recently, goes
