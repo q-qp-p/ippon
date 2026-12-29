@@ -47,13 +47,25 @@ def test_a_models_builds_are_found_by_any_of_their_ids() -> None:
     assert for_model("acme/unknown") == ()
 
 
-def test_the_picker_and_recommendations_follow_the_newest_first_catalogue() -> None:
+def test_every_list_of_models_runs_by_what_they_read_then_newest_first() -> None:
     device = mac(37 << 30)
     families = names.families()
-    newest = sorted(families, key=lambda family: families[family][0].entry.released, reverse=True)
-    assert [item["family"] for item in names.listing()] == newest
-    assert [p.named.family for p in recommend.recommend("text", device)] == newest
-    assert [c.named.family for c in onboarding.choices(device)] == newest
+    order = list(families)
+    models = [families[family][0].entry for family in order]
+    groups = [names.group(model) for model in models]
+    runs = [group for i, group in enumerate(groups) if i == 0 or groups[i - 1] != group]
+    assert runs == ["Text only", "Text and images", "Text, images and video", "Text, images, video and audio"]
+    for group in runs:
+        released = [model.released for model, of in zip(models, groups, strict=True) if of == group]
+        assert released == sorted(released, reverse=True)
+    assert [item["family"] for item in names.listing()] == order
+    assert [p.named.family for p in recommend.recommend("text", device)] == order
+    assert [c.named.family for c in onboarding.choices(device)] == order
+    listed = names.table()
+    assert [listed.index(f"\n{family} (") for family in order] == sorted(
+        listed.index(f"\n{family} (") for family in order
+    )
+    assert listed.index("Text and images\n") < listed.index("\npplx-flash (")
 
 
 def test_a_folder_is_checked_from_its_files_and_each_precision_against_this_mac_and_its_hub_id(

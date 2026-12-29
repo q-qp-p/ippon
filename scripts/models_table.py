@@ -15,17 +15,23 @@ START, END = "<!-- builds: scripts/models_table.py -->", "<!-- /builds -->"
 
 
 def catalogue() -> str:
-    """Show what a bare family name downloads, with its creator's page and the inputs that build reads."""
-    rows = [
-        "| Model | Pull | Inputs | Creator | Parameters | Download | Licence |",
-        "|---|---|---|---|---:|---:|---|",
-    ]
+    """Show what a bare family name downloads, with its creator's page and the inputs that build reads, in a table
+    for each group of models by what they read (names.group)."""
+    rows: list[str] = []
+    heading = ""
     for family, builds in names.families().items():
         chosen = names.recommended(builds)
         if chosen is None:
             raise SystemExit(f"{family} has no default build for the README")
         named = chosen[0]
         model = named.entry
+        if names.group(model) != heading:
+            heading = names.group(model)
+            rows += [*([""] if rows else []), f"#### {heading}", ""]
+            rows += [
+                "| Model | Pull | Inputs | Creator | Parameters | Download | Licence |",
+                "|---|---|---|---|---:|---:|---|",
+            ]
         repo = model.builds[0].load.partition("@")[0]
         weights = f"{named.size:.1f} GB"
         if named.build.resident is not None:

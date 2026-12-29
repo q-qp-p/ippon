@@ -68,10 +68,14 @@
   them by each question's name, type, instructions and options, so a request that changed only a field that ippon
   reads after the model, such as a set's `threshold`, got the earlier answer. ippon now keeps them by every field of
   every question, the state and its roles.
-- **Browse models newest first** - The README, model guide, setup, `ippon pull --list`, `ippon recommend` and
-  the MCP `models` tool use release order across all inputs. Setup still starts on Kettei Core where it fits.
-- **See accuracy warnings in setup** - The picker names the selected build's format and warns when its answers
-  exceeded the accuracy bound for text or media.
+- **Browse models by what they read, newest first** - The README, model guide, setup, `ippon pull --list`,
+  `ippon recommend` and the MCP `models` tool list models in groups by what they read, text only first. Each group
+  lists the newest models first. Setup still starts on Kettei Core where it fits.
+- **See accuracy warnings in setup** - The picker names the selected build's format. It warns when another
+  publisher's build, such as Ollama's, exceeded the accuracy bound for text or media. A build that its creator
+  publishes gets no warning, because it has the creator's own quantization and ippon runs it as published.
+  `ippon pull --list` and `ippon recommend` show it as "creator's build", and [Models](docs/models.md) gives its
+  numbers.
 - **Check smaller models for the right input** - `ippon recommend` now shows each smaller build's image, video
   or audio result when you ask about that input. GGUF sizes include the media file downloaded alongside the model.
 - **A 4-bit warning shows once** - At a terminal, `ippon decide` printed a 4-bit build's drift warning when the

@@ -4,8 +4,9 @@ anything is downloaded.
 It reads verified.py's builds only (names.py's families), so it says what the models table says: for each family, the
 build for the task (the one `ippon pull FAMILY` takes; for media, the family's recommended build among
 those that read them), its weights, what has been checked of it, and whether it fits this Mac as published. The order
-is newest first for every task and Mac. Each row says how the build fits. Nothing here says which model
-answers a given task best: `ippon eval` measures that on the caller's own labelled examples.
+is ippon's one order for every task and Mac: grouped by what the models read, each group newest first. Each row says
+how the build fits. Nothing here says which model answers a given task best: `ippon eval` measures that on the
+caller's own labelled examples.
 
 A build that doesn't fit is listed with the family's smaller builds that do, never swapped for one: a smaller build
 or precision changes the model's answers, and choosing one is the caller's call.
@@ -188,7 +189,7 @@ def report(task: str, picks: list[Pick], device: Device, colour: bool = False, w
     rows = [("", "build", "weights", "checked", "fits", "licence")]  # a build's name ends with its precision
     for i, p in enumerate(picks, 1):
         fit = {True: "yes", None: "unknown", False: "no"}[p.fits]
-        status = names.status_label(p.status)
+        status = names.status_label(p.status, p.named.official)
         rows.append((str(i), p.named.name, f"{p.named.size:.1f} GB", status, fit, p.named.licence))
     widths = [max(len(r[c]) for r in rows) for c in range(len(rows[0]))]
     first = start_with(picks)
@@ -201,7 +202,7 @@ def report(task: str, picks: list[Pick], device: Device, colour: bool = False, w
     for p in picks:
         if p.fits is False:
             others = ", ".join(
-                f"{m.name} ({m.build.weights}, {names.status_label(checked(m, task))})" for m in p.smaller
+                f"{m.name} ({m.build.weights}, {names.status_label(checked(m, task), m.official)})" for m in p.smaller
             )
             lines.append(
                 f"  {p.named.name} doesn't fit as published"

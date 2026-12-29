@@ -358,39 +358,56 @@ tolerance, [Models](docs/models.md) marks it and gives the reason.
 
 ## Models
 
-Models appear newest first. Use `ippon recommend` to see which models fit your Mac. Filter by input with
+Models appear in groups by what they read, and each group lists the newest models first. Use `ippon recommend` to see which models fit your Mac. Filter by input with
 `ippon recommend images`, `ippon recommend videos` or `ippon recommend audio`. Run `ippon pull NAME` to
 download the starred build in `ippon pull --list`. The table shows its inputs and download size, including
 the base model for Kev.
 
 <!-- builds: scripts/models_table.py -->
+#### Text only
+
 | Model | Pull | Inputs | Creator | Parameters | Download | Licence |
 |---|---|---|---|---:|---:|---|
-| [MOBIUS-1 Flash](https://huggingface.co/vllm-sr/mobius-1-flash) | `mobius-1-flash` | text, images, video | vllm-sr | 9B | 17.7 GB (15.8 GB resident) | Apache-2.0 |
 | [Nemotron 3.5 Decision 8B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16) | `nemotron` | text | NVIDIA | 8B | 17.0 GB | OpenMDW-1.1 |
 | [Strands-Decider-E2B](https://huggingface.co/StrandsAgents/strands-decider-E2B-gemma4-v2-2611) | `strands-e2b` | text | StrandsAgents | 2B active | 10.3 GB (3.8 GB resident) | Apache-2.0 |
 | [Strands-Decider-E4B](https://huggingface.co/StrandsAgents/strands-decider-E4B-gemma4-v2-2611) | `strands-e4b` | text | StrandsAgents | 4B active | 16.0 GB (8.0 GB resident) | Apache-2.0 |
 | [Strands-Decider-12B](https://huggingface.co/StrandsAgents/strands-decider-12B-gemma4-v2-2611) | `strands-12b` | text | StrandsAgents | 12B | 23.9 GB (21.8 GB resident) | Apache-2.0 |
-| [pplx-decider flash v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) | `pplx-flash` | text, images | Perplexity | 4B | 9.1 GB | Apache-2.0 |
-| [d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano) | `d3.1-nano` | text, images, video | vllm-sr | 2B | 4.4 GB | Apache-2.0 |
 | [GLiDE 2B](https://huggingface.co/fastino/GLiDE-2B) | `glide-2b` | text | Fastino | 2B | 3.8 GB | Fastino Community License |
 | [GLiDE 9B](https://huggingface.co/fastino/GLiDE-9B) | `glide-9b` | text | Fastino | 9B | 15.9 GB | Fastino Community License |
-| [joey-1](https://huggingface.co/baselabs/joey-1) | `joey` | text, images | Base Labs | 2B | 5.4 GB | MIT |
-| [d1-2B](https://huggingface.co/LiquidAI/d1-2B) | `d1-2b` | text, images, video | Liquid AI | 2B | 3.8 GB | LFM Open License v1.0 |
-| [d1-Omni-2B](https://huggingface.co/LiquidAI/d1-Omni-2B) | `d1-omni-2b` | text, images, audio, video | Liquid AI | 2B | 4.3 GB | LFM Open License v1.0 |
 | [Jeff-1.1-Medium](https://huggingface.co/jgeuter/Jeff-1.1-Medium) | `jeff` | text | Jonathan Geuter | 12B | 25.4 GB | CC BY-NC 4.0 |
 | [Jeff-1.1-Qwen-4B](https://huggingface.co/jgeuter/Jeff-1.1-Qwen-4B) | `jeff-qwen-4b` | text | Jonathan Geuter | 4B | 9.1 GB | CC BY-NC 4.0 |
-| [elephant-1](https://huggingface.co/baselabs/elephant-1) | `elephant` | text, images | Base Labs | 9B | 18.8 GB | MIT |
 | [Kettei Core](https://huggingface.co/Sqwish/Kettei-Core) | `kettei-core` | text | Sqwish Labs | 3.7B | 10.1 GB (7.6 GB resident) | Kettei Community Model License 1.0 |
 | [Kettei Dot](https://huggingface.co/Sqwish/Kettei-Dot) | `kettei-dot` | text | Sqwish Labs | 0.9B | 2.2 GB (1.8 GB resident) | Kettei Community Model License 1.0 |
-| [Torchcast Decision 4B](https://huggingface.co/torchcast-ai/torchcast-decision-4b) | `torchcast` | text, images | Torchcast AI | 4B | 10.4 GB | Apache-2.0 |
-| [d3-mini](https://huggingface.co/vllm-sr/d3-mini) | `d3-mini` | text, images, video | vllm-sr | 4B | 9.1 GB | Apache-2.0 |
-| [d3-flash](https://huggingface.co/vllm-sr/d3-flash) | `d3-flash` | text, images, video | vllm-sr | 9B | 16.8 GB | Apache-2.0 |
-| [H2O-Lightning-4B](https://huggingface.co/h2oai/h2o-lightning-4b) | `h2o` | text, images | H2O.ai | 4B | 9.3 GB | Apache-2.0 |
-| [Clef-Flash](https://huggingface.co/Cloudflare/clef-flash) | `clef-flash` | text, images, video | Cloudflare | 9B | 10.7 GB (8-bit) | Apache-2.0 |
 | [AutoTrust-Decider-Mini-9B](https://huggingface.co/autotrust/AutoTrust-Decider-Mini-9B) | `autotrust-mini-9b` | text | AutoTrust | 9B | 18.1 GB | Apache-2.0 |
 | [Kev 9B](https://huggingface.co/jaredpalmer/kev-9b) | `kev-9b` | text | Jared Palmer | 9B | 19.5 GB | Apache-2.0 |
 | [Kev 4B](https://huggingface.co/jaredpalmer/kev-4b) | `kev-4b` | text | Jared Palmer | 4B | 9.5 GB | Apache-2.0 |
+
+#### Text and images
+
+| Model | Pull | Inputs | Creator | Parameters | Download | Licence |
+|---|---|---|---|---:|---:|---|
+| [pplx-decider flash v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) | `pplx-flash` | text, images | Perplexity | 4B | 9.1 GB | Apache-2.0 |
+| [joey-1](https://huggingface.co/baselabs/joey-1) | `joey` | text, images | Base Labs | 2B | 5.4 GB | MIT |
+| [elephant-1](https://huggingface.co/baselabs/elephant-1) | `elephant` | text, images | Base Labs | 9B | 18.8 GB | MIT |
+| [Torchcast Decision 4B](https://huggingface.co/torchcast-ai/torchcast-decision-4b) | `torchcast` | text, images | Torchcast AI | 4B | 10.4 GB | Apache-2.0 |
+| [H2O-Lightning-4B](https://huggingface.co/h2oai/h2o-lightning-4b) | `h2o` | text, images | H2O.ai | 4B | 9.3 GB | Apache-2.0 |
+
+#### Text, images and video
+
+| Model | Pull | Inputs | Creator | Parameters | Download | Licence |
+|---|---|---|---|---:|---:|---|
+| [MOBIUS-1 Flash](https://huggingface.co/vllm-sr/mobius-1-flash) | `mobius-1-flash` | text, images, video | vllm-sr | 9B | 17.7 GB (15.8 GB resident) | Apache-2.0 |
+| [d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano) | `d3.1-nano` | text, images, video | vllm-sr | 2B | 4.4 GB | Apache-2.0 |
+| [d1-2B](https://huggingface.co/LiquidAI/d1-2B) | `d1-2b` | text, images, video | Liquid AI | 2B | 3.8 GB | LFM Open License v1.0 |
+| [d3-mini](https://huggingface.co/vllm-sr/d3-mini) | `d3-mini` | text, images, video | vllm-sr | 4B | 9.1 GB | Apache-2.0 |
+| [d3-flash](https://huggingface.co/vllm-sr/d3-flash) | `d3-flash` | text, images, video | vllm-sr | 9B | 16.8 GB | Apache-2.0 |
+| [Clef-Flash](https://huggingface.co/Cloudflare/clef-flash) | `clef-flash` | text, images, video | Cloudflare | 9B | 10.7 GB (8-bit) | Apache-2.0 |
+
+#### Text, images, video and audio
+
+| Model | Pull | Inputs | Creator | Parameters | Download | Licence |
+|---|---|---|---|---:|---:|---|
+| [d1-Omni-2B](https://huggingface.co/LiquidAI/d1-Omni-2B) | `d1-omni-2b` | text, images, audio, video | Liquid AI | 2B | 4.3 GB | LFM Open License v1.0 |
 <!-- /builds -->
 
 Every model answers yes or no, choice and score questions. d1-2B, d1-Omni-2B and MOBIUS-1 Flash also answer
@@ -512,16 +529,6 @@ On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned 
 </details>
 
 <details>
-<summary><b>joey-1</b> ~96 ms, 7.8x faster than Base Labs' runtime</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-joey-1-dark.svg">
-  <img alt="joey-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-joey-1-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
 <summary><b>Jeff-1.1-Medium</b> ~1,615 ms, 69% faster than Jonathan Geuter's server</summary>
 
 <picture>
@@ -537,6 +544,36 @@ On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-jeff-1-1-qwen-4b-dark.svg">
   <img alt="Jeff-1.1-Qwen-4B: ippon beside Jonathan Geuter's server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-jeff-1-1-qwen-4b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>Kev-9B</b> ~322 ms, 52% faster than Jared Palmer's server and 50% faster than Ollama</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-9b-dark.svg">
+  <img alt="Kev-9B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-9b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>Kev-4B</b> ~187 ms, 58% faster than Ollama and 44% faster than Jared Palmer's server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-4b-dark.svg">
+  <img alt="Kev-4B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-4b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>joey-1</b> ~96 ms, 7.8x faster than Base Labs' runtime</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-joey-1-dark.svg">
+  <img alt="joey-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-joey-1-light.svg" width="830">
 </picture>
 
 </details>
@@ -560,26 +597,6 @@ On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned 
 </picture>
 
 With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 759 ms against 3,986 ms. It answers some clients at once and makes others wait, so its 90th-percentile wait is 33,003 ms against ippon's 4,192 ms. It answers 2.64 requests per second, and ippon answers 4.00.
-
-</details>
-
-<details>
-<summary><b>Kev-9B</b> ~322 ms, 52% faster than Jared Palmer's server and 50% faster than Ollama</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-9b-dark.svg">
-  <img alt="Kev-9B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-9b-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>Kev-4B</b> ~187 ms, 58% faster than Ollama and 44% faster than Jared Palmer's server</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-4b-dark.svg">
-  <img alt="Kev-4B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-4b-light.svg" width="830">
-</picture>
 
 </details>
 <!-- /text charts -->

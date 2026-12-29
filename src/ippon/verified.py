@@ -896,6 +896,12 @@ _MODELS = (
 )
 
 
-# Preserve catalogue order for models released together and the creator's build order within each family.
-MODELS = tuple(sorted(_MODELS, key=lambda model: date.fromisoformat(model.released), reverse=True))
+def _media(model: Model) -> int:
+    """How many kinds of media besides text a model reads: the catalogue's groups, text only first."""
+    return len({kind for build in model.builds for kind, _ in build.media})
+
+
+# Every list of models in one order: grouped by what they read, text only first, each group newest first. Models
+# released together keep the catalogue's order, and each family keeps its creator's build order.
+MODELS = tuple(sorted(_MODELS, key=lambda model: (_media(model), -date.fromisoformat(model.released).toordinal())))
 BUILDS = tuple(b for m in MODELS for b in m.builds)  # every build, in the catalogue's order

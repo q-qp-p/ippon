@@ -36,8 +36,23 @@ from .verified import MODELS, Build, Model
 Kind = Literal["safetensors", "gguf", "ollama"]
 
 
-def status_label(status: str) -> str:
+def status_label(status: str, official: bool = False) -> str:
+    """How a build's check reads in a listing. A creator's own build past the bound is the creator's quantization,
+    which ippon runs as published, so it reads as the creator's build."""
+    if status == "past bound" and official:
+        return "creator's build"
     return "prompts checked" if status == "prompts" else status
+
+
+def group(model: Model) -> str:
+    """The heading of a model's group in the README and `ippon pull --list`, by what it reads: "Text only", "Text and
+    images", "Text, images and video" or "Text, images, video and audio"."""
+    held = {kind for build in model.builds for kind, _ in build.media}
+    words = [
+        "Text",
+        *(word for kind, word in (("images", "images"), ("videos", "video"), ("audio", "audio")) if kind in held),
+    ]
+    return "Text only" if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
 class Tag(NamedTuple):
@@ -180,8 +195,17 @@ class Named:
         return low_bit(TAGS[self.tag].bits)
 
     @property
+    def official(self) -> bool:
+        """Whether its creator publishes it: in the Hub organisation of the model's checkpoint (Liquid's Q8_0 file,
+        NVIDIA's NVFP4 build), not another publisher's build such as Ollama's."""
+        return (
+            parse(self.build.load).repo.partition("/")[0].lower()
+            == parse(self.entry.builds[0].load).repo.partition("/")[0].lower()
+        )
+
+    @property
     def status(self) -> str:
-        return status_label(self.build.status)
+        return status_label(self.build.status, self.official)
 
     @property
     def media(self) -> dict[str, str]:
@@ -202,7 +226,11 @@ class Named:
 
     @property
     def past_bound(self) -> list[str]:
-        """Inputs for which this build exceeded the accuracy bound."""
+        """Inputs for which this build exceeded the accuracy bound, which setup warns of. None for its creator's own
+        build: the bound checks that ippon runs a build as its creator's code does, and a creator's quantization past
+        it is the creator's choice, which ippon runs as published (docs/models.md gives the numbers)."""
+        if self.official:
+            return []
         checks = {"text": self.build.status, **self.media}
         return [kind for kind, status in checks.items() if status == "past bound"]
 
@@ -310,11 +338,9 @@ def own_builds(family: str, tag: str) -> tuple[Named, ...]:
     are verified (below 8 bits only the creator's own: none other is verified)."""
     bits = OWN_WIDTHS.get(tag)
     builds = families().get(family, ()) if bits else ()
-    creator = parse(builds[0].build.load).repo.partition("/")[0].lower() if builds else ""
 
     def taken(n: Named) -> bool:
-        creators = parse(n.build.load).repo.partition("/")[0].lower() == creator
-        return TAGS[n.tag].bits == bits and (creators or (bits == 8 and n.build.status == "verified"))
+        return TAGS[n.tag].bits == bits and (n.official or (bits == 8 and n.build.status == "verified"))
 
     return tuple(n for n in builds if taken(n))
 
@@ -500,18 +526,25 @@ def table(colour: bool = False, width: int | None = None) -> str:
     came out (verified.py) and what it loads, with the recommended build marked. At a terminal (`colour`, and its
     `width` in columns) a family's line is bold, the recommended build is in the accent of what is settled, what a
     build loads is dim, and a line longer than the terminal is cut instead of wrapping under the next. The families
-    run newest first, with the inputs the starred build reads."""
+    come in groups by what they read (`group`), each under its heading, and each group runs newest first."""
     rows: list[tuple[str, ...]] = []
+    heading = ""
     for family, builds in families().items():
         chosen = recommended(builds)
         primary = chosen[0] if chosen else builds[0]
-        rows.append((f"{family} ({primary.model}, {primary.licence}) · {', '.join(primary.reads)}",))
+        if group(primary.entry) != heading:
+            heading = group(primary.entry)
+            rows.append(("", heading))
+        rows.append((f"{family} ({primary.model}, {primary.licence})",))
         for n in builds:
             mark = "*" if chosen and chosen[0] is n else " "
             rows.append((f"  {mark} {n.name}", f"{n.size:.1f} GB", n.status, n.build.load))
     widths = [max(len(row[i]) for row in rows if len(row) > 2) for i in range(3)]
     lines: list[str] = []
     for row in rows:
+        if len(row) == 2:  # a group's heading, after a blank line
+            lines += [""] * bool(lines) + [terminal.fitted([(row[1], ("1", "4"))], colour, width)]
+            continue
         if len(row) == 1:
             lines.append(terminal.fitted([(row[0], ("1",))], colour, width))
             continue

@@ -227,7 +227,8 @@ def test_agent_settings_are_kept_where_and_as_the_agent_keeps_them(
 
 
 def test_left_and_right_turn_a_model_through_its_precisions() -> None:
-    """The picker steps down in memory and names the exact build it will download, including accuracy warnings."""
+    """The picker steps down in memory and names the exact build it will download. It warns of another publisher's
+    build past the bound, never of its creator's own (the creator's quantization, which ippon runs as published)."""
     device = mac(48, 37.4)
     choices = {choice.named.family: choice for choice in onboarding.choices(device)}
     core = choices["kettei-core"]
@@ -245,14 +246,17 @@ def test_left_and_right_turn_a_model_through_its_precisions() -> None:
     assert [step.name for step in (full, eight, six, four)] == ["d1-2b:bf16", "d1-2b:q8_0", "d1-2b:q6", "d1-2b:q4_0"]
     assert names.resolve(eight.name) == names.resolve("d1-2b:q8")
     assert names.resolve(four.name) == names.resolve("d1-2b:q4")
-    assert any(
-        "accuracy bound" in line and "images" in line and "videos" in line
-        for line in onboarding.describe(eight, device)
-    )
     flash = choices["mobius-1-flash"].turned(1)
     assert names.resolve(flash.name) == names.resolve("mobius-1-flash:q8")
     assert "FP8" in flash.label
-    assert any("accuracy bound" in line and "text" in line for line in onboarding.describe(flash, device))
+    ollama = onboarding.Choice(names.find("d3-mini:mxfp8")[0])
+    warned = {
+        c.name: [line for line in onboarding.describe(c, device) if "accuracy bound" in line]
+        for c in (eight, flash, ollama)
+    }
+    assert warned == {"d1-2b:q8_0": [], "mobius-1-flash:fp8": [], "d3-mini:mxfp8": [warned["d3-mini:mxfp8"][0]]}
+    assert "text" in warned["d3-mini:mxfp8"][0]
+    assert (onboarding.tag(eight), onboarding.tag(ollama)) == (None, ("⚠ past bound", "amber"))
 
 
 def test_questions_are_numbered_where_the_cursor_cannot_move(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -45,8 +45,8 @@ def test_recommend_orders_each_familys_published_build_and_never_shrinks_one(tas
     if task == "audio":
         assert [p.named.name for p in picks] == ["d1-omni-2b:bf16"]
     if task == "images" and device is MAC_8GB:
-        # Both smaller files fit. Each one's image check came out the opposite of its text check.
-        assert "d1-2b:q8_0 (2.0 GB, past bound)" in text
+        # Both smaller files fit. Liquid publishes both, so a check past the bound reads as its build.
+        assert "d1-2b:q8_0 (2.0 GB, creator's build)" in text
         assert "d1-omni-2b:q8_0 (2.2 GB, verified)" in text
 
 
