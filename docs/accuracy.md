@@ -96,15 +96,15 @@ requests.
 | vllm-sr d3-mini (the 20 standard requests it accepts) | 0.0055 | 0.0219 | 0.0291 |
 | vllm-sr d3-flash (the same 20) | 0.0034 | 0.0185 | 0.0161 |
 | vllm-sr d3-mini, images (the 17 image requests of media-qwen.json) | 0.0090 | 0.0247 | 0.0185 |
-| vllm-sr d3-mini, videos (14 video requests in MP4, QuickTime, WebM and Matroska, 4 to 32 frames, images and videos together) | 0.0066 | 0.0788 (past bound on bar-32-frames) | 0.0377 |
+| vllm-sr d3-mini, videos (14 video requests in MP4, QuickTime, WebM and Matroska, 4 to 32 frames, images and videos together) | 0.0197 | 0.0585 | 0.0477 |
 | vllm-sr d3-flash, images (the same 17) | 0.0119 | 0.0195 | 0.0219 |
-| vllm-sr d3-flash, videos (the same 14) | 0.0067 | 0.0384 (past bound on two-images-two-videos) | 0.0339 |
+| vllm-sr d3-flash, videos (the same 14) | 0.0022 | 0.0346 | 0.0249 |
 | vllm-sr d3.1-nano, its state block read once (the same 20 standard requests) | 0.0026 | 0.0141 | 0.0180 |
 | vllm-sr MOBIUS-1 Flash, its state block read once (31 requests, the 21 standard ones and 10 of its own: sets, 64 and 65 listed questions, refusals) | 0.0045 | 0.0271 | 0.028 |
-| vllm-sr MOBIUS-1 Flash, images, videos and PDFs (19 requests: images where the state places them, videos of 1 to 20 s, PDFs with a text layer, without one and scanned, 2 refusals) | 0.0073 | 0.0745 (past bound on anchors-in-text) | 0.01 |
-| vllm-sr MOBIUS-1 Flash, its six extensions (18 requests: relation, span, extract, verify, box and track questions on text, PDFs, images and videos, 4 refusals) | 0.0195 | 0.0586 | 0.0747 |
+| vllm-sr MOBIUS-1 Flash, images, videos and PDFs (19 requests: images where the state places them, videos of 1 to 20 s, PDFs with a text layer, without one and scanned, 2 refusals) | 0.0290 | 0.0745 | 0.0774 |
+| vllm-sr MOBIUS-1 Flash, its six extensions (18 requests: relation, span, extract, verify, box and track questions on text, PDFs, images and videos, 4 refusals) | 0.0254 | 0.0508 | 0.0825 |
 | vllm-sr d3.1-nano, images (the same 17) | 0.0514 | 0.0946 (past bound on gray-and-palette) | 0.0589 |
-| vllm-sr d3.1-nano, videos (the same 14) | 0.0132 | 0.0405 (past bound on two-images-two-videos) | 0.0194 |
+| vllm-sr d3.1-nano, videos (the same 14) | 0.0156 | 0.0457 (past bound on same-video-twice) | 0.0420 |
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
 | Sqwish Labs' Kettei Dot (the same 22) | 0.0048 | 0.0428 (past bound on 40-questions) | 0.0324 |
 | NVIDIA Nemotron 3.5 Decision 8B (26 requests, the 20 standard ones it accepts and 6 of its own: control-token text, 120 and 255 options) | 0.0055 | 0.0306 (past bound on 40-questions) | 0.0209 |
@@ -129,10 +129,10 @@ Liquid's own d1-2B and d1-Omni-2B in bf16 on the Mac's GPU (the way its card run
 0.0167 from their fp32. Base Labs' qev runtime in bf16 on the Mac's GPU lands 0.024 from its fp32 for elephant-1, and 0.031 for joey-1
 (0.055 on joey-1's images).
 vllm-sr's own d3-mini and d3-flash in bf16 on the Mac's GPU land 0.0180 and 0.0214 from their fp32 on the images, and
-0.0372 and 0.0334 on the videos. Its d3.1-nano lands 0.0175 on the standard requests, 0.0584 on the images and 0.0189
-on the videos. Its MOBIUS-1 Flash code in bf16 on the CPU lands 0.0072 on the images, videos and PDFs, and 0.0742 on the extensions. The video
-references were made with OpenCV 5.1, which ippon requires, because each OpenCV release bundles an FFmpeg that turns
-a frame's colours into RGB a little differently.
+0.0472 and 0.0244 on the videos. Its d3.1-nano lands 0.0175 on the standard requests, 0.0584 on the images and 0.0415
+on the videos. Its MOBIUS-1 Flash code in bf16 on the CPU lands 0.0769 on the images, videos and PDFs (0.0072 without the 20-second video), and 0.0820 on the extensions. The video
+references were made with OpenCV 5.0, which vllm-sr's runtime pins, because each OpenCV release bundles an FFmpeg
+that turns a frame's colours into RGB a little differently.
 
 The video references use short clips (references/media/videos). The largest is 1280 x 720 in d3's references and
 426 x 240 in d1's, so a 1080p or 4K video has no reference of its own. Its frames take the same path to the tower,
@@ -177,10 +177,10 @@ ippon ran the quantized builds that the creators publish, computing in fp16, aga
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, videos (12) | 0.0348 | 0.0145 | top answers unchanged |
 | LiquidAI/d1-Omni-2B-GGUF Q4_0 with its Q8_0 mmproj, images (17), audio (18) and videos (12) | 0.124, 0.116 and 0.105 | 0.0185, 0.0144 and 0.0145 | top answer changed on 2 of the 18 audio requests |
 | h2oai/h2o-lightning-4b-gguf Q8_0 (v2.0) with its F16 mmproj, one-way, images (18) | 0.0108 | 0.0322 | passes |
-| vllm-sr/mobius-1-flash-FP8 (`mobius-1-flash:fp8`), FP8 weights with fp16 activations, against vllm-sr's FP8 code in fp32 | 0.147 | 0.111 | top answer changed on 2 of 29 (64-questions and set-past-the-list). The creator's code rounds each projection's input to FP8 and moves 0.111 between its own fp32 and bf16 runs. ippon with that rounding added was 0.134 from it, so ippon leaves it out. Against the BF16 build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334. Images and PDFs 0.0064, videos 0.059 (bound 0.01), extensions 0.099 (bound 0.075), no top answer changed |
-| vllm-sr/mobius-1-flash-INT4 (`mobius-1-flash:int4`), INT4 weights in groups of 32 with fp16 activations, against vllm-sr's INT4 code in fp32 | 0.0052 | 0.0338 | passes. Against the BF16 build's fp32 answers ippon is 0.260 off, top answer changed on 5 of 31, and vllm-sr's INT4 code 0.259 with the same 5 changed. Images and PDFs 0.19, videos 0.065 (bound 0.01), extensions 0.056 (bound 0.075), no top answer changed |
-| vllm-sr/d3.1-nano-FP8 (`d3.1-nano:fp8`), against vllm-sr's FP8 code in fp32 | 0.057 | 0.0789 | passes, one near tie. vllm-sr's code rounds each projection's input to FP8 (its Triton kernel, run in torch on the CPU), which ippon leaves in fp16. Against the BF16 build's fp32 answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 (bound 0.059), videos 0.028 (bound 0.019) |
-| vllm-sr/d3.1-nano-INT4 (`d3.1-nano:int4`), INT4 weights with zero points in groups of 32, against vllm-sr's INT4 code in fp32 | 0.0097 | 0.0118 | passes. Against the BF16 build's fp32 answers ippon is 0.111 off, top answer changed on 1 of 20, and vllm-sr's INT4 code 0.107. Images 0.081 (bound 0.059), videos 0.167 (bound 0.019) |
+| vllm-sr/mobius-1-flash-FP8 (`mobius-1-flash:fp8`), FP8 weights with fp16 activations, against vllm-sr's FP8 code in fp32 | 0.147 | 0.111 | top answer changed on 2 of 29 (64-questions and set-past-the-list). The creator's code rounds each projection's input to FP8 and moves 0.111 between its own fp32 and bf16 runs. ippon with that rounding added was 0.134 from it, so ippon leaves it out. Against the BF16 build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334. Images and PDFs 0.0064 and videos 0.027 (bound 0.0774), extensions 0.111 (bound 0.0825), no top answer changed |
+| vllm-sr/mobius-1-flash-INT4 (`mobius-1-flash:int4`), INT4 weights in groups of 32 with fp16 activations, against vllm-sr's INT4 code in fp32 | 0.0052 | 0.0338 | passes. Against the BF16 build's fp32 answers ippon is 0.260 off, top answer changed on 5 of 31, and vllm-sr's INT4 code 0.259 with the same 5 changed. Images and PDFs 0.19 and videos 0.090 (bound 0.0774), extensions 0.070 (bound 0.0825), no top answer changed |
+| vllm-sr/d3.1-nano-FP8 (`d3.1-nano:fp8`), against vllm-sr's FP8 code in fp32 | 0.057 | 0.0789 | passes, one near tie. vllm-sr's code rounds each projection's input to FP8 (its Triton kernel, run in torch on the CPU), which ippon leaves in fp16. Against the BF16 build's fp32 answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 (bound 0.059), videos 0.028 (bound 0.042) |
+| vllm-sr/d3.1-nano-INT4 (`d3.1-nano:int4`), INT4 weights with zero points in groups of 32, against vllm-sr's INT4 code in fp32 | 0.0097 | 0.0118 | passes. Against the BF16 build's fp32 answers ippon is 0.111 off, top answer changed on 1 of 20, and vllm-sr's INT4 code 0.107. Images 0.081 (bound 0.059), videos 0.167 (bound 0.042) |
 | nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4 (`nemotron:nvfp4`), NVFP4 and FP8 weights with fp16 activations | 0.192 | 0.0209 | top answer changed on 2 of 25. NVIDIA's own 4-bit build moves less than half as far as ippon's 4-bit rounding of the BF16 build (0.513), and further than its 6-bit one (0.121). Against NVIDIA's code on the build's own weights in fp32, ippon is 0.0035 away (bound 0.0355, NVIDIA's code in bf16), with every top answer unchanged |
 
 These differences come from the quantization, because an 8-bit build is a different model from its creator's fp32

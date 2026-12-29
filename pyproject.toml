@@ -17,9 +17,9 @@ dependencies = [
     # videos, decoded as the models' creators decode them (media/lfm3_video.py); 19 times a WebM whose frames have no
     # duration differently from Liquid's processor (tests/test_d1.py), so it stays on 18 until that matches again
     "av>=18.1,<19",
-    # videos, for models whose creators decode them with OpenCV (media/d3_video.py, media/mobius.py); each minor
-    # bundles another FFmpeg, whose frames differ by a level or two, so it moves when the references are made again
-    "opencv-python-headless>=5.1,<5.2",
+    # videos, for models whose creators decode them with OpenCV (media/d3_video.py, media/mobius.py): vllm-sr's runtime
+    # pins 5.0.0.93 (semantic-router's model-runtime lock), and 5.1's FFmpeg turns frames into other pixels
+    "opencv-python-headless>=5.0,<5.1",
     # PDFs, each page rendered as vllm-sr MOBIUS's code renders one (media/pdf.py), on the PDFium it was checked with
     "pypdfium2==5.16.0",
     "tokenizers>=0.21,<1",  # 1.0 rewrote the Tokenizer API ippon calls (get_added_tokens_decoder, encode)

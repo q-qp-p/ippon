@@ -6,9 +6,9 @@
   choice, score and set questions, and the questions of its six extensions: extract, span, verify, relation, box and
   track. It reads images, videos and PDFs where the state places them, and a PDF's text layer beside its pages. Every
   prompt is the same as vllm-sr's code gives, token for token, and so is every image, PDF page and video frame as its
-  vision code resizes it. The answers are 0.0045 from vllm-sr's code in fp32 on text (bound 0.028), 0.0073 on images,
-  videos and PDFs (bound 0.01) and 0.020 on the extensions (bound 0.075), where vllm-sr's own code in bf16 is
-  0.074 away. ippon reads the state once for all the questions, as the
+  vision code resizes it. The answers are 0.0045 from vllm-sr's code in fp32 on text (bound 0.028), 0.029 on images,
+  videos and PDFs (bound 0.077) and 0.025 on the extensions (bound 0.083), where vllm-sr's own code in bf16 is
+  0.077 and 0.082 away. ippon reads the state once for all the questions, as the
   creator's code does, and gives each read of a looped layer a cache of its own. The extensions (0.94 GB) download
   with the model, and ippon loads each one when a question needs it.
 - **Set questions** - A set question (`{"type": "set", "criteria": {...}}`) asks which of its options apply. Each
@@ -47,11 +47,6 @@
   memory, bit for bit. ippon keeps prefixes of 1,024 tokens or more, in its cache folder, readable only by you, in at
   most 16 GB or 1/4 of the free disk space. `--prefix-disk 0` or `Decider.load(..., prefix_disk=0)` turns it off, and
   `ippon remove all` deletes the files ([architecture.md](docs/architecture.md#kept-prefixes-on-disk-prefix_filespy)).
-- **Video frames as the creators' current code decodes them** - ippon now requires OpenCV 5.1, which a new install
-  of vllm-sr's d3 and MOBIUS code takes. Its FFmpeg turns a frame's colours into RGB a level or two differently from
-  OpenCV 5.0, so the d3 video references were made again with it, and ippon's frames match the creators' bit for bit
-  again. d3-mini's videos are now 0.0066 from vllm-sr's code (bound 0.038), d3-flash's 0.0067 (bound 0.034) and d3.1-nano's
-  0.013 (bound 0.019).
 - **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as
   a WebM that a browser recorded, a little differently from Liquid's processor (28.565 frames a second instead of
   28.568 on the reference clip), and a new install on Python 3.12 or later took it. ippon now requires PyAV below 19,

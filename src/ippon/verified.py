@@ -421,7 +421,7 @@ MODELS = (
                 "vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e",
                 Size(9.1),
                 "verified",
-                "0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.0066, bound 0.038",
+                "0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048",
                 name="d3-mini:bf16",
                 reference="d3/d3-mini.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
@@ -459,7 +459,7 @@ MODELS = (
                 "vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b",
                 Size(4.4),
                 "verified",
-                "0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.013, bound 0.019",
+                "0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.015, bound 0.042",
                 name="d3.1-nano:bf16",
                 reference="d3/d3.1-nano.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
@@ -471,12 +471,12 @@ MODELS = (
                 (
                     "0.057 from vllm-sr's FP8 code in fp32, bound 0.079, one near tie. That code rounds each "
                     "projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 "
-                    "answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 and videos 0.028 from "
-                    "them, bounds 0.059 and 0.019"
+                    "answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 from them, bound 0.059. "
+                    "Videos 0.028, bound 0.042"
                 ),
                 name="d3.1-nano:fp8",
                 reference="d3/d3.1-nano-fp8.json.gz",
-                media=(("images", "past bound"), ("videos", "past bound")),
+                media=(("images", "past bound"), ("videos", "verified")),
             ),
             Build(
                 "vllm-sr/d3.1-nano-INT4@ceb23c154a2c79d4b11b420a3b1201c3ca801451",
@@ -485,7 +485,7 @@ MODELS = (
                 (
                     "0.0097 from vllm-sr's INT4 code in fp32, bound 0.012. Against the BF16 build's fp32 answers "
                     "ippon is 0.111 off, top answer changed on 1 of 20, and vllm-sr's INT4 code 0.107. Images 0.081 "
-                    "and videos 0.167 from them, bounds 0.059 and 0.019"
+                    "and videos 0.167 from them, bounds 0.059 and 0.042"
                 ),
                 name="d3.1-nano:int4",
                 reference="d3/d3.1-nano-int4.json.gz",
@@ -502,7 +502,7 @@ MODELS = (
                 "vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d",
                 Size(16.8),
                 "verified",
-                "0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0067, bound 0.034",
+                "0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025",
                 name="d3-flash:bf16",
                 reference="d3/d3-flash.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
@@ -769,7 +769,7 @@ MODELS = (
                 "vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88",
                 Size(17.7, "bf16"),
                 "verified",
-                "0.0045, bound 0.028. Images, videos and PDFs 0.0073, bound 0.01. Extensions 0.020, bound 0.075",
+                "0.0045, bound 0.028. Images, videos and PDFs 0.029, bound 0.077. Extensions 0.025, bound 0.083",
                 name="mobius-1-flash:bf16",
                 media=(("images", "verified"), ("videos", "verified")),
                 reference="mobius/mobius-1-flash.json.gz",
@@ -782,10 +782,10 @@ MODELS = (
                     "0.147 from vllm-sr's FP8 code in fp32, bound 0.111, top answer changed on 2 of 29. That code "
                     "rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 "
                     "build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334. Images and PDFs 0.0064 "
-                    "and videos 0.059 from them, bound 0.01. Extensions 0.099, bound 0.075"
+                    "and videos 0.027 from them, bound 0.077. Extensions 0.111, bound 0.083"
                 ),
                 name="mobius-1-flash:fp8",
-                media=(("images", "verified"), ("videos", "past bound")),
+                media=(("images", "verified"), ("videos", "verified")),
                 reference="mobius/mobius-1-flash-fp8.json.gz",
                 distance=0.147,
             ),
@@ -796,7 +796,7 @@ MODELS = (
                 (
                     "0.0052 from vllm-sr's INT4 code in fp32, bound 0.034. Against the BF16 build's fp32 answers "
                     "ippon is 0.260 off, top answer changed on 5 of 31, and vllm-sr's INT4 code 0.259. Images and "
-                    "PDFs 0.19 and videos 0.065 from them, bound 0.01. Extensions 0.056, bound 0.075"
+                    "PDFs 0.19 and videos 0.090 from them, bound 0.077. Extensions 0.070, bound 0.083"
                 ),
                 name="mobius-1-flash:int4",
                 media=(("images", "past bound"), ("videos", "past bound")),
