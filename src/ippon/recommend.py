@@ -4,9 +4,9 @@ anything is downloaded.
 It reads verified.py's builds only (names.py's families), so it says what the models table says: for each family, the
 build for the task (the one `ippon pull FAMILY` takes; for images or audio, the family's recommended build among
 those that read them), its weights, what has been checked of it, and whether it fits this Mac as published. The order
-is fixed: verified builds first, then those whose prompts are checked, then the rest; within each, those that fit
-before those that don't, then the smallest by published weight size. Nothing here says which model answers a given task
-best: `ippon eval` measures that on the caller's own labelled examples.
+is ippon's one order (names.ordered_models: text-only models first, then by what else they read, the newest first),
+on every Mac and for every task; how a build fits is on its row, never in where it sits. Nothing here says which model
+answers a given task best: `ippon eval` measures that on the caller's own labelled examples.
 
 A build that doesn't fit is listed with the family's smaller builds that do, never swapped for one: a smaller build
 or precision changes the model's answers, and choosing one is the caller's call.
@@ -43,7 +43,6 @@ SAYS = {
     "audio": "audio",
     "videos": "videos",
 }
-RANK = {"verified": 0, "prompts": 1, "experimental": 2, "past bound": 3}
 CHECKED = ("verified", "prompts")  # what a build to start with must be
 Fit = Literal["fits", "tight", "too big", "unknown"]
 
@@ -114,14 +113,14 @@ class Pick:
 
 
 def recommend(task: str, device: Device) -> list[Pick]:
-    """Each family's build for `task` (a TASKS key) on `device`, in the fixed order (the module's docstring)."""
+    """Each family's build for `task` (a TASKS key) on `device`, in ippon's one order (the module's docstring)."""
     kind = TASKS[task]
 
     def fits(n: names.Named) -> bool | None:
         return None if fit(n.resident, device) == "unknown" else may_fit(n.resident, device)
 
     picks: list[Pick] = []
-    for builds in names.families().values():
+    for builds in names.listed().values():
         able = [n for n in builds if not n.low_bit and (kind == "text" or kind in n.media)]  # never below 8 bits
         chosen = names.recommended(able) if able else None
         if chosen is None:
@@ -132,11 +131,7 @@ def recommend(task: str, device: Device) -> list[Pick]:
         smaller = tuple(sorted((m for m in able if m.size < n.size and fits(m)), key=lambda m: m.size))
         faster = faster_here(n, able, device)
         picks.append(Pick(n, status, fitting, smaller if fitting is False else (), faster))
-    order = {id(p): i for i, p in enumerate(picks)}
-    return sorted(
-        picks,
-        key=lambda p: (RANK.get(p.status, len(RANK)), {True: 0, None: 1, False: 2}[p.fits], p.named.size, order[id(p)]),
-    )
+    return picks
 
 
 def start_with(picks: list[Pick]) -> names.Named | None:
@@ -220,8 +215,8 @@ def report(task: str, picks: list[Pick], device: Device, colour: bool = False, w
         )
     lines.append(
         terminal.commands(
-            "The order is by what has been checked of each build, then fit, then published weight size; "
-            "it doesn't say which answers your task best: `ippon eval DATA.jsonl --model A --model B` measures that "
+            "The order is `ippon pull --list`'s, the newest models first; it doesn't say which answers your task "
+            "best: `ippon eval DATA.jsonl --model A --model B` measures that "
             "on your own labelled examples.",
             colour,
         )

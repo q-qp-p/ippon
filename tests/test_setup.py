@@ -63,21 +63,17 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_the_list_keeps_one_order_and_starts_on_the_first_model_this_mac_holds(
     memory: int, gpu: float, start: str, fits: str
 ) -> None:
-    """Sqwish's models lead on every Mac, each at the precision it is published at, with no model marked as the one
-    to take; the cursor starts on the first that isn't too big here, and its description says how it fits."""
+    """Every model at the precision it is published at, with no model marked as the one to take; the cursor starts on
+    Kettei Core, else Dot, where it isn't too big here, and its description says how it fits."""
     device = mac(memory, gpu)
-    listed = onboarding.ordered(onboarding.choices(device))
-    assert [c.named.name for c in listed[:2]] == ["kettei-core:bf16", "kettei-dot:bf16"]
+    listed = onboarding.choices(device)
     assert all(c.precision is None for c in listed)  # the user turns a precision, setup doesn't
     at = onboarding.first_usable(listed, device)
     assert listed[at].named.name == start
     assert onboarding.fit(listed[at], device) == fits
     said = {"fits": "with room to spare", "tight": "only just fits", "too big": "too big for this Mac"}
     assert said[fits] in onboarding.describe(listed[at], device)[-1]
-    if memory == 8:
-        assert said["too big"] in onboarding.describe(listed[0], device)[-1]  # Core leads, and says it won't fit
     assert not any(line.note == "recommended" for line in onboarding.lines(listed, device))
-    assert len(listed) == len(onboarding.choices(device))  # the ones too big for this Mac are listed all the same
 
 
 def test_setup_without_a_terminal_takes_core_as_published_and_leaves_agents_alone(home: Path) -> None:
@@ -236,7 +232,7 @@ def test_left_and_right_turn_a_model_through_its_precisions(monkeypatch: pytest.
     the bits and a tag on how far its answers move, a warning from 6 bits down; a published quantized build has only
     itself. In a terminal 100 columns wide every row fits."""
     device = mac(48, 37.4)
-    listed = onboarding.ordered(onboarding.choices(device))
+    listed = onboarding.choices(device)
     at = onboarding.first_usable(listed, device)
     monkeypatch.setenv("COLUMNS", "100")
     drawn = Terminal(io.StringIO(), io.StringIO())._rows(onboarding.lines(listed, device), at, None, 0, len(listed))

@@ -142,14 +142,14 @@ class Build:
 
 @dataclass(frozen=True)
 class Model:
-    """A model, its licence and its builds, the first its creator's checkpoint; and what setup and `ippon recommend`
-    read of it: where setup lists it (`place`, from 0: Sqwish's own first, then the others from the better choice to
-    the lighter one, roughly, a suggestion of where to start and never shown as a score), and its rank among the
-    models a new user starts with (`starter`, from 0; None for the others)."""
+    """A model, its licence and its builds, the first its creator's checkpoint; the day that checkpoint came to the Hub
+    (`released`, its repository's creation date: every list of models gives the newest first, names.ordered_models,
+    and none shows the day); and its rank among the models a new user starts with (`starter`, from 0; None for the
+    others), the one setup's cursor and `ippon recommend` start with where it fits."""
 
     name: str
     licence: str
-    place: int
+    released: str
     builds: tuple[Build, ...]
     starter: int | None = None
 
@@ -158,7 +158,7 @@ MODELS = (
     Model(
         "Clef-Flash",
         APACHE,
-        place=12,
+        released="2026-09-30",
         builds=(
             Build(
                 "Cloudflare/clef-flash@8b2e5fd17c09fd49bc2880b805d5323ec7ff4ff3",
@@ -207,7 +207,7 @@ MODELS = (
     Model(
         "d1-2B",
         LFM,
-        place=16,
+        released="2026-10-24",
         builds=(
             Build(
                 "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
@@ -286,7 +286,7 @@ MODELS = (
     Model(
         "d1-Omni-2B",
         LFM,
-        place=17,
+        released="2026-10-24",
         builds=(
             Build(
                 "LiquidAI/d1-Omni-2B@a0b7ef8eb06a45718a171cf08ac774a5d34432b8",
@@ -368,7 +368,7 @@ MODELS = (
     Model(
         "pplx-decider flash v1.3",
         APACHE,
-        place=5,
+        released="2026-11-09",
         builds=(
             Build(
                 "perplexity-ai/pplx-decider-flash-v1.3@3df8d577c17facbdc995536bfb65785f1582a1e6",
@@ -384,7 +384,7 @@ MODELS = (
     Model(
         "elephant-1",
         MIT,
-        place=4,
+        released="2026-10-19",
         builds=(
             Build(
                 "baselabs/elephant-1@b3f8a93462fb1051a9de031e94a7ff380e254072",
@@ -400,7 +400,7 @@ MODELS = (
     Model(
         "joey-1",
         MIT,
-        place=18,
+        released="2026-10-27",
         builds=(
             Build(
                 "baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9",
@@ -416,7 +416,7 @@ MODELS = (
     Model(
         "d3-mini",
         APACHE,
-        place=8,
+        released="2026-10-10",
         builds=(
             Build(
                 "vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e",
@@ -454,7 +454,7 @@ MODELS = (
     Model(
         "d3.1-nano",
         APACHE,
-        place=14,
+        released="2026-11-12",
         builds=(
             Build(
                 "vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b",
@@ -497,7 +497,7 @@ MODELS = (
     Model(
         "d3-flash",
         APACHE,
-        place=6,
+        released="2026-10-10",
         builds=(
             Build(
                 "vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d",
@@ -523,7 +523,7 @@ MODELS = (
     Model(
         "Torchcast Decision 4B",
         APACHE,
-        place=11,
+        released="2026-10-12",
         builds=(
             Build(
                 "torchcast-ai/torchcast-decision-4b@492bfb19662f3c6e601cc9c4bd2911ac95609ed4",
@@ -539,7 +539,7 @@ MODELS = (
     Model(
         "H2O-Lightning-4B",
         APACHE,
-        place=9,
+        released="2026-10-02",
         builds=(
             Build(
                 "h2oai/h2o-lightning-4b@16910602afefc1ac381cc2a2e6f4fd51856b8ac4",
@@ -580,7 +580,7 @@ MODELS = (
     Model(
         "Jeff-1.1-Medium",
         NONCOMMERCIAL,
-        place=7,
+        released="2026-10-22",
         builds=(
             Build(
                 "jgeuter/Jeff-1.1-Medium@540c40924dd67c715d3367309ba6744bac754b00",
@@ -595,7 +595,7 @@ MODELS = (
     Model(
         "Jeff-1.1-Qwen-4B",
         NONCOMMERCIAL,
-        place=19,
+        released="2026-10-22",
         builds=(
             Build(
                 "jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a",
@@ -610,7 +610,7 @@ MODELS = (
     Model(
         "Kev 4B",
         APACHE,
-        place=20,
+        released="2026-09-19",
         builds=(
             Build(
                 "jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
@@ -625,7 +625,7 @@ MODELS = (
     Model(
         "Kev 9B",
         APACHE,
-        place=21,
+        released="2026-09-20",
         builds=(
             Build(
                 "jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0",
@@ -640,7 +640,7 @@ MODELS = (
     Model(
         "GLiDE 2B",
         FASTINO,
-        place=15,
+        released="2026-10-31",
         builds=(
             Build(
                 "fastino/GLiDE-2B@00f122c120cdeed82284106cb77d9bab5a50ad16",
@@ -655,7 +655,7 @@ MODELS = (
     Model(
         "GLiDE 9B",
         FASTINO,
-        place=2,
+        released="2026-11-01",
         builds=(
             Build(
                 "fastino/GLiDE-9B@ab54df5acba0eebf7df45560ffdaacd64e32df3b",
@@ -670,7 +670,7 @@ MODELS = (
     Model(
         "AutoTrust-Decider-Mini-9B",
         APACHE,
-        place=3,
+        released="2026-09-23",
         builds=(
             Build(
                 "autotrust/AutoTrust-Decider-Mini-9B@7ac669b8fb476ba926491e3d1c39f9330d68dbed",
@@ -685,7 +685,7 @@ MODELS = (
     Model(
         "Strands-Decider-E2B",
         APACHE,
-        place=22,
+        released="2026-11-17",
         builds=(
             Build(
                 "StrandsAgents/strands-decider-E2B-gemma4-v2-2611@eca68159a790d1e7ff93559d166dc3fbe24d5975",
@@ -701,7 +701,7 @@ MODELS = (
     Model(
         "Strands-Decider-E4B",
         APACHE,
-        place=13,
+        released="2026-11-17",
         builds=(
             Build(
                 "StrandsAgents/strands-decider-E4B-gemma4-v2-2611@1717bca732ba4ef8c8c531fbc9875fafaf858811",
@@ -717,7 +717,7 @@ MODELS = (
     Model(
         "Strands-Decider-12B",
         APACHE,
-        place=10,
+        released="2026-11-17",
         builds=(
             Build(
                 "StrandsAgents/strands-decider-12B-gemma4-v2-2611@41d5dc0d20a4deb2835690eb7529ee92463f6c9f",
@@ -733,7 +733,7 @@ MODELS = (
     Model(
         "Nemotron 3.5 Decision 8B",
         OPENMDW,
-        place=23,
+        released="2026-11-06",
         builds=(
             Build(
                 "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16@23d5cfcfa6df559b92b1d4be81c7d980055f829e",
@@ -764,7 +764,7 @@ MODELS = (
     Model(
         "MOBIUS-1 Flash",
         APACHE,
-        place=24,
+        released="2026-12-28",
         builds=(
             Build(
                 "vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88",
@@ -811,7 +811,7 @@ MODELS = (
     Model(
         "Kettei Core",
         KETTEI,
-        place=0,
+        released="2026-10-18",
         starter=0,
         builds=(
             Build(
@@ -828,7 +828,7 @@ MODELS = (
     Model(
         "Kettei Dot",
         KETTEI,
-        place=1,
+        released="2026-10-18",
         starter=1,
         builds=(
             Build(

@@ -67,6 +67,10 @@
   them by each question's name, type, instructions and options, so a request that changed only a field that ippon
   reads after the model, such as a set's `threshold`, got the earlier answer. ippon now keeps them by every field of
   every question, the state and its roles.
+- **One order for every list of models** - `ippon pull --list`, `ippon setup`, `ippon recommend`, the MCP `models`
+  tool, the README and the docs list models in one order. They come in groups by what they read, text first, and
+  each group lists the newest models first. Setup still starts on Kettei Core where it fits, and `recommend`
+  still names the build to start with.
 - **A 4-bit warning shows once** - At a terminal, `ippon decide` printed a 4-bit build's drift warning when the
   model loaded and again under the answer. It now prints it once. `--json` keeps it in the response.
 - **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as

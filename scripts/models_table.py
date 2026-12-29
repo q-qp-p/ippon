@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from ippon.verified import MODELS
+from ippon.names import ordered_models
 
 START, END = "<!-- builds: scripts/models_table.py -->", "<!-- /builds -->"
 
@@ -18,7 +18,7 @@ def table() -> str:
     """A section per model, so that each has its own link (docs/models.md#d1-2b): how to pull it, where its creator
     publishes it, its licence, and every build with what was checked of it."""
     sections = []
-    for model in MODELS:
+    for model in ordered_models():
         first = model.builds[0]
         family, repo = first.name.partition(":")[0], first.load.partition("@")[0]
         rows = [f"| `{b.load}` | {b.weights} | {b.answers} |" for b in model.builds]

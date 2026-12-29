@@ -2,9 +2,9 @@
 
 Five steps, each one question with its answer already chosen, so Enter alone goes through them:
 
-1. this Mac (its chip and memory) and the model for it: every model listed in one order, Sqwish's first (`ordered`),
-   each at the precision it is published at with what it reads and whether it fits here, the cursor on the first
-   that isn't too big (`first_usable`) and the highlighted one described below the list, how it fits included;
+1. this Mac (its chip and memory) and the model for it: every model listed in ippon's one order (`ippon pull --list`'s),
+   each at the precision it is published at with what it reads and whether it fits here, the cursor on Kettei Core
+   where it isn't too big (`first_usable`) and the highlighted one described below the list, how it fits included;
 2. its licence, where it has one, then the download and a first answer, which proves it runs here;
 3. what to use it with: the coding agents found on this Mac, and the user's own code (an API on port 8000);
 4. for the agents ticked, whether they get it only when started with `ippon claude` and the like (the default, which
@@ -204,7 +204,7 @@ def choices(device: Device, every_build: bool = False) -> list[Choice]:
     published at, with the family's other verified builds from the Hub to step to (every named build alone, with
     `every_build`): the user turns it."""
     if every_build:
-        return [Choice(n) for n in names.named()]
+        return [Choice(n) for builds in names.listed().values() for n in builds]
     families = names.families()
     return [
         Choice(p.named, builds=tuple(n for n in families[p.named.family] if n == p.named or steppable(n)))
@@ -224,30 +224,22 @@ def fit(choice: Choice, device: Device) -> recommend.Fit:
 
 
 def first_usable(listed: Sequence[Choice], device: Device) -> int:
-    """Where the cursor starts: the first model in the list that isn't too big for this Mac at its precision, has
-    its prompts checked and isn't below 8 bits; else the first. The list's order never changes for it."""
-    for i, c in enumerate(listed):
-        if not c.named.low_bit and fit(c, device) != "too big" and c.named.build.status in recommend.CHECKED:
-            return i
-    return 0
+    """Where the cursor starts: on the starter (`recommend.starter`: Kettei Core, else Kettei Dot) among the models
+    that aren't too big for this Mac at their precision, have their prompts checked and aren't below 8 bits, else on
+    the first such model; on Kettei Core when none is. The list's order never changes for it."""
+
+    def usable(c: Choice) -> bool:
+        return not c.named.low_bit and fit(c, device) != "too big" and c.named.build.status in recommend.CHECKED
+
+    chosen = recommend.starter(listed, lambda c: c.named, usable)
+    first = chosen or next((c for c in listed if c.named.entry.starter == 0), listed[0])
+    return listed.index(first)
 
 
 def mac(device: Device) -> str:
     memory = f"{(device.memory_bytes or 0) / 2**30:.0f} GB memory"
     gpu = f" · {device.working_set_bytes / 2**30:.0f} GB for the GPU" if device.working_set_bytes else ""
     return f"{device.name or 'This Mac'} · {memory}{gpu}"
-
-
-def ordered(listed: Sequence[Choice]) -> list[Choice]:
-    """One order on every Mac: Sqwish's models first (verified.py's `starter`: Kettei Core, then Kettei Dot), then
-    the rest in their model's `place`, a family's builds together. How each fits this Mac is on its row and in its
-    description, never in where it sits."""
-
-    def place(c: Choice) -> tuple[bool, int, int, str]:
-        entry = c.named.entry
-        return (entry.starter is None, entry.starter or 0, entry.place, c.named.name)
-
-    return sorted(listed, key=place)
 
 
 def form(c: Choice) -> str:
@@ -542,7 +534,6 @@ def _choose_model(term: Terminal | None, device: Device, model: str | None, befo
     every = False
     while True:
         listed = choices(device, every)
-        listed = ordered(listed)
         if term is None:  # nobody to turn a precision: the first that fits as published (Kettei Core, else Dot)
             return listed[first_usable(listed, device)]
         start = first_usable(listed, device)

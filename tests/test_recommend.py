@@ -1,4 +1,4 @@
-"""`ippon recommend`: from verified.py's builds alone, in a fixed order, a family's build for the task as
+"""`ippon recommend`: from verified.py's builds alone, in ippon's one order, a family's build for the task as
 published; a smaller build is offered beside one that doesn't fit, never chosen in its place."""
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ import pytest
 
 from ippon import names
 from ippon.device import Device
-from ippon.recommend import RANK, Pick, faster_here, recommend, report, start_with
+from ippon.recommend import Pick, faster_here, recommend, report, start_with
 
 MAC_8GB = Device("Apple M1", "applegpu_g13g", 8 << 30, int(5.3 * 2**30), (15, 0), True)
 MAC_64GB = Device("Apple M5 Max", "applegpu_g17c", 64 << 30, 48 << 30, (26, 2), True)
@@ -31,8 +31,6 @@ def test_recommend_orders_each_familys_published_build_and_never_shrinks_one(tas
         assert [m.name for m in by_name["d1-2b:bf16"].smaller] == ["d1-2b:q8_0"]
     if device is MAC_64GB:
         assert all(p.fits and not p.smaller for p in picks)
-    order = [(RANK[p.status], not p.fits, p.named.size) for p in picks]
-    assert order == sorted(order)
     text = report(task, picks, device)
     usable = [p for p in picks if p.fits and p.status in ("verified", "prompts")]
     starter = [

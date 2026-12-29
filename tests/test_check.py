@@ -4,6 +4,7 @@ verified of it, without its weights; and the record docs/models.md's table is wr
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,7 @@ import mlx.core as mx
 import pytest
 
 from ippon import check as check_module
-from ippon import hub, locate, registry
+from ippon import hub, locate, names, onboarding, recommend, registry
 from ippon.adapter import AdapterBase
 from ippon.device import Device
 from ippon.gguf import builds
@@ -58,6 +59,31 @@ def test_the_docs_table_is_the_record() -> None:
     spec.loader.exec_module(table)
     page = (ROOT / "docs/models.md").read_text()
     assert f"{table.START}\n{table.table()}\n{table.END}" in page  # scripts/models_table.py docs/models.md rewrites it
+
+
+def test_every_list_of_models_gives_one_order_the_newest_first() -> None:
+    """`pull --list`, the MCP `models` tool, setup, `ippon recommend`, docs/models.md and the README's tables list the
+    models in one order: grouped by what they read, text-only first, the newest first in each group, Sqwish's in their
+    place by date."""
+    order, sections = list(names.listed()), dict[str, list[str]]()
+    for family, built in names.listed().items():
+        sections.setdefault(names.reads(built[0].entry), []).append(family)
+    assert list(sections) == ["Text", "Text and images", "Text, images and video", "Text, images, video and audio"]
+    for families in sections.values():
+        days = [names.families()[family][0].entry.released for family in families]
+        assert days == sorted(days, reverse=True)
+    assert sections["Text"].index("kettei-core") < sections["Text"].index("kev-4b")  # by date, not first or last
+    device = mac(37 << 30)
+    assert [f["family"] for f in names.listing()] == order
+    assert [p.named.family for p in recommend.recommend("text", device)] == order
+    assert list(dict.fromkeys(c.named.family for c in onboarding.choices(device))) == order
+    listing = "\n" + names.table()
+    assert re.findall(r"^(\S+) \(", listing, re.M) == order
+    assert all(listing.index(f"\n{s}\n") < listing.index(f"\n{families[0]} (") for s, families in sections.items())
+    assert re.findall(r"^`ippon pull (\S+)` downloads", (ROOT / "docs/models.md").read_text(), re.M) == order
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    tables = [readme.split(f"**{section}**\n\n")[1].split("\n\n")[0] for section in sections]
+    assert [family for rows in tables for family in re.findall(r"\| `([^`]+)` \|", rows)] == order
 
 
 def test_a_folder_is_checked_from_its_files_and_each_precision_against_this_mac_and_its_hub_id(

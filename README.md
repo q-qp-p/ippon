@@ -360,8 +360,7 @@ tolerance, [Models](docs/models.md) marks it and gives the reason.
 ## Models
 
 ippon supports the decision models that are practical on a Mac, from creators who publish their weights and
-reference code. Kettei Core and Kettei Dot sit first, and each section orders the rest by public benchmark score
-per gigabyte of memory (highest value per GB first; models without a public board score sit at the end). Each name
+reference code. Each section lists the newest models first, as `ippon pull --list` does. Each name
 downloads the build that `ippon pull --list` marks with a star. Add `:q8` after any name to run it at 8-bit
 (`kettei-core:q8`). If the creator publishes its own 8-bit or 4-bit build, `:q8` and `:q4` take that build
 (`d1-2b:q8` is Liquid's own Q8_0 file, and `mobius-1-flash:q4` vllm-sr's own INT4 build). If you already have a model, give its folder, its GGUF file or `ollama://TAG` in place of the name.
@@ -374,40 +373,40 @@ applies, and the questions of its six extensions (extract, span, verify, relatio
 
 | Model | Creator | Size | Pull | Weights | Licence |
 |---|---|---:|---|---:|---|
-| [Kettei Core](https://huggingface.co/Sqwish/Kettei-Core) | Sqwish Labs | 3.7B | `kettei-core` | 10.1 GB (7.6 GB resident) | Kettei Community Model License 1.0 |
-| [Kettei Dot](https://huggingface.co/Sqwish/Kettei-Dot) | Sqwish Labs | 0.9B | `kettei-dot` | 2.2 GB (1.8 GB resident) | Kettei Community Model License 1.0 |
-| [GLiDE 2B](https://huggingface.co/fastino/GLiDE-2B) | Fastino | 2B | `glide-2b` | 3.8 GB | Fastino Community License |
 | [Strands-Decider-E2B](https://huggingface.co/StrandsAgents/strands-decider-E2B-gemma4-v2-2611) | StrandsAgents | 2B active | `strands-e2b` | 10.3 GB (3.8 GB resident) | Apache-2.0 |
 | [Strands-Decider-E4B](https://huggingface.co/StrandsAgents/strands-decider-E4B-gemma4-v2-2611) | StrandsAgents | 4B active | `strands-e4b` | 16.0 GB (8.0 GB resident) | Apache-2.0 |
-| [Jeff-1.1-Qwen-4B](https://huggingface.co/jgeuter/Jeff-1.1-Qwen-4B) | Jonathan Geuter | 4B | `jeff-qwen-4b` | 9.1 GB | CC BY-NC 4.0 |
-| [GLiDE 9B](https://huggingface.co/fastino/GLiDE-9B) | Fastino | 9B | `glide-9b` | 15.9 GB | Fastino Community License |
-| [Kev 4B](https://huggingface.co/jaredpalmer/kev-4b) | Jared Palmer | 4B | `kev-4b` | 9.5 GB with its base | Apache-2.0 |
 | [Strands-Decider-12B](https://huggingface.co/StrandsAgents/strands-decider-12B-gemma4-v2-2611) | StrandsAgents | 12B | `strands-12b` | 23.9 GB (21.8 GB resident) | Apache-2.0 |
-| [Jeff-1.1-Medium](https://huggingface.co/jgeuter/Jeff-1.1-Medium) | Jonathan Geuter | 12B | `jeff` | 25.4 GB | CC BY-NC 4.0 |
-| [Kev 9B](https://huggingface.co/jaredpalmer/kev-9b) | Jared Palmer | 9B | `kev-9b` | 19.5 GB with its base | Apache-2.0 |
-| [AutoTrust-Decider-Mini-9B](https://huggingface.co/autotrust/AutoTrust-Decider-Mini-9B) | AutoTrust | 9B | `autotrust-mini-9b` | 18.1 GB | Apache-2.0 |
 | [Nemotron 3.5 Decision 8B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16) | NVIDIA | 8B | `nemotron` | 17.0 GB | OpenMDW-1.1 |
+| [GLiDE 9B](https://huggingface.co/fastino/GLiDE-9B) | Fastino | 9B | `glide-9b` | 15.9 GB | Fastino Community License |
+| [GLiDE 2B](https://huggingface.co/fastino/GLiDE-2B) | Fastino | 2B | `glide-2b` | 3.8 GB | Fastino Community License |
+| [Jeff-1.1-Medium](https://huggingface.co/jgeuter/Jeff-1.1-Medium) | Jonathan Geuter | 12B | `jeff` | 25.4 GB | CC BY-NC 4.0 |
+| [Jeff-1.1-Qwen-4B](https://huggingface.co/jgeuter/Jeff-1.1-Qwen-4B) | Jonathan Geuter | 4B | `jeff-qwen-4b` | 9.1 GB | CC BY-NC 4.0 |
+| [Kettei Core](https://huggingface.co/Sqwish/Kettei-Core) | Sqwish Labs | 3.7B | `kettei-core` | 10.1 GB (7.6 GB resident) | Kettei Community Model License 1.0 |
+| [Kettei Dot](https://huggingface.co/Sqwish/Kettei-Dot) | Sqwish Labs | 0.9B | `kettei-dot` | 2.2 GB (1.8 GB resident) | Kettei Community Model License 1.0 |
+| [AutoTrust-Decider-Mini-9B](https://huggingface.co/autotrust/AutoTrust-Decider-Mini-9B) | AutoTrust | 9B | `autotrust-mini-9b` | 18.1 GB | Apache-2.0 |
+| [Kev 9B](https://huggingface.co/jaredpalmer/kev-9b) | Jared Palmer | 9B | `kev-9b` | 19.5 GB with its base | Apache-2.0 |
+| [Kev 4B](https://huggingface.co/jaredpalmer/kev-4b) | Jared Palmer | 4B | `kev-4b` | 9.5 GB with its base | Apache-2.0 |
 
 **Text and images**
 
 | Model | Creator | Size | Pull | Weights | Licence |
 |---|---|---:|---|---:|---|
-| [joey-1](https://huggingface.co/baselabs/joey-1) | Base Labs | 2B | `joey` | 5.4 GB | MIT |
-| [H2O-Lightning-4B](https://huggingface.co/h2oai/h2o-lightning-4b) | H2O.ai | 4B | `h2o` | 9.3 GB | Apache-2.0 |
 | [pplx-decider flash v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) | Perplexity | 4B | `pplx-flash` | 9.1 GB | Apache-2.0 |
-| [Torchcast Decision 4B](https://huggingface.co/torchcast-ai/torchcast-decision-4b) | Torchcast AI | 4B | `torchcast` | 10.4 GB | Apache-2.0 |
+| [joey-1](https://huggingface.co/baselabs/joey-1) | Base Labs | 2B | `joey` | 5.4 GB | MIT |
 | [elephant-1](https://huggingface.co/baselabs/elephant-1) | Base Labs | 9B | `elephant` | 18.8 GB | MIT |
+| [Torchcast Decision 4B](https://huggingface.co/torchcast-ai/torchcast-decision-4b) | Torchcast AI | 4B | `torchcast` | 10.4 GB | Apache-2.0 |
+| [H2O-Lightning-4B](https://huggingface.co/h2oai/h2o-lightning-4b) | H2O.ai | 4B | `h2o` | 9.3 GB | Apache-2.0 |
 
 **Text, images and video**
 
 | Model | Creator | Size | Pull | Weights | Licence |
 |---|---|---:|---|---:|---|
-| [d1-2B](https://huggingface.co/LiquidAI/d1-2B) | Liquid AI | 2B | `d1-2b` | 3.8 GB | LFM Open License v1.0 |
+| [MOBIUS-1 Flash](https://huggingface.co/vllm-sr/mobius-1-flash) | vllm-sr | 9B | `mobius-1-flash` | 17.7 GB | Apache-2.0 |
 | [d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano) | vllm-sr | 2B | `d3.1-nano` | 4.4 GB | Apache-2.0 |
+| [d1-2B](https://huggingface.co/LiquidAI/d1-2B) | Liquid AI | 2B | `d1-2b` | 3.8 GB | LFM Open License v1.0 |
 | [d3-mini](https://huggingface.co/vllm-sr/d3-mini) | vllm-sr | 4B | `d3-mini` | 9.1 GB | Apache-2.0 |
 | [d3-flash](https://huggingface.co/vllm-sr/d3-flash) | vllm-sr | 9B | `d3-flash` | 16.8 GB | Apache-2.0 |
 | [Clef-Flash 9B](https://huggingface.co/Cloudflare/clef-flash) | Cloudflare | 9B | `clef-flash` | 10.7 GB, MLX 8-bit | Apache-2.0 |
-| [MOBIUS-1 Flash](https://huggingface.co/vllm-sr/mobius-1-flash) | vllm-sr | 9B | `mobius-1-flash` | 17.7 GB | Apache-2.0 |
 
 **Text, images, video and audio**
 

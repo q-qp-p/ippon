@@ -95,185 +95,6 @@ checked against fp32. "past bound" means checked, and moved past it. "experiment
 runs, but a check that its note names is still open or past its bound.
 
 <!-- builds: scripts/models_table.py -->
-### Clef-Flash
-
-`ippon pull clef-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[Cloudflare/clef-flash](https://huggingface.co/Cloudflare/clef-flash), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `Cloudflare/clef-flash@8b2e5fd17c09fd49bc2880b805d5323ec7ff4ff3` | 19.1 GB (bf16) | prompts (and its head on a random instance) |
-| `mlx-community/clef-flash-8bit@5a195dc147926b63b1d139691ed4480ca9f92c0e` | 10.7 GB | verified (within the bound of the build's own code) |
-| `ggml-org/Clef-Flash-GGUF:Q8_0` | 9.7 GB | verified (every tensor, and 0.031 from the full checkpoint) |
-| `ollama://clef-flash:9b-mxfp8` | 12.4 GB | experimental (0.00113 from the same weights in fp32. Ollama 0.40.13's own answers 0.378 from them, past 0.01. Original fp32 quality unmeasured) |
-
-### d1-2B
-
-`ippon pull d1-2b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[LiquidAI/d1-2B](https://huggingface.co/LiquidAI/d1-2B), and its licence is LFM Open License v1.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0` | 3.8 GB (bf16) | verified (0.0012, bound 0.016. Images 0.0016, bound 0.01. Videos 0.0015, bound 0.01. Typed questions 0.0005, bound 0.0231) |
-| `LiquidAI/d1-2B-GGUF:Q8_0` | 1.8 GB | verified (0.010, bound 0.016. 0.0023 from llama.cpp b11960's on the same file) |
-| `LiquidAI/d1-2B-GGUF:Q4_0` | 1.0 GB | past bound (the build's own Q4_0 at 0.21 from the full checkpoint's fp32, bound 0.016, top answer changed on 3 of 30. 0.0016 from llama.cpp b11960's on the same file) |
-| `ollama://d1:2b` | 3.9 GB | verified (Ollama's default d1 build, BF16, at 0.0012, bound 0.016. Ollama 0.40.13's own answers 0.0125) |
-| `ollama://d1:2b-mxfp8` | 2.4 GB | past bound (0.10, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.081 on the requests it takes) |
-
-### d1-Omni-2B
-
-`ippon pull d1-omni-2b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[LiquidAI/d1-Omni-2B](https://huggingface.co/LiquidAI/d1-Omni-2B), and its licence is LFM Open License v1.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `LiquidAI/d1-Omni-2B@a0b7ef8eb06a45718a171cf08ac774a5d34432b8` | 4.3 GB (bf16) | verified (0.0018, bound 0.017. Images 0.0048, bound 0.019. Clips 0.0010, bound 0.014. Videos 0.0021, bound 0.0145. Typed questions 0.0015, bound 0.0402. Explicit video bf16 0.0156, past bound) |
-| `LiquidAI/d1-Omni-2B-GGUF:Q8_0` | 1.8 GB | past bound (the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0024 from llama.cpp b11960's on the same file) |
-| `LiquidAI/d1-Omni-2B-GGUF:Q4_0` | 1.0 GB | past bound (the build's own Q4_0 at 0.16 from the full checkpoint's fp32, bound 0.017, top answer changed on 3 of 30. 0.0007 from llama.cpp b11960's on the same file) |
-| `ollama://d1-omni:2b` | 4.4 GB | verified (Ollama's default d1-omni build, BF16, at 0.0018, bound 0.017. Ollama 0.40.13's own answers 0.029, past it) |
-| `ollama://d1-omni:2b-mxfp8` | 2.9 GB | past bound (0.15, bound 0.017. Ollama 0.40.13's own answers 0.15 on the requests it takes) |
-
-### pplx-decider flash v1.3
-
-`ippon pull pplx-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[perplexity-ai/pplx-decider-flash-v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `perplexity-ai/pplx-decider-flash-v1.3@3df8d577c17facbdc995536bfb65785f1582a1e6` | 9.1 GB (bf16) | verified (0.0014, bound 0.031. Images 0.0030, bound 0.033) |
-
-### elephant-1
-
-`ippon pull elephant` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[baselabs/elephant-1](https://huggingface.co/baselabs/elephant-1), and its licence is MIT.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `baselabs/elephant-1@b3f8a93462fb1051a9de031e94a7ff380e254072` | 18.8 GB (bf16) | verified (0.0037, bound 0.025. Images 0.012, bound 0.020 (bf16 0.048, past it)) |
-
-### joey-1
-
-`ippon pull joey` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[baselabs/joey-1](https://huggingface.co/baselabs/joey-1), and its licence is MIT.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9` | 5.4 GB (bf16) | verified (0.0036, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)) |
-
-### d3-mini
-
-`ippon pull d3-mini` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[vllm-sr/d3-mini](https://huggingface.co/vllm-sr/d3-mini), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048) |
-| `ollama://d3:4b-mxfp8` | 5.6 GB | past bound (0.062 from the creator's fp32, bound 0.029, and 0.0059 from the build's own weights in fp32. Ollama 0.40.13's own answers 0.050 on the requests it takes) |
-| `ollama://d3:4b-nvfp4` | 4.0 GB | experimental (0.00895 from the same weights in fp32, bound 0.01. Up to 0.018 from Ollama's own answers. Original fp32 quality unmeasured. Loads only by name, with a drift warning) |
-
-### d3.1-nano
-
-`ippon pull d3.1-nano` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[vllm-sr/d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b` | 4.4 GB | verified (0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.015, bound 0.042) |
-| `vllm-sr/d3.1-nano-FP8@235d738c70e12c6815d9f047053b4936292deef7` | 3.4 GB | verified (0.057 from vllm-sr's FP8 code in fp32, bound 0.079, one near tie. That code rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 from them, bound 0.059. Videos 0.028, bound 0.042) |
-| `vllm-sr/d3.1-nano-INT4@ceb23c154a2c79d4b11b420a3b1201c3ca801451` | 2.5 GB | verified (0.0097 from vllm-sr's INT4 code in fp32, bound 0.012. Against the BF16 build's fp32 answers ippon is 0.111 off, top answer changed on 1 of 20, and vllm-sr's INT4 code 0.107. Images 0.081 and videos 0.167 from them, bounds 0.059 and 0.042) |
-
-### d3-flash
-
-`ippon pull d3-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[vllm-sr/d3-flash](https://huggingface.co/vllm-sr/d3-flash), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d` | 16.8 GB | verified (0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025) |
-| `ollama://d3:9b-mxfp8` | 10.1 GB | past bound (0.044, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.039 on the requests it takes) |
-
-### Torchcast Decision 4B
-
-`ippon pull torchcast` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[torchcast-ai/torchcast-decision-4b](https://huggingface.co/torchcast-ai/torchcast-decision-4b), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `torchcast-ai/torchcast-decision-4b@492bfb19662f3c6e601cc9c4bd2911ac95609ed4` | 10.4 GB (bf16) | verified (0.0026, bound 0.043. Images 0.0080, bound 0.020 (bf16 0.031, past it)) |
-
-### H2O-Lightning-4B
-
-`ippon pull h2o` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[h2oai/h2o-lightning-4b](https://huggingface.co/h2oai/h2o-lightning-4b), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `h2oai/h2o-lightning-4b@16910602afefc1ac381cc2a2e6f4fd51856b8ac4` | 9.3 GB (bf16) | verified (0.0022, bound 0.014. Images 0.0049, bound 0.038. Mode jevbench 0.0032, bound 0.019) |
-| `h2oai/h2o-lightning-4b-gguf:Q8_0` | 4.5 GB | past bound (the build's own Q8_0, read one way, at 0.029, bound 0.022. Mode jevbench 0.034, bound 0.021. Images 0.011, bound 0.032) |
-
-### Jeff-1.1-Medium
-
-`ippon pull jeff` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[jgeuter/Jeff-1.1-Medium](https://huggingface.co/jgeuter/Jeff-1.1-Medium), and its licence is CC BY-NC 4.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `jgeuter/Jeff-1.1-Medium@540c40924dd67c715d3367309ba6744bac754b00` | 25.4 GB (bf16) | verified (0.0516 from the creator's bf16 on the Mac's GPU, bound 0.057: its fp32 fits no 48 GB Mac) |
-
-### Jeff-1.1-Qwen-4B
-
-`ippon pull jeff-qwen-4b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[jgeuter/Jeff-1.1-Qwen-4B](https://huggingface.co/jgeuter/Jeff-1.1-Qwen-4B), and its licence is CC BY-NC 4.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a` | 9.1 GB (bf16) | verified (0.0038, bound 0.01) |
-
-### Kev 4B
-
-`ippon pull kev-4b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[jaredpalmer/kev-4b](https://huggingface.co/jaredpalmer/kev-4b), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52` | 9.5 GB (bf16, its base included) | verified (0.0029, bound 0.010) |
-
-### Kev 9B
-
-`ippon pull kev-9b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[jaredpalmer/kev-9b](https://huggingface.co/jaredpalmer/kev-9b), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0` | 19.5 GB (bf16, its base included) | verified (0.0039, bound 0.011) |
-
-### GLiDE 2B
-
-`ippon pull glide-2b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[fastino/GLiDE-2B](https://huggingface.co/fastino/GLiDE-2B), and its licence is Fastino Community License.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `fastino/GLiDE-2B@00f122c120cdeed82284106cb77d9bab5a50ad16` | 3.8 GB (bf16) | verified (0.0051, bound 0.016) |
-
-### GLiDE 9B
-
-`ippon pull glide-9b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[fastino/GLiDE-9B](https://huggingface.co/fastino/GLiDE-9B), and its licence is Fastino Community License.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `fastino/GLiDE-9B@ab54df5acba0eebf7df45560ffdaacd64e32df3b` | 15.9 GB (bf16) | verified (0.0032, bound 0.011, its recurrent depth included, one near tie) |
-
-### AutoTrust-Decider-Mini-9B
-
-`ippon pull autotrust-mini-9b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[autotrust/AutoTrust-Decider-Mini-9B](https://huggingface.co/autotrust/AutoTrust-Decider-Mini-9B), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `autotrust/AutoTrust-Decider-Mini-9B@7ac669b8fb476ba926491e3d1c39f9330d68dbed` | 18.1 GB (bf16) | verified (0.0010, bound 0.014) |
-
 ### Strands-Decider-E2B
 
 `ippon pull strands-e2b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
@@ -311,16 +132,41 @@ runs, but a check that its note names is still open or past its bound.
 | `nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16@23d5cfcfa6df559b92b1d4be81c7d980055f829e` | 17.0 GB (bf16) | verified (0.0055, bound 0.021 (bf16 0.031, past it)) |
 | `nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4@ef1a265d1bb1cf78685ef48cf249a9e3e0b28535` | 7.1 GB | past bound (0.192 from the creator's fp32, top answer changed on 2 of 25, and 0.0035 from the build's own weights in fp32 (bound 0.036). NVIDIA's quantization-aware NVFP4 and FP8 weights, with activations in fp16 where NVIDIA's serving quantizes them too. Loads only by name, with a drift warning) |
 
-### MOBIUS-1 Flash
+### GLiDE 9B
 
-`ippon pull mobius-1-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[vllm-sr/mobius-1-flash](https://huggingface.co/vllm-sr/mobius-1-flash), and its licence is Apache-2.0.
+`ippon pull glide-9b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[fastino/GLiDE-9B](https://huggingface.co/fastino/GLiDE-9B), and its licence is Fastino Community License.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88` | 17.7 GB (bf16) | verified (0.0045, bound 0.028. Images, videos and PDFs 0.029, bound 0.077. Extensions 0.025, bound 0.083) |
-| `vllm-sr/mobius-1-flash-FP8@1605cd405eba4a812ff7204cc465950428260278` | 10.8 GB | past bound (0.147 from vllm-sr's FP8 code in fp32, bound 0.111, top answer changed on 2 of 29. That code rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334. Images and PDFs 0.0064 and videos 0.027 from them, bound 0.077. Extensions 0.111, bound 0.083) |
-| `vllm-sr/mobius-1-flash-INT4@b361f50b757ad436aa29577a607770ed5344fb65` | 7.8 GB | verified (0.0052 from vllm-sr's INT4 code in fp32, bound 0.034. Against the BF16 build's fp32 answers ippon is 0.260 off, top answer changed on 5 of 31, and vllm-sr's INT4 code 0.259. Images and PDFs 0.19 and videos 0.090 from them, bound 0.077. Extensions 0.070, bound 0.083) |
+| `fastino/GLiDE-9B@ab54df5acba0eebf7df45560ffdaacd64e32df3b` | 15.9 GB (bf16) | verified (0.0032, bound 0.011, its recurrent depth included, one near tie) |
+
+### GLiDE 2B
+
+`ippon pull glide-2b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[fastino/GLiDE-2B](https://huggingface.co/fastino/GLiDE-2B), and its licence is Fastino Community License.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `fastino/GLiDE-2B@00f122c120cdeed82284106cb77d9bab5a50ad16` | 3.8 GB (bf16) | verified (0.0051, bound 0.016) |
+
+### Jeff-1.1-Medium
+
+`ippon pull jeff` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[jgeuter/Jeff-1.1-Medium](https://huggingface.co/jgeuter/Jeff-1.1-Medium), and its licence is CC BY-NC 4.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `jgeuter/Jeff-1.1-Medium@540c40924dd67c715d3367309ba6744bac754b00` | 25.4 GB (bf16) | verified (0.0516 from the creator's bf16 on the Mac's GPU, bound 0.057: its fp32 fits no 48 GB Mac) |
+
+### Jeff-1.1-Qwen-4B
+
+`ippon pull jeff-qwen-4b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[jgeuter/Jeff-1.1-Qwen-4B](https://huggingface.co/jgeuter/Jeff-1.1-Qwen-4B), and its licence is CC BY-NC 4.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a` | 9.1 GB (bf16) | verified (0.0038, bound 0.01) |
 
 ### Kettei Core
 
@@ -339,6 +185,160 @@ runs, but a check that its note names is still open or past its bound.
 | Load | Weights | Checked |
 |---|---:|---|
 | `Sqwish/Kettei-Dot@a8ef982f8736cbac710899810f87bb53668be6d1` | 2.2 GB (bf16) | verified (0.0048, bound 0.032 (bf16 0.043, past it)) |
+
+### AutoTrust-Decider-Mini-9B
+
+`ippon pull autotrust-mini-9b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[autotrust/AutoTrust-Decider-Mini-9B](https://huggingface.co/autotrust/AutoTrust-Decider-Mini-9B), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `autotrust/AutoTrust-Decider-Mini-9B@7ac669b8fb476ba926491e3d1c39f9330d68dbed` | 18.1 GB (bf16) | verified (0.0010, bound 0.014) |
+
+### Kev 9B
+
+`ippon pull kev-9b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[jaredpalmer/kev-9b](https://huggingface.co/jaredpalmer/kev-9b), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0` | 19.5 GB (bf16, its base included) | verified (0.0039, bound 0.011) |
+
+### Kev 4B
+
+`ippon pull kev-4b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[jaredpalmer/kev-4b](https://huggingface.co/jaredpalmer/kev-4b), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52` | 9.5 GB (bf16, its base included) | verified (0.0029, bound 0.010) |
+
+### pplx-decider flash v1.3
+
+`ippon pull pplx-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[perplexity-ai/pplx-decider-flash-v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `perplexity-ai/pplx-decider-flash-v1.3@3df8d577c17facbdc995536bfb65785f1582a1e6` | 9.1 GB (bf16) | verified (0.0014, bound 0.031. Images 0.0030, bound 0.033) |
+
+### joey-1
+
+`ippon pull joey` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[baselabs/joey-1](https://huggingface.co/baselabs/joey-1), and its licence is MIT.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9` | 5.4 GB (bf16) | verified (0.0036, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)) |
+
+### elephant-1
+
+`ippon pull elephant` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[baselabs/elephant-1](https://huggingface.co/baselabs/elephant-1), and its licence is MIT.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `baselabs/elephant-1@b3f8a93462fb1051a9de031e94a7ff380e254072` | 18.8 GB (bf16) | verified (0.0037, bound 0.025. Images 0.012, bound 0.020 (bf16 0.048, past it)) |
+
+### Torchcast Decision 4B
+
+`ippon pull torchcast` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[torchcast-ai/torchcast-decision-4b](https://huggingface.co/torchcast-ai/torchcast-decision-4b), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `torchcast-ai/torchcast-decision-4b@492bfb19662f3c6e601cc9c4bd2911ac95609ed4` | 10.4 GB (bf16) | verified (0.0026, bound 0.043. Images 0.0080, bound 0.020 (bf16 0.031, past it)) |
+
+### H2O-Lightning-4B
+
+`ippon pull h2o` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[h2oai/h2o-lightning-4b](https://huggingface.co/h2oai/h2o-lightning-4b), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `h2oai/h2o-lightning-4b@16910602afefc1ac381cc2a2e6f4fd51856b8ac4` | 9.3 GB (bf16) | verified (0.0022, bound 0.014. Images 0.0049, bound 0.038. Mode jevbench 0.0032, bound 0.019) |
+| `h2oai/h2o-lightning-4b-gguf:Q8_0` | 4.5 GB | past bound (the build's own Q8_0, read one way, at 0.029, bound 0.022. Mode jevbench 0.034, bound 0.021. Images 0.011, bound 0.032) |
+
+### MOBIUS-1 Flash
+
+`ippon pull mobius-1-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[vllm-sr/mobius-1-flash](https://huggingface.co/vllm-sr/mobius-1-flash), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `vllm-sr/mobius-1-flash@4b60ab29d4ad62381f4af3deffca7c731031cc88` | 17.7 GB (bf16) | verified (0.0045, bound 0.028. Images, videos and PDFs 0.029, bound 0.077. Extensions 0.025, bound 0.083) |
+| `vllm-sr/mobius-1-flash-FP8@1605cd405eba4a812ff7204cc465950428260278` | 10.8 GB | past bound (0.147 from vllm-sr's FP8 code in fp32, bound 0.111, top answer changed on 2 of 29. That code rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 answers ippon is 0.204 off and vllm-sr's FP8 code 0.334. Images and PDFs 0.0064 and videos 0.027 from them, bound 0.077. Extensions 0.111, bound 0.083) |
+| `vllm-sr/mobius-1-flash-INT4@b361f50b757ad436aa29577a607770ed5344fb65` | 7.8 GB | verified (0.0052 from vllm-sr's INT4 code in fp32, bound 0.034. Against the BF16 build's fp32 answers ippon is 0.260 off, top answer changed on 5 of 31, and vllm-sr's INT4 code 0.259. Images and PDFs 0.19 and videos 0.090 from them, bound 0.077. Extensions 0.070, bound 0.083) |
+
+### d3.1-nano
+
+`ippon pull d3.1-nano` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[vllm-sr/d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b` | 4.4 GB | verified (0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.015, bound 0.042) |
+| `vllm-sr/d3.1-nano-FP8@235d738c70e12c6815d9f047053b4936292deef7` | 3.4 GB | verified (0.057 from vllm-sr's FP8 code in fp32, bound 0.079, one near tie. That code rounds each projection's input to FP8, which ippon leaves in fp16 or bf16. Against the BF16 build's fp32 answers ippon is 0.055 off and vllm-sr's FP8 code 0.064. Images 0.071 from them, bound 0.059. Videos 0.028, bound 0.042) |
+| `vllm-sr/d3.1-nano-INT4@ceb23c154a2c79d4b11b420a3b1201c3ca801451` | 2.5 GB | verified (0.0097 from vllm-sr's INT4 code in fp32, bound 0.012. Against the BF16 build's fp32 answers ippon is 0.111 off, top answer changed on 1 of 20, and vllm-sr's INT4 code 0.107. Images 0.081 and videos 0.167 from them, bounds 0.059 and 0.042) |
+
+### d1-2B
+
+`ippon pull d1-2b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[LiquidAI/d1-2B](https://huggingface.co/LiquidAI/d1-2B), and its licence is LFM Open License v1.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0` | 3.8 GB (bf16) | verified (0.0012, bound 0.016. Images 0.0016, bound 0.01. Videos 0.0015, bound 0.01. Typed questions 0.0005, bound 0.0231) |
+| `LiquidAI/d1-2B-GGUF:Q8_0` | 1.8 GB | verified (0.010, bound 0.016. 0.0023 from llama.cpp b11960's on the same file) |
+| `LiquidAI/d1-2B-GGUF:Q4_0` | 1.0 GB | past bound (the build's own Q4_0 at 0.21 from the full checkpoint's fp32, bound 0.016, top answer changed on 3 of 30. 0.0016 from llama.cpp b11960's on the same file) |
+| `ollama://d1:2b` | 3.9 GB | verified (Ollama's default d1 build, BF16, at 0.0012, bound 0.016. Ollama 0.40.13's own answers 0.0125) |
+| `ollama://d1:2b-mxfp8` | 2.4 GB | past bound (0.10, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.081 on the requests it takes) |
+
+### d3-mini
+
+`ippon pull d3-mini` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[vllm-sr/d3-mini](https://huggingface.co/vllm-sr/d3-mini), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048) |
+| `ollama://d3:4b-mxfp8` | 5.6 GB | past bound (0.062 from the creator's fp32, bound 0.029, and 0.0059 from the build's own weights in fp32. Ollama 0.40.13's own answers 0.050 on the requests it takes) |
+| `ollama://d3:4b-nvfp4` | 4.0 GB | experimental (0.00895 from the same weights in fp32, bound 0.01. Up to 0.018 from Ollama's own answers. Original fp32 quality unmeasured. Loads only by name, with a drift warning) |
+
+### d3-flash
+
+`ippon pull d3-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[vllm-sr/d3-flash](https://huggingface.co/vllm-sr/d3-flash), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d` | 16.8 GB | verified (0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025) |
+| `ollama://d3:9b-mxfp8` | 10.1 GB | past bound (0.044, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.039 on the requests it takes) |
+
+### Clef-Flash
+
+`ippon pull clef-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[Cloudflare/clef-flash](https://huggingface.co/Cloudflare/clef-flash), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `Cloudflare/clef-flash@8b2e5fd17c09fd49bc2880b805d5323ec7ff4ff3` | 19.1 GB (bf16) | prompts (and its head on a random instance) |
+| `mlx-community/clef-flash-8bit@5a195dc147926b63b1d139691ed4480ca9f92c0e` | 10.7 GB | verified (within the bound of the build's own code) |
+| `ggml-org/Clef-Flash-GGUF:Q8_0` | 9.7 GB | verified (every tensor, and 0.031 from the full checkpoint) |
+| `ollama://clef-flash:9b-mxfp8` | 12.4 GB | experimental (0.00113 from the same weights in fp32. Ollama 0.40.13's own answers 0.378 from them, past 0.01. Original fp32 quality unmeasured) |
+
+### d1-Omni-2B
+
+`ippon pull d1-omni-2b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[LiquidAI/d1-Omni-2B](https://huggingface.co/LiquidAI/d1-Omni-2B), and its licence is LFM Open License v1.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `LiquidAI/d1-Omni-2B@a0b7ef8eb06a45718a171cf08ac774a5d34432b8` | 4.3 GB (bf16) | verified (0.0018, bound 0.017. Images 0.0048, bound 0.019. Clips 0.0010, bound 0.014. Videos 0.0021, bound 0.0145. Typed questions 0.0015, bound 0.0402. Explicit video bf16 0.0156, past bound) |
+| `LiquidAI/d1-Omni-2B-GGUF:Q8_0` | 1.8 GB | past bound (the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0024 from llama.cpp b11960's on the same file) |
+| `LiquidAI/d1-Omni-2B-GGUF:Q4_0` | 1.0 GB | past bound (the build's own Q4_0 at 0.16 from the full checkpoint's fp32, bound 0.017, top answer changed on 3 of 30. 0.0007 from llama.cpp b11960's on the same file) |
+| `ollama://d1-omni:2b` | 4.4 GB | verified (Ollama's default d1-omni build, BF16, at 0.0018, bound 0.017. Ollama 0.40.13's own answers 0.029, past it) |
+| `ollama://d1-omni:2b-mxfp8` | 2.9 GB | past bound (0.15, bound 0.017. Ollama 0.40.13's own answers 0.15 on the requests it takes) |
 <!-- /builds -->
 
 ```python

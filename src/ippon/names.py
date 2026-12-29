@@ -237,6 +237,37 @@ def families() -> dict[str, tuple[Named, ...]]:
     return {family: tuple(builds) for family, builds in out.items()}
 
 
+MEDIA_WORDS = (("images", "images"), ("videos", "video"), ("audio", "audio"))  # a medium, as a section head names it
+
+
+def media_of(entry: Model) -> list[str]:
+    """The media a build of the model reads, in MEDIA_WORDS' order."""
+    held = {kind for build in entry.builds for kind, _ in build.media}
+    return [kind for kind, _ in MEDIA_WORDS if kind in held]
+
+
+def reads(entry: Model) -> str:
+    """What a model reads, as the README's model tables head their sections ("Text", "Text and images", "Text, images
+    and video")."""
+    words = ["Text", *(word for kind, word in MEDIA_WORDS if kind in media_of(entry))]
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def ordered_models() -> list[Model]:
+    """Every model in ippon's one order, which `pull --list`, the MCP `models` tool, setup, `ippon recommend`, the
+    README's and docs/models.md's tables all give: text-only models first, then by what else they read, and in each
+    group the newest first (`Model.released`), Sqwish's as anyone's; a day's models in verified.py's order."""
+    out = sorted(MODELS, key=lambda model: model.released, reverse=True)
+    out.sort(key=lambda model: len(media_of(model)))
+    return out
+
+
+def listed() -> dict[str, tuple[Named, ...]]:
+    """The families in `ordered_models`' order, each with its builds."""
+    groups, rank = families(), {id(model): i for i, model in enumerate(ordered_models())}
+    return dict(sorted(groups.items(), key=lambda item: rank[id(item[1][0].entry)]))
+
+
 def recommended(builds: Sequence[Named]) -> tuple[Named, str] | None:
     """The build a bare family name loads, and why: among the verified builds whose answers are verified about the
     most kinds of media, the smallest, or a safetensors one (the creator's checkpoint or an MLX build, which MLX reads
@@ -481,18 +512,25 @@ def table(colour: bool = False, width: int | None = None) -> str:
     """`ippon pull --list`: every family with its licence, and each of its builds: what its weights take, how it
     came out (verified.py) and what it loads, with the recommended build marked. At a terminal (`colour`, and its
     `width` in columns) a family's line is bold, the recommended build is in the accent of what is settled, what a
-    build loads is dim, and a line longer than the terminal is cut instead of wrapping under the next."""
-    groups = families()
+    build loads is dim, and a line longer than the terminal is cut instead of wrapping under the next. The families
+    come in `listed`'s order, each group under what its models read."""
     rows: list[tuple[str, ...]] = []
-    for family, builds in groups.items():
+    section = ""
+    for family, builds in listed().items():
+        if reads(builds[0].entry) != section:
+            section = reads(builds[0].entry)
+            rows.append(("", section))
         chosen = recommended(builds)
         rows.append((f"{family} ({builds[0].model}, {builds[0].licence})",))
         for n in builds:
             mark = "*" if chosen and chosen[0] is n else " "
             rows.append((f"  {mark} {n.name}", str(n.build.weights), n.status, n.build.load))
-    widths = [max(len(row[i]) for row in rows if len(row) > 1) for i in range(3)]
-    lines = []
+    widths = [max(len(row[i]) for row in rows if len(row) > 2) for i in range(3)]
+    lines: list[str] = []
     for row in rows:
+        if row[0] == "":  # a group's head, a blank line above it but the first
+            lines.extend([""] * bool(lines) + [terminal.fitted([(row[1], ("1", "4"))], colour, width)])
+            continue
         if len(row) == 1:
             lines.append(terminal.fitted([(row[0], ("1",))], colour, width))
             continue
@@ -510,7 +548,7 @@ def listing(more: Callable[[Named], dict[str, object]] = lambda named: {}) -> li
     """`ippon pull --list --json`: the table's families and builds as JSON, each build with what `more` adds (the
     MCP `models` tool adds whether it is downloaded and what media it reads)."""
     out: list[dict[str, object]] = []
-    for family, builds in families().items():
+    for family, builds in listed().items():
         chosen = recommended(builds)
         out.append(
             {

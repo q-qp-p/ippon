@@ -25,7 +25,7 @@ tokens.
 
 1. Get a build. `ippon recommend --json` (or `recommend images`, `recommend audio`, `recommend videos`) names the
    build to start with on this Mac as `start_with`, and lists every pick with whether it fits. Pull `start_with`, not
-   the first pick. The picks are in order of what was checked of each build, not of which build to start with. Before you download
+   the first pick. The picks are in `ippon pull --list`'s order, the newest models first, not in order of which build to start with. Before you download
    it, look for a copy already on this Mac. Look in the Hugging Face cache (`~/.cache/huggingface/hub`, which ippon
    reuses by name), `~/models`, LM Studio's `~/.lmstudio/models` and `ollama list`. If you find a copy, name it by
    its folder or GGUF file path, or as `ollama://TAG`, and ippon loads it in place. If not, `ippon pull MODEL`
