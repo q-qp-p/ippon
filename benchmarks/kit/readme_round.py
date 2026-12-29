@@ -137,8 +137,12 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
 # the same file asked again: the pairs whose two arms read that medium
 MEDIA_PAIRS["image-again"], MEDIA_PAIRS["video-again"] = MEDIA_PAIRS["image"], MEDIA_PAIRS["video"]
 # The media and extension workloads each model timed alone reads (summarize.ALONE), past the text ones every model
-# reads: vllm-sr's server runs MOBIUS-1 Flash on a Mac's CPU only, so ippon times it alone, every workload it reads
-ALONE_READS = {"mobius-1-flash-ippon": ("image", "image-again", "video", "video-again", *EXTENSIONS)}
+# reads: vllm-sr's server runs MOBIUS-1 Flash on a Mac's CPU only, so ippon times it alone, each official build on
+# every workload it reads
+ALONE_READS = {
+    f"mobius-1-flash{build}-ippon": ("image", "image-again", "video", "video-again", *EXTENSIONS)
+    for build in ("", "-fp8", "-int4")
+}
 
 
 def workload_clients(options: list[str]) -> int:

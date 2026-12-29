@@ -72,7 +72,10 @@ PAIRS = [
 ALONE = [
     ("Kettei Core", "kettei-core-ippon"),
     ("Kettei Dot", "kettei-dot-ippon"),
-    ("MOBIUS-1 Flash", "mobius-1-flash-ippon"),  # vllm-sr's server runs it on a Mac's CPU only
+    # vllm-sr's server runs it on a Mac's CPU only: each of its official builds
+    ("MOBIUS-1 Flash · BF16", "mobius-1-flash-ippon"),
+    ("MOBIUS-1 Flash · FP8", "mobius-1-flash-fp8-ippon"),
+    ("MOBIUS-1 Flash · INT4", "mobius-1-flash-int4-ippon"),
 ]
 # and their 8-bit builds for small Macs (run.EIGHT_BIT), timed when a round names them, never pending otherwise
 SMALL_MAC_ALONE = [("Kettei Core · 8-bit", "kettei-core-q8-ippon")]
@@ -150,6 +153,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-12-14-joey-1",  # Base Labs' joey-1 beside their runtime, the text workloads elephant-1 runs
     "m5pro-2026-12-15-nemotron",  # NVIDIA's Nemotron 3.5 Decision 8B beside NVIDIA's server and llama.cpp b13263
     "m5pro-2026-12-29-mobius",  # vllm-sr's MOBIUS-1 Flash on ippon alone, every workload it reads
+    "m5pro-2026-12-29-mobius-extensions",  # and its six extensions, one question each
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there
@@ -1882,6 +1886,7 @@ def chart_models(report: dict) -> list[dict]:
             (engine, record["campaign"], ours),
             {
                 "build": None if theirs is None else same_build(engine),
+                "model": record["model"],  # with its build, "MOBIUS-1 Flash · FP8"
                 "date": record["date"],
                 "ippon": ours,
                 "ippon_clients": (clients or {}).get("ippon"),
@@ -2044,14 +2049,22 @@ def alone_table(report: dict, section_key: str) -> str:
         "|---|" + "---:|" * len(keys),
     ]
     for model in alone:
-        cells = []
-        for key in keys:
-            panel = next((p for p in model["panels"] if p["key"] == key), None)
-            value = panel["clusters"][0]["ippon"] if panel else None
-            unit = titles[key][1]
-            cells.append("" if value is None else f"{rate(value)} req/s" if unit == "req/s" else f"{value:,.0f} ms")
-        lines.append(f"| {model['name']} | " + " | ".join(cells) + " |")
+        for build in builds(model["panels"]):  # one row a build: "MOBIUS-1 Flash, FP8"
+            cells = []
+            for key in keys:
+                panel = next((p for p in model["panels"] if p["key"] == key), {"clusters": []})
+                value = next((c["ippon"] for c in panel["clusters"] if c["model"] == build), None)
+                unit = titles[key][1]
+                cells.append("" if value is None else f"{rate(value)} req/s" if unit == "req/s" else f"{value:,.0f} ms")
+            lines.append(f"| {build.replace(' · ', ', ')} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
+
+
+def builds(panels: list[dict]) -> list[str]:
+    """The builds measured in a model's panels, in ALONE's order."""
+    names = [name for name, _ in ALONE + SMALL_MAC_ALONE]
+    found = {c["model"] for p in panels for c in p["clusters"]}
+    return sorted(found, key=lambda name: names.index(name) if name in names else len(names))
 
 
 def extensions_table(report: dict, section_key: str) -> str:
@@ -2062,8 +2075,14 @@ def extensions_table(report: dict, section_key: str) -> str:
         panels = [p for p in model["panels"] if p["key"] in EXTENSION_PANELS]
         shown = [p for p in model["panels"] if p["key"] in README_PANELS]
         if model["alone"] and panels and shown and section({**model, "panels": shown}) == section_key:
-            lines += [f"| {model['name']} extension | One question | Time |", "|---|---|---:|"]
-            lines += [f"| {p['title']} | {p['detail']} | {p['clusters'][0]['ippon']:,.0f} ms |" for p in panels]
+            names = builds(panels)  # a column a build, under its own name: "FP8"
+            heads = [name.split(" · ")[-1] if " · " in name else "Time" for name in names]
+            lines += [f"| {model['name']} extension | One question | " + " | ".join(heads) + " |"]
+            lines += ["|---|---|" + "---:|" * len(names)]
+            for p in panels:
+                times = {c["model"]: c["ippon"] for c in p["clusters"]}
+                cells = [f"{times[name]:,.0f} ms" if name in times else "" for name in names]
+                lines.append(f"| {p['title']} | {p['detail']} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
