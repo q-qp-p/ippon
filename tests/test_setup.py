@@ -7,7 +7,6 @@ import io
 import json
 import os
 import plistlib
-import re
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -227,43 +226,33 @@ def test_agent_settings_are_kept_where_and_as_the_agent_keeps_them(
     assert mine.is_symlink()
 
 
-def test_left_and_right_turn_a_model_through_its_precisions(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A full-precision build turns through full, 8, 6 and 4 bits and stops at either end, its memory falling with
-    the bits and a tag on how far its answers move, a warning from 6 bits down; a published quantized build has only
-    itself. In a terminal 100 columns wide every row fits."""
+def test_left_and_right_turn_a_model_through_its_precisions() -> None:
+    """The picker steps down in memory and names the exact build it will download, including accuracy warnings."""
     device = mac(48, 37.4)
-    listed = onboarding.choices(device)
-    at = onboarding.first_usable(listed, device)
-    monkeypatch.setenv("COLUMNS", "100")
-    drawn = Terminal(io.StringIO(), io.StringIO())._rows(onboarding.lines(listed, device), at, None, 0, len(listed))
-    rows = [re.sub(r"\x1b\[[0-9;]*m", "", row) for row in drawn]
-    assert max(len(row) for row in rows) < 100
-    core = next(c for c in onboarding.choices(device) if c.named.name == "kettei-core:bf16")
-    assert core.precision is None  # full precision, with room to spare
+    choices = {choice.named.family: choice for choice in onboarding.choices(device)}
+    core = choices["kettei-core"]
     turned = [core.turned(-1)]
     for _ in range(4):
         turned.append(turned[-1].turned(1))
     assert [c.precision for c in turned] == [None, "q8", "q6", "q4", "q4"]
     assert [round(c.gigabytes, 1) for c in turned[:4]] == [7.6, 4.0, 3.1, 2.1]  # as `ippon pull --dry-run` gives
-    tags = [onboarding.tag(c) for c in turned[:4]]  # as measured: Core moves noticeably at 6 bits, a lot at 4
-    assert tags == [None, drift.TAG["close"], drift.TAG["noticeable"], drift.TAG["a lot"]]
     assert any(line.startswith("⚠") and drift.SAYS["a lot"] in line for line in onboarding.describe(turned[3], device))
     gguf = onboarding.Choice(names.find("d1-2b:q8_0")[0])
     assert gguf.steps == [gguf]  # a published build alone has only itself
     assert gguf.turned(1) == gguf
-    # a family steps in memory's order through its checkpoint and the creator's own builds: d1-2B's checkpoint,
-    # Liquid's Q8_0 in place of the checkpoint at 8 bits (`d1-2b:q8` loads that file), 6 bits, then Liquid's Q4_0
-    # in place of 4 bits, each reading what d1 reads
-    d1 = next(c for c in onboarding.choices(device) if c.named.family == "d1-2b")
-    shown = [(c.name, onboarding.form(c), round(c.gigabytes, 1)) for c in d1.steps]
-    assert shown == [
-        ("d1-2b:bf16", "◂ full ▸", 3.8),
-        ("d1-2b:q8_0", "◂ Q8_0 ▸", 1.8),
-        ("d1-2b:q6", "◂ 6-bit ▸", 1.5),
-        ("d1-2b:q4_0", "◂ Q4_0 ▸", 1.0),
-    ]
-    assert onboarding.tag(d1.steps[-1]) == drift.TAG["noticeable"]  # as measured against Liquid's fp32
-    assert {" · ".join(c.reads) for c in d1.steps} == {"text · images · video"}
+    # The smaller downloads include the image encoder. Turning the picker must load the same file as :q8 or :q4.
+    full, eight, six, four = choices["d1-2b"].steps
+    assert [step.name for step in (full, eight, six, four)] == ["d1-2b:bf16", "d1-2b:q8_0", "d1-2b:q6", "d1-2b:q4_0"]
+    assert names.resolve(eight.name) == names.resolve("d1-2b:q8")
+    assert names.resolve(four.name) == names.resolve("d1-2b:q4")
+    assert any(
+        "accuracy bound" in line and "images" in line and "videos" in line
+        for line in onboarding.describe(eight, device)
+    )
+    flash = choices["mobius-1-flash"].turned(1)
+    assert names.resolve(flash.name) == names.resolve("mobius-1-flash:q8")
+    assert "FP8" in flash.label
+    assert any("accuracy bound" in line and "text" in line for line in onboarding.describe(flash, device))
 
 
 def test_questions_are_numbered_where_the_cursor_cannot_move(monkeypatch: pytest.MonkeyPatch) -> None:

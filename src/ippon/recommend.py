@@ -2,10 +2,9 @@
 anything is downloaded.
 
 It reads verified.py's builds only (names.py's families), so it says what the models table says: for each family, the
-build for the task (the one `ippon pull FAMILY` takes; for images or audio, the family's recommended build among
+build for the task (the one `ippon pull FAMILY` takes; for media, the family's recommended build among
 those that read them), its weights, what has been checked of it, and whether it fits this Mac as published. The order
-is ippon's one order (names.ordered_models: text-only models first, then by what else they read, the newest first),
-on every Mac and for every task; how a build fits is on its row, never in where it sits. Nothing here says which model
+is newest first for every task and Mac. Each row says how the build fits. Nothing here says which model
 answers a given task best: `ippon eval` measures that on the caller's own labelled examples.
 
 A build that doesn't fit is listed with the family's smaller builds that do, never swapped for one: a smaller build
@@ -112,6 +111,12 @@ class Pick:
         }
 
 
+def checked(named: names.Named, task: str) -> str:
+    """The accuracy check for the requested input, including for smaller alternatives."""
+    kind = TASKS[task]
+    return named.build.status if kind == "text" else named.media[kind]
+
+
 def recommend(task: str, device: Device) -> list[Pick]:
     """Each family's build for `task` (a TASKS key) on `device`, in ippon's one order (the module's docstring)."""
     kind = TASKS[task]
@@ -120,17 +125,16 @@ def recommend(task: str, device: Device) -> list[Pick]:
         return None if fit(n.resident, device) == "unknown" else may_fit(n.resident, device)
 
     picks: list[Pick] = []
-    for builds in names.listed().values():
+    for builds in names.families().values():
         able = [n for n in builds if not n.low_bit and (kind == "text" or kind in n.media)]  # never below 8 bits
         chosen = names.recommended(able) if able else None
         if chosen is None:
             continue
         n = chosen[0]
-        status = n.build.status if kind == "text" else n.media[kind]
         fitting = fits(n)
         smaller = tuple(sorted((m for m in able if m.size < n.size and fits(m)), key=lambda m: m.size))
         faster = faster_here(n, able, device)
-        picks.append(Pick(n, status, fitting, smaller if fitting is False else (), faster))
+        picks.append(Pick(n, checked(n, task), fitting, smaller if fitting is False else (), faster))
     return picks
 
 
@@ -184,8 +188,8 @@ def report(task: str, picks: list[Pick], device: Device, colour: bool = False, w
     rows = [("", "build", "weights", "checked", "fits", "licence")]  # a build's name ends with its precision
     for i, p in enumerate(picks, 1):
         fit = {True: "yes", None: "unknown", False: "no"}[p.fits]
-        status = names.STATUS.get(p.status, p.status)
-        rows.append((str(i), p.named.name, str(p.named.build.weights), status, fit, p.named.licence))
+        status = names.status_label(p.status)
+        rows.append((str(i), p.named.name, f"{p.named.size:.1f} GB", status, fit, p.named.licence))
     widths = [max(len(r[c]) for r in rows) for c in range(len(rows[0]))]
     first = start_with(picks)
     for r in rows:
@@ -196,7 +200,9 @@ def report(task: str, picks: list[Pick], device: Device, colour: bool = False, w
         lines.append(terminal.fitted(row, colour, width))
     for p in picks:
         if p.fits is False:
-            others = ", ".join(f"{m.name} ({m.build.weights}, {m.status})" for m in p.smaller)
+            others = ", ".join(
+                f"{m.name} ({m.build.weights}, {names.status_label(checked(m, task))})" for m in p.smaller
+            )
             lines.append(
                 f"  {p.named.name} doesn't fit as published"
                 + (f"; smaller builds that do, if their answers are acceptable to you: {others}" if others else "")
@@ -215,9 +221,8 @@ def report(task: str, picks: list[Pick], device: Device, colour: bool = False, w
         )
     lines.append(
         terminal.commands(
-            "The order is `ippon pull --list`'s, the newest models first; it doesn't say which answers your task "
-            "best: `ippon eval DATA.jsonl --model A --model B` measures that "
-            "on your own labelled examples.",
+            "Models appear newest first. Compare accuracy on your own labelled examples with "
+            "`ippon eval DATA.jsonl --model A --model B`.",
             colour,
         )
     )

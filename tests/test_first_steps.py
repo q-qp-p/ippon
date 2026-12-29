@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from ippon import decider, hub
+from ippon import decider, hub, names
 from ippon.cli import main
 from ippon.templates import SAMPLE_TEXT
 from starters import starters
@@ -96,10 +96,7 @@ def test_a_starter_request_linted_decided_on_states_and_evaluated_from_the_comma
     report = capsys.readouterr().out
     assert "accuracy" in report
     assert "remove: expected (rows) by answered (columns)" in report
-    assert toys[-2:] == [
-        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
-        "vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e",
-    ]  # one after the other
+    assert toys[-2:] == [names.resolve("d1-2b"), names.resolve("d3-mini")]  # one after the other
     results = [json.loads(line) for line in (tmp_path / "labelled.results.jsonl").read_text().splitlines()]
     assert [(r["model"], r["line"]) for r in results] == [("d1-2b", 1), ("d1-2b", 2), ("d3-mini", 1), ("d3-mini", 2)]
     assert main(["eval", str(data), "--model", "d1-2b"]) == 3  # no questions for the rows: refused before any load

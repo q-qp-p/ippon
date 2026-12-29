@@ -21,9 +21,10 @@
   (10.8 GB, not 17.7 GB), `d3.1-nano:q8` loads its FP8 build (3.4 GB), and `d1-omni-2b:q8` and `h2o:q8` load their
   creators' Q8_0 files.
 - **`:q4` takes the creator's own 4-bit build** - When a creator publishes a 4-bit build, `FAMILY:q4` now loads it,
-  as `:q8` does, and `ippon setup` steps to it. `d1-2b:q4` and `d1-omni-2b:q4` load Liquid's Q4_0 files (1.0 GB),
-  `mobius-1-flash:q4` and `d3.1-nano:q4` load vllm-sr's INT4 builds (7.8 GB and 2.5 GB), and `nemotron:q4` loads
-  NVIDIA's NVFP4 build. ippon reads Liquid's files as llama.cpp b11960 reads them, within 0.0016
+  as `:q8` does, and `ippon setup` steps to it. `d1-2b:q4` and `d1-omni-2b:q4` load Liquid's Q4_0 files
+  (1.3 GB and 1.4 GB including their media files). `mobius-1-flash:q4` and `d3.1-nano:q4` load vllm-sr's INT4
+  builds (7.8 GB and 2.5 GB), and `nemotron:q4` loads NVIDIA's NVFP4 build.
+  ippon reads Liquid's files as llama.cpp b11960 reads them, within 0.0016
   on d1-2B and 0.0007 on d1-Omni-2B. ippon now also reads a GGUF file that gives every tensor four dimensions, as
   Liquid's Q4_0 files do.
 - **Liquid's current d1 GGUF files** - `d1-2b:q8_0` and `d1-omni-2b:q8_0` now load the files that Liquid converted
@@ -67,10 +68,12 @@
   them by each question's name, type, instructions and options, so a request that changed only a field that ippon
   reads after the model, such as a set's `threshold`, got the earlier answer. ippon now keeps them by every field of
   every question, the state and its roles.
-- **One order for every list of models** - `ippon pull --list`, `ippon setup`, `ippon recommend`, the MCP `models`
-  tool, the README and the docs list models in one order. They come in groups by what they read, text first, and
-  each group lists the newest models first. Setup still starts on Kettei Core where it fits, and `recommend`
-  still names the build to start with.
+- **Browse models newest first** - The README, model guide, setup, `ippon pull --list`, `ippon recommend` and
+  the MCP `models` tool use release order across all inputs. Setup still starts on Kettei Core where it fits.
+- **See accuracy warnings in setup** - The picker names the selected build's format and warns when its answers
+  exceeded the accuracy bound for text or media.
+- **Check smaller models for the right input** - `ippon recommend` now shows each smaller build's image, video
+  or audio result when you ask about that input. GGUF sizes include the media file downloaded alongside the model.
 - **A 4-bit warning shows once** - At a terminal, `ippon decide` printed a 4-bit build's drift warning when the
   model loaded and again under the answer. It now prints it once. `--json` keeps it in the response.
 - **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as

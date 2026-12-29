@@ -43,7 +43,7 @@ A release takes only a commit that passed both of these, so every change pushed 
 
 Before such a push, the change itself meets the rest. A change to what a model computes passes
 `ippon verify MODEL --reference R` within its bound on every model it reaches ([accuracy.md](accuracy.md)), and
-`uv run python scripts/models_table.py docs/models.md` leaves no change. Any speed the README states was measured on
+`uv run python scripts/models_table.py` leaves no change. Any speed the README states was measured on
 the code being released, as installed (`benchmarks/kit/summarize.py --docs --readme`, `benchmarks/kit/chart.py`).
 
 To check the package by hand, for example after a change to how it is built, run these commands. They check that the

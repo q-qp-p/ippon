@@ -307,8 +307,8 @@ keep floating-point weights. Quantized checkpoints that creators or the communit
 as [formats.md](formats.md) describes.
 
 Quantization can change decisions. The public d1-Omni-2B Q8_0 GGUF build above differs from its creator's FP32
-reference by 0.045, against a 0.0172 bound, and changes a top answer. ippon is nevertheless 0.0033 from llama.cpp on
-the same file, and the 2 checks answer different questions. To establish the numerical result of an application build,
+reference by 0.045, against a 0.0172 bound, and changes a top answer. The comparison with llama.cpp on the same file
+measures how closely the two runtimes agree with each other. To check the build your application runs,
 use `ippon verify MODEL --reference FILE --precision q8` (or the precision you selected). Do not assume that a bit
 width is accurate for every model. A build quantized at load is another model than the one the reference ran, so
 `ippon verify` grades it the way `ippon setup` tags it ([formats](formats.md)). It passes when its answers move under

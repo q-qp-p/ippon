@@ -46,7 +46,7 @@ jobs:
         run: |
           uv run python -I benchmarks/kit/summarize.py --readme-round --recorded --readme README.md --docs docs/benchmarks.md > /dev/null
           uv run python -I benchmarks/kit/chart.py --readme-round --recorded > /dev/null
-          uv run python scripts/models_table.py docs/models.md
+          uv run python scripts/models_table.py
           git diff --exit-code
 
   python:

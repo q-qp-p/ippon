@@ -38,9 +38,8 @@ from .device import Device, detect
 from .errors import DecisionError, InvalidRequest
 from .locate import downloaded
 from .options import precision_argv
-from .quantization import FULL, PRECISIONS, QUANTIZED, Precision, form_of
+from .quantization import FULL, PRECISIONS, QUANTIZED, Precision
 from .quantization import get as get_precision
-from .schema import MEDIA
 from .served import DEFAULT_PORT, url_of
 from .storage import (
     PREFIXES,
@@ -159,8 +158,12 @@ class Choice:
         return f"{self.named.family}:{self.precision}" if self.precision else self.named.name
 
     @property
+    def form(self) -> str:
+        return self.at.form if self.precision else self.named.form
+
+    @property
     def label(self) -> str:
-        return f"{self.named.model} ({self.at.form})" if self.precision else self.named.model
+        return self.named.model if self.form == "full" else f"{self.named.model} ({self.form})"
 
     @property
     def at(self) -> Precision:
@@ -194,17 +197,13 @@ class Choice:
         steps = self.steps
         return steps[max(0, min(len(steps) - 1, steps.index(self) + step))]
 
-    @property
-    def reads(self) -> list[str]:
-        return ["text", *(m.shown for m in MEDIA if m.field in self.named.media)]
-
 
 def choices(device: Device, every_build: bool = False) -> list[Choice]:
     """The models for this Mac: each family's build as `ippon recommend` gives it, each at the precision it is
     published at, with the family's other verified builds from the Hub to step to (every named build alone, with
     `every_build`): the user turns it."""
     if every_build:
-        return [Choice(n) for builds in names.listed().values() for n in builds]
+        return [Choice(n) for builds in names.families().values() for n in builds]
     families = names.families()
     return [
         Choice(p.named, builds=tuple(n for n in families[p.named.family] if n == p.named or steppable(n)))
@@ -242,26 +241,16 @@ def mac(device: Device) -> str:
     return f"{device.name or 'This Mac'} · {memory}{gpu}"
 
 
-def form(c: Choice) -> str:
-    """The precision column: the precision a checkpoint is turned to, else the published build's own format, between
-    arrows when ← and → have somewhere to go."""
-    published = {"8bit": "8-bit", **dict.fromkeys(FULL, "full")}.get(c.named.tag, c.named.tag.upper())
-    shown = c.at.form if c.precision else published
-    return f"◂ {shown} ▸" if len(c.steps) > 1 else shown
-
-
 def lines(listed: Sequence[Choice], device: Device) -> list[Line]:
     width = max(len(c.named.model) for c in listed)
-    forms = max(len(form(c)) for c in listed)
-    reads = max(len(" · ".join(c.reads)) for c in listed)
-    notes = {"too big": "too big for this Mac"}
+    formats = [f"◂ {c.form} ▸" if len(c.steps) > 1 else c.form for c in listed]
+    format_width = max(map(len, formats))
     out = []
-    for c in listed:
+    for c, shown in zip(listed, formats, strict=True):
         fitting = fit(c, device)
-        text = f"{c.named.model.ljust(width)}  {form(c).ljust(forms)}  {c.gigabytes:>5.1f} GB  {fitting:<8}  "
-        text += " · ".join(c.reads).ljust(reads)
-        tagged = tag(c)
-        note, tone = (notes[fitting], "2") if fitting in notes else tagged or ("", "2")
+        text = f"{c.named.model.ljust(width)} {shown.ljust(format_width)} {c.gigabytes:>4.1f}GB {fitting:<7}"
+        # Keep the warning visible on narrow terminals. The details always give the full input list.
+        note, tone = tag(c) or ("/".join(c.named.reads), "2")
         out.append(Line(text, note, fitting != "too big", tone, c.label))
     return out
 
@@ -271,10 +260,10 @@ def tag(c: Choice) -> tuple[str, str] | None:
     (drift.TAG). None at full precision."""
     if c.at.changes_weights and not c.at.low_bit:
         return drift.TAG["close"]
-    if c.at.changes_weights:
-        return drift.TAG[drift.level(c.name, c.at.form)]
-    if c.named.low_bit:  # a published build below 8 bits, unmeasured unless drift.MEASURED names it
-        return drift.TAG[drift.level(c.named.name, form_of("affine", 4))]
+    if c.at.changes_weights or c.named.low_bit:
+        return drift.TAG[drift.level(c.name, c.form)]
+    if c.named.past_bound:
+        return "⚠ past bound", "amber"
     return None
 
 
@@ -282,13 +271,16 @@ def describe(c: Choice, device: Device) -> list[str]:
     """The highlighted model, below the list: what it is, what it reads, what the precision it is turned to does to
     its answers and what it takes."""
     n = c.named
-    said = ", ".join(c.reads[:-1]) + " and " + c.reads[-1] if len(c.reads) > 1 else c.reads[0]
+    reads = n.reads
+    said = ", ".join(reads[:-1]) + " and " + reads[-1] if len(reads) > 1 else reads[0]
     out = [f"{c.label} · {n.licence}", f"Answers questions about {said}: a probability for every option."]
     if c.at.changes_weights and not c.at.low_bit:
         out.append("✓ Half the memory, and its answers stay close to full precision.")
-    elif c.at.changes_weights:
-        level = drift.level(c.name, c.at.form)
+    elif c.at.changes_weights or n.low_bit:
+        level = drift.level(c.name, c.form)
         out.append(f"{drift.TAG[level][0][0]} {drift.SAYS[level]}")
+    if failed := n.past_bound:
+        out.append(f"⚠ This build exceeded the accuracy bound for {', '.join(failed)}.")
     fetched = "already downloaded" if downloaded(str(names.resolve(n.name))) else f"a {n.build.weights} download"
     out.append(f"It holds about {c.gigabytes:.1f} GB in memory ({fetched}).")  # the row's figure, and what it fetches
     room = budget(device.working_set_bytes) / 1e9 if device.working_set_bytes else None

@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "src"))  # the catalogue, for its one order of models
 import gen_requests as requests
 
-from ippon.names import ordered_models
+from ippon.verified import MODELS
 
 ROOT = Path(__file__).resolve().parents[2]
 # Group, model/build, other engine, ippon engine. Runtime versions come from the selected results.
@@ -166,8 +166,7 @@ README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<mo
 MEMORY_CAMPAIGNS = ("m5pro-2026-11-19-memory",)
 # A catalogue model's name in the charts, where it differs (the charts' files are named from it)
 CHART_NAMES = {"Kev 4B": "Kev-4B", "Kev 9B": "Kev-9B", "Clef-Flash": "Clef-Flash 9B"}
-# The README's models in ippon's one order (names.ordered_models): by what they read, the newest first
-README_ORDER = tuple(CHART_NAMES.get(model.name, model.name) for model in ordered_models())
+README_ORDER = tuple(CHART_NAMES.get(model.name, model.name) for model in MODELS)
 # A model chart's panels, in order: workload, title, what each request carries, and the measure.
 PANELS = (
     ("typical", "Typical call", "~500 tokens, 3 questions", "ms"),

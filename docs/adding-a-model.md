@@ -152,7 +152,7 @@ After `pip install acme-ippon`, `Decider.load("acme/decider-1b")` finds the adap
    ([benchmarks.md](benchmarks.md)).
 
 Add the model to the README's short-name/creator/input table, and put its architecture and licence in models.md.
-Record the model and each build in `src/ippon/verified.py`, with how each one came out. Record a GGUF build with its
-pinned file, a build past its bound with its distance, and the model with its place in setup's list. From this file,
-`uv run python scripts/models_table.py docs/models.md` writes the table in [models.md](models.md), and
-`ippon pull --dry-run` reads it.
+Record the model, its creator, parameter count and release date in `src/ippon/verified.py`. Use the creator's launch
+date, or the first Hub commit with weights if no date is available. Record each build's checks and its distance if it
+exceeded the bound. Pin GGUF files and count the media file in the download size.
+Run `uv run python scripts/models_table.py` to update the README and [models.md](models.md).

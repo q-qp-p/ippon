@@ -30,9 +30,14 @@ from . import terminal
 from .errors import DecisionError, InvalidRequest, UnsupportedModel
 from .quantization import FULL, QUANTIZED, low_bit, unsupported_format
 from .quantization import listing as spoken
+from .schema import MEDIA
 from .verified import MODELS, Build, Model
 
 Kind = Literal["safetensors", "gguf", "ollama"]
+
+
+def status_label(status: str) -> str:
+    return "prompts checked" if status == "prompts" else status
 
 
 class Tag(NamedTuple):
@@ -56,7 +61,6 @@ TAGS: dict[str, Tag] = {
 }
 # tags of formats ippon does not run, refused with the family's builds that it does
 REFUSED = ("2bit", "3bit", "q2", "q3", "q2_k", "q3_k_m", "w8a8")
-STATUS = {"prompts": "prompts checked"}  # how a status reads in a listing, where verified.py's word is terse
 # How much larger than a family's smallest verified build a verified safetensors build may be and still be the one a
 # bare name loads: MLX reads it as published, where a GGUF or Ollama build is converted or packed on load.
 SAFETENSORS_WITHIN = 1.5
@@ -177,13 +181,30 @@ class Named:
 
     @property
     def status(self) -> str:
-        return STATUS.get(self.build.status, self.build.status)
+        return status_label(self.build.status)
 
     @property
     def media(self) -> dict[str, str]:
         """What a request to it may carry besides text ("images", "audio"), and how the answers about each came out
         (verified.py's status)."""
         return dict(self.build.media)
+
+    @property
+    def form(self) -> str:
+        """The format of the published weights in setup and the README."""
+        return "full" if self.tag in FULL else "8-bit" if self.tag == "8bit" else self.tag.upper()
+
+    @property
+    def reads(self) -> list[str]:
+        """The inputs supported by this build, as shown in setup and the catalogue."""
+        media = self.media
+        return ["text", *(medium.shown for medium in MEDIA if medium.field in media)]
+
+    @property
+    def past_bound(self) -> list[str]:
+        """Inputs for which this build exceeded the accuracy bound."""
+        checks = {"text": self.build.status, **self.media}
+        return [kind for kind, status in checks.items() if status == "past bound"]
 
 
 def named() -> tuple[Named, ...]:
@@ -220,7 +241,7 @@ def smallest(builds: Sequence[Named], fits: Callable[[Named], bool]) -> Named | 
 def smaller_build(model: str | Path) -> str:
     """What a refusal for memory adds: the family's smallest published build smaller than `model`'s when `model` names
     one (an 8 GB M1 with an editor open has 1.6 to 2.0 GB free, where d1-2B's bf16 checkpoint, 3.6 GB, is refused and
-    its creator's Q8_0 file, 1.8 GB, loads), else where to find the builds this Mac runs."""
+    its creator's Q8_0 file loads), else where to find the builds this Mac runs."""
     here = of_load(str(model))
     if here is not None:
         smaller = smallest(families()[here.family], lambda n: n.size < here.size)
@@ -237,37 +258,6 @@ def families() -> dict[str, tuple[Named, ...]]:
     return {family: tuple(builds) for family, builds in out.items()}
 
 
-MEDIA_WORDS = (("images", "images"), ("videos", "video"), ("audio", "audio"))  # a medium, as a section head names it
-
-
-def media_of(entry: Model) -> list[str]:
-    """The media a build of the model reads, in MEDIA_WORDS' order."""
-    held = {kind for build in entry.builds for kind, _ in build.media}
-    return [kind for kind, _ in MEDIA_WORDS if kind in held]
-
-
-def reads(entry: Model) -> str:
-    """What a model reads, as the README's model tables head their sections ("Text", "Text and images", "Text, images
-    and video")."""
-    words = ["Text", *(word for kind, word in MEDIA_WORDS if kind in media_of(entry))]
-    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
-
-
-def ordered_models() -> list[Model]:
-    """Every model in ippon's one order, which `pull --list`, the MCP `models` tool, setup, `ippon recommend`, the
-    README's and docs/models.md's tables all give: text-only models first, then by what else they read, and in each
-    group the newest first (`Model.released`), Sqwish's as anyone's; a day's models in verified.py's order."""
-    out = sorted(MODELS, key=lambda model: model.released, reverse=True)
-    out.sort(key=lambda model: len(media_of(model)))
-    return out
-
-
-def listed() -> dict[str, tuple[Named, ...]]:
-    """The families in `ordered_models`' order, each with its builds."""
-    groups, rank = families(), {id(model): i for i, model in enumerate(ordered_models())}
-    return dict(sorted(groups.items(), key=lambda item: rank[id(item[1][0].entry)]))
-
-
 def recommended(builds: Sequence[Named]) -> tuple[Named, str] | None:
     """The build a bare family name loads, and why: among the verified builds whose answers are verified about the
     most kinds of media, the smallest, or a safetensors one (the creator's checkpoint or an MLX build, which MLX reads
@@ -275,7 +265,7 @@ def recommended(builds: Sequence[Named]) -> tuple[Named, str] | None:
     prompts are checked (its answers maybe checked too, and past the bound). None when no build is either. A low-bit
     build is never one of them, and a smaller build checked about less never is either: d1-2B's name loads Liquid's
     checkpoint, whose answers about pictures and video are verified, not its Q8_0 file, whose answers about images
-    are past the bound and about video unchecked."""
+    and video are past the bound."""
     builds = [n for n in builds if not n.low_bit]
     verified = [n for n in builds if n.build.status == "verified"]
     if verified:
@@ -310,10 +300,7 @@ def is_name(model: str | Path) -> bool:
 PRECISIONS = (*QUANTIZED, *FULL)
 
 
-# The width each precision tag stands for when the family publishes a build of it: FAMILY:q8 and FAMILY:q4 take the
-# creator's own where it publishes one (d1-2b:q8 is Liquid's Q8_0 file, 2 GB; mobius-1-flash:q8 vllm-sr's FP8 build,
-# 9.0 GB, and mobius-1-flash:q4 its INT4 build; nemotron:q4 NVIDIA's NVFP4 export), rather than quantizing the
-# full-precision build here (3.8 GB and 15.9 GB downloaded, unverified)
+# Prefer a published build of the requested width, such as Liquid's Q8_0 or NVIDIA's NVFP4.
 OWN_WIDTHS = {"q8": 8, "q4": 4}
 
 
@@ -513,24 +500,18 @@ def table(colour: bool = False, width: int | None = None) -> str:
     came out (verified.py) and what it loads, with the recommended build marked. At a terminal (`colour`, and its
     `width` in columns) a family's line is bold, the recommended build is in the accent of what is settled, what a
     build loads is dim, and a line longer than the terminal is cut instead of wrapping under the next. The families
-    come in `listed`'s order, each group under what its models read."""
+    run newest first, with the inputs the starred build reads."""
     rows: list[tuple[str, ...]] = []
-    section = ""
-    for family, builds in listed().items():
-        if reads(builds[0].entry) != section:
-            section = reads(builds[0].entry)
-            rows.append(("", section))
+    for family, builds in families().items():
         chosen = recommended(builds)
-        rows.append((f"{family} ({builds[0].model}, {builds[0].licence})",))
+        primary = chosen[0] if chosen else builds[0]
+        rows.append((f"{family} ({primary.model}, {primary.licence}) · {', '.join(primary.reads)}",))
         for n in builds:
             mark = "*" if chosen and chosen[0] is n else " "
-            rows.append((f"  {mark} {n.name}", str(n.build.weights), n.status, n.build.load))
+            rows.append((f"  {mark} {n.name}", f"{n.size:.1f} GB", n.status, n.build.load))
     widths = [max(len(row[i]) for row in rows if len(row) > 2) for i in range(3)]
     lines: list[str] = []
     for row in rows:
-        if row[0] == "":  # a group's head, a blank line above it but the first
-            lines.extend([""] * bool(lines) + [terminal.fitted([(row[1], ("1", "4"))], colour, width)])
-            continue
         if len(row) == 1:
             lines.append(terminal.fitted([(row[0], ("1",))], colour, width))
             continue
@@ -538,17 +519,17 @@ def table(colour: bool = False, width: int | None = None) -> str:
         tone = ("mint",) if name.startswith("  *") else ()
         lines.append(terminal.fitted([(name, tone), (weights + status, ()), (row[-1], ("2",))], colour, width))
     lines.append(
-        "* what `ippon pull FAMILY` takes: the smallest verified build, or a verified safetensors build within "
-        f"{SAFETENSORS_WITHIN:g}x of its size; else the smallest whose prompts are checked"
+        "* default for `ippon pull FAMILY`. Checks here are for text. "
+        "Use `ippon recommend images`, `ippon recommend videos` or `ippon recommend audio` for media."
     )
     return "\n".join(lines)
 
 
 def listing(more: Callable[[Named], dict[str, object]] = lambda named: {}) -> list[dict[str, object]]:
     """`ippon pull --list --json`: the table's families and builds as JSON, each build with what `more` adds (the
-    MCP `models` tool adds whether it is downloaded and what media it reads)."""
+    MCP `models` tool adds whether it is downloaded)."""
     out: list[dict[str, object]] = []
-    for family, builds in listed().items():
+    for family, builds in families().items():
         chosen = recommended(builds)
         out.append(
             {
@@ -560,7 +541,7 @@ def listing(more: Callable[[Named], dict[str, object]] = lambda named: {}) -> li
                 "builds": [
                     {"name": n.name, "tag": n.tag, "load": n.build.load, "weights": str(n.build.weights)}
                     | {"gigabytes": n.build.gigabytes, "status": n.build.status, "note": n.build.note}
-                    | {"recommended": bool(chosen and chosen[0] is n)}
+                    | {"recommended": bool(chosen and chosen[0] is n), "media": sorted(n.media)}
                     | more(n)
                     for n in builds
                 ],

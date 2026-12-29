@@ -70,8 +70,8 @@ runner. A pull request must add no skips or failures compared with the baseline 
 - Kernel choices are computed at load (`choices.py`) and never measured on a user's Mac. Raise `choices.RULE`
   whenever they change. If a kernel or MLX changes, refit them with `scripts/measure_kernels.py`
   ([docs/kernels.md](docs/kernels.md)).
-- Edit generated text at its source and regenerate it. The models table in docs/models.md comes from `verified.py`
-  (`uv run python scripts/models_table.py docs/models.md`). The benchmark tables, the README headline and the charts
+- Edit generated text at its source and regenerate it. The README catalogue and docs/models.md come from `verified.py`
+  (`uv run python scripts/models_table.py`). The benchmark tables, the README headline and the charts
   come from the benchmark kit's results. [benchmarks/README.md](benchmarks/README.md) has the complete generation
   commands.
 - No code from model repositories runs in the library or in the setup of the tests. Reference scripts that run a

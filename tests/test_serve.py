@@ -18,7 +18,7 @@ import time
 import warnings
 import weakref
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import closing, suppress
+from contextlib import closing, nullcontext, suppress
 from pathlib import Path
 from typing import Any
 
@@ -1442,7 +1442,8 @@ def test_the_loading_line_gives_way_unless_a_warning_follows_it(monkeypatch: pyt
     monkeypatch.setattr(sys, "stderr", out)
     monkeypatch.setattr(serve, "run", run)
     monkeypatch.setattr(serve, "specs", lambda models, precision: [serve.Spec("toy", "toy", "auto")])
-    assert main(["serve", "toy", "--port", "0"]) == 0
+    with pytest.warns(UserWarning, match="NVFP4") if warned else nullcontext():
+        assert main(["serve", "toy", "--port", "0"]) == 0
     text = out.getvalue()
     assert ("\x1b[1A" in text) is not warned  # the cursor goes up to the loading line only when nothing followed it
     assert "serving at" in text

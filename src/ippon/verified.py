@@ -18,6 +18,7 @@ A build's `status`:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 # The licences the catalogue's models come under, as each names itself
@@ -84,8 +85,8 @@ class Gguf:
 
 @dataclass(frozen=True)
 class Size:
-    """What a build's weights take as published, in GB (10^9 bytes), and what they are where it says (bf16): the
-    number setup, `pull` and `ippon recommend` judge a fit by, and the label the docs' table and messages show."""
+    """A build's download in decimal GB, including its GGUF media file, and an optional format label.
+    For memory estimates, Named.resident accounts for weights that stay on disk."""
 
     gigabytes: float
     form: str = ""
@@ -120,7 +121,7 @@ class Build:
     # about its download). A load reads the vocabulary tables' rows from the file on the CPU (admission.resident_bytes):
     # Kettei Core at 8 bits held 3.7 GiB on an 8 GB M1 Air, with answers 0.030 from the reference against a bound of
     # 0.037 (benchmarks/results/m1-2026-11-05-kettei). MOBIUS-1 Flash's builds held these on an M5 Pro with its vision
-    # tower and six extensions read (each on its first use), the kept prefixes left out: its 2.0 GB embedding stays
+    # tower and six extensions loaded, excluding cached prefixes. Its 2.0 GB embedding stays on disk.
     resident: float | None = None
 
     def __post_init__(self) -> None:
@@ -142,23 +143,28 @@ class Build:
 
 @dataclass(frozen=True)
 class Model:
-    """A model, its licence and its builds, the first its creator's checkpoint; the day that checkpoint came to the Hub
-    (`released`, its repository's creation date: every list of models gives the newest first, names.ordered_models,
-    and none shows the day); and its rank among the models a new user starts with (`starter`, from 0; None for the
-    others), the one setup's cursor and `ippon recommend` start with where it fits."""
+    """A model and its builds, starting with the creator's checkpoint.
+
+    Use the creator's release date, or the first Hub commit with weights when no launch date is available.
+    The starter priority is independent of release order. Setup and recommend prefer lower numbers.
+    """
 
     name: str
     licence: str
+    creator: str
+    parameters: str
     released: str
     builds: tuple[Build, ...]
     starter: int | None = None
 
 
-MODELS = (
+_MODELS = (
     Model(
         "Clef-Flash",
         APACHE,
-        released="2026-09-30",
+        creator="Cloudflare",
+        parameters="9B",
+        released="2026-10-01",  # https://blog.cloudflare.com/clef-decision-models/
         builds=(
             Build(
                 "Cloudflare/clef-flash@8b2e5fd17c09fd49bc2880b805d5323ec7ff4ff3",
@@ -207,7 +213,9 @@ MODELS = (
     Model(
         "d1-2B",
         LFM,
-        released="2026-10-24",
+        creator="Liquid AI",
+        parameters="2B",
+        released="2026-10-27",  # https://www.liquid.ai/blog/lfm3
         builds=(
             Build(
                 "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
@@ -223,9 +231,10 @@ MODELS = (
             ),
             Build(
                 "LiquidAI/d1-2B-GGUF:Q8_0",
-                Size(1.8),
+                Size(2.0),
                 "verified",
-                "0.010, bound 0.016. 0.0023 from llama.cpp b11960's on the same file",
+                "Text 0.0102, bound 0.0162. Images 0.0148 and videos 0.0216, both past the bound of 0.01. "
+                "On single questions, 0.0023 from llama.cpp b11960 on the same file",
                 name="d1-2b:q8_0",
                 reference="d1/d1-2B.json.gz",
                 gguf=Gguf(
@@ -237,14 +246,11 @@ MODELS = (
                     mmproj_sha256="577bf3ff355e0d68c3c6e06897e4aa3554b371114e063aabc8c8839fc2f3eecc",
                     mmproj_header="e06ef1abf38feea086cd19e000464a7e266828adf1d377449c9554769b290a1f",
                 ),
-                # its mmproj file reads them, through the prompts the checkpoint's are verified with; its answers
-                # about images are 0.0148 from Liquid's and about its 12 videos 0.022, past the bound of 0.01
-                # (docs/accuracy.md)
                 media=(("images", "past bound"), ("videos", "past bound")),
             ),
             Build(
                 "LiquidAI/d1-2B-GGUF:Q4_0",
-                Size(1.0),
+                Size(1.3),
                 "past bound",
                 (
                     "the build's own Q4_0 at 0.21 from the full checkpoint's fp32, bound 0.016, top answer changed on "
@@ -286,7 +292,9 @@ MODELS = (
     Model(
         "d1-Omni-2B",
         LFM,
-        released="2026-10-24",
+        creator="Liquid AI",
+        parameters="2B",
+        released="2026-10-27",
         builds=(
             Build(
                 "LiquidAI/d1-Omni-2B@a0b7ef8eb06a45718a171cf08ac774a5d34432b8",
@@ -302,17 +310,16 @@ MODELS = (
             ),
             Build(
                 "LiquidAI/d1-Omni-2B-GGUF:Q8_0",
-                Size(1.8),
+                Size(2.2),
                 "past bound",
                 (
                     "the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0024 from "
-                    "llama.cpp b11960's on the same file"
+                    "llama.cpp b11960 on the same file. Images 0.0086 and audio 0.0076, both within bounds. "
+                    "Videos 0.0348, past the bound of 0.0145"
                 ),
                 name="d1-omni-2b:q8_0",
                 reference="d1/d1-omni-2B.json.gz",
                 distance=0.045,
-                # its mmproj file reads them: 0.0086 on the 17 image requests and 0.0076 on the 18 audio ones, within
-                # their bounds, and 0.035 on the 12 video ones, past theirs (docs/accuracy.md)
                 media=(("images", "verified"), ("audio", "verified"), ("videos", "past bound")),
                 gguf=Gguf(
                     revision="7caa4b216831f7bc2db635f1a8e996c4b0e2d2d7",
@@ -326,7 +333,7 @@ MODELS = (
             ),
             Build(
                 "LiquidAI/d1-Omni-2B-GGUF:Q4_0",
-                Size(1.0),
+                Size(1.4),
                 "past bound",
                 (
                     "the build's own Q4_0 at 0.16 from the full checkpoint's fp32, bound 0.017, top answer changed on "
@@ -368,7 +375,9 @@ MODELS = (
     Model(
         "pplx-decider flash v1.3",
         APACHE,
-        released="2026-11-09",
+        creator="Perplexity",
+        parameters="4B",
+        released="2026-11-12",  # https://community.perplexity.ai/c/announcements/9
         builds=(
             Build(
                 "perplexity-ai/pplx-decider-flash-v1.3@3df8d577c17facbdc995536bfb65785f1582a1e6",
@@ -384,7 +393,9 @@ MODELS = (
     Model(
         "elephant-1",
         MIT,
-        released="2026-10-19",
+        creator="Base Labs",
+        parameters="9B",
+        released="2026-10-21",  # https://www.baseten.co/resources/changelog/elephant-1-and-mammoth-1-available-on-baseten/
         builds=(
             Build(
                 "baselabs/elephant-1@b3f8a93462fb1051a9de031e94a7ff380e254072",
@@ -400,7 +411,9 @@ MODELS = (
     Model(
         "joey-1",
         MIT,
-        released="2026-10-27",
+        creator="Base Labs",
+        parameters="2B",
+        released="2026-11-02",  # https://www.baseten.co/blog/decisions-for-a-penny-introducing-joey-1/
         builds=(
             Build(
                 "baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9",
@@ -416,6 +429,8 @@ MODELS = (
     Model(
         "d3-mini",
         APACHE,
+        creator="vllm-sr",
+        parameters="4B",
         released="2026-10-10",
         builds=(
             Build(
@@ -454,6 +469,8 @@ MODELS = (
     Model(
         "d3.1-nano",
         APACHE,
+        creator="vllm-sr",
+        parameters="2B",
         released="2026-11-12",
         builds=(
             Build(
@@ -497,6 +514,8 @@ MODELS = (
     Model(
         "d3-flash",
         APACHE,
+        creator="vllm-sr",
+        parameters="9B",
         released="2026-10-10",
         builds=(
             Build(
@@ -523,6 +542,8 @@ MODELS = (
     Model(
         "Torchcast Decision 4B",
         APACHE,
+        creator="Torchcast AI",
+        parameters="4B",
         released="2026-10-12",
         builds=(
             Build(
@@ -539,6 +560,8 @@ MODELS = (
     Model(
         "H2O-Lightning-4B",
         APACHE,
+        creator="H2O.ai",
+        parameters="4B",
         released="2026-10-02",
         builds=(
             Build(
@@ -552,7 +575,7 @@ MODELS = (
             ),
             Build(
                 "h2oai/h2o-lightning-4b-gguf:Q8_0",
-                Size(4.5),
+                Size(5.2),
                 "past bound",
                 (
                     "the build's own Q8_0, read one way, at 0.029, bound 0.022. Mode jevbench 0.034, bound 0.021. "
@@ -580,6 +603,8 @@ MODELS = (
     Model(
         "Jeff-1.1-Medium",
         NONCOMMERCIAL,
+        creator="Jonathan Geuter",
+        parameters="12B",
         released="2026-10-22",
         builds=(
             Build(
@@ -595,6 +620,8 @@ MODELS = (
     Model(
         "Jeff-1.1-Qwen-4B",
         NONCOMMERCIAL,
+        creator="Jonathan Geuter",
+        parameters="4B",
         released="2026-10-22",
         builds=(
             Build(
@@ -610,6 +637,8 @@ MODELS = (
     Model(
         "Kev 4B",
         APACHE,
+        creator="Jared Palmer",
+        parameters="4B",
         released="2026-09-19",
         builds=(
             Build(
@@ -625,6 +654,8 @@ MODELS = (
     Model(
         "Kev 9B",
         APACHE,
+        creator="Jared Palmer",
+        parameters="9B",
         released="2026-09-20",
         builds=(
             Build(
@@ -640,7 +671,9 @@ MODELS = (
     Model(
         "GLiDE 2B",
         FASTINO,
-        released="2026-10-31",
+        creator="Fastino",
+        parameters="2B",
+        released="2026-11-05",  # https://fastino.ai/blog/glide-decision-model-family
         builds=(
             Build(
                 "fastino/GLiDE-2B@00f122c120cdeed82284106cb77d9bab5a50ad16",
@@ -655,7 +688,9 @@ MODELS = (
     Model(
         "GLiDE 9B",
         FASTINO,
-        released="2026-11-01",
+        creator="Fastino",
+        parameters="9B",
+        released="2026-11-05",
         builds=(
             Build(
                 "fastino/GLiDE-9B@ab54df5acba0eebf7df45560ffdaacd64e32df3b",
@@ -670,7 +705,9 @@ MODELS = (
     Model(
         "AutoTrust-Decider-Mini-9B",
         APACHE,
-        released="2026-09-23",
+        creator="AutoTrust",
+        parameters="9B",
+        released="2026-09-26",
         builds=(
             Build(
                 "autotrust/AutoTrust-Decider-Mini-9B@7ac669b8fb476ba926491e3d1c39f9330d68dbed",
@@ -685,7 +722,9 @@ MODELS = (
     Model(
         "Strands-Decider-E2B",
         APACHE,
-        released="2026-11-17",
+        creator="StrandsAgents",
+        parameters="2B active",
+        released="2026-11-23",  # https://strandsagents.com/blog/introducing-strands-decider-v2/
         builds=(
             Build(
                 "StrandsAgents/strands-decider-E2B-gemma4-v2-2611@eca68159a790d1e7ff93559d166dc3fbe24d5975",
@@ -701,7 +740,9 @@ MODELS = (
     Model(
         "Strands-Decider-E4B",
         APACHE,
-        released="2026-11-17",
+        creator="StrandsAgents",
+        parameters="4B active",
+        released="2026-11-23",
         builds=(
             Build(
                 "StrandsAgents/strands-decider-E4B-gemma4-v2-2611@1717bca732ba4ef8c8c531fbc9875fafaf858811",
@@ -717,7 +758,9 @@ MODELS = (
     Model(
         "Strands-Decider-12B",
         APACHE,
-        released="2026-11-17",
+        creator="StrandsAgents",
+        parameters="12B",
+        released="2026-11-23",
         builds=(
             Build(
                 "StrandsAgents/strands-decider-12B-gemma4-v2-2611@41d5dc0d20a4deb2835690eb7529ee92463f6c9f",
@@ -733,7 +776,9 @@ MODELS = (
     Model(
         "Nemotron 3.5 Decision 8B",
         OPENMDW,
-        released="2026-11-06",
+        creator="NVIDIA",
+        parameters="8B",
+        released="2026-12-15",  # NVIDIA's model card, Release Date
         builds=(
             Build(
                 "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16@23d5cfcfa6df559b92b1d4be81c7d980055f829e",
@@ -764,6 +809,8 @@ MODELS = (
     Model(
         "MOBIUS-1 Flash",
         APACHE,
+        creator="vllm-sr",
+        parameters="9B",
         released="2026-12-28",
         builds=(
             Build(
@@ -811,6 +858,8 @@ MODELS = (
     Model(
         "Kettei Core",
         KETTEI,
+        creator="Sqwish Labs",
+        parameters="3.7B",
         released="2026-10-18",
         starter=0,
         builds=(
@@ -828,6 +877,8 @@ MODELS = (
     Model(
         "Kettei Dot",
         KETTEI,
+        creator="Sqwish Labs",
+        parameters="0.9B",
         released="2026-10-18",
         starter=1,
         builds=(
@@ -845,4 +896,6 @@ MODELS = (
 )
 
 
+# Preserve catalogue order for models released together and the creator's build order within each family.
+MODELS = tuple(sorted(_MODELS, key=lambda model: date.fromisoformat(model.released), reverse=True))
 BUILDS = tuple(b for m in MODELS for b in m.builds)  # every build, in the catalogue's order

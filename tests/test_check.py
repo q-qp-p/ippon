@@ -3,8 +3,6 @@ verified of it, without its weights; and the record docs/models.md's table is wr
 
 from __future__ import annotations
 
-import importlib.util
-import re
 from pathlib import Path
 from typing import Any
 
@@ -20,10 +18,9 @@ from ippon.gguf import builds
 from ippon.gguf.header import read_header
 from ippon.names import for_model
 from ippon.safetensors import Tensor
-from ippon.verified import BUILDS
+from ippon.verified import MODELS
 from test_gguf import base_dir, tiny_gguf
 
-ROOT = Path(__file__).resolve().parents[1]
 GIB = 1 << 30
 
 
@@ -36,62 +33,27 @@ class Found(AdapterBase):
 
 
 def test_a_models_builds_are_found_by_any_of_their_ids() -> None:
-    d1 = [b.load for b in for_model("liquidai/d1-2b@main")]
-    assert d1 == [
-        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
-        "LiquidAI/d1-2B-GGUF:Q8_0",
-        "LiquidAI/d1-2B-GGUF:Q4_0",
-        "ollama://d1:2b",
-        "ollama://d1:2b-mxfp8",
-    ]
-    assert [b.load for b in for_model("ollama://d1:2b")] == d1
-    assert [b.load for b in for_model(f"LiquidAI/d1-2B-GGUF@{'e' * 40}:Q8_0")] == d1  # a GGUF build at a revision
+    for model in MODELS:
+        for build in model.builds:
+            assert for_model(build.load) == model.builds
+            reference = names.parse(build.load)
+            if reference.form == "hub":
+                assert names.is_commit(reference.revision or ""), build.load
+                assert for_model(reference.repo.lower()) == model.builds
+                if build.name:
+                    assert names.of_load(reference.repo) == names.find(build.name)[0]
+    assert for_model("liquidai/d1-2b@main") == for_model("ollama://d1:2b")
+    assert for_model(f"LiquidAI/d1-2B-GGUF@{'e' * 40}:Q8_0") == for_model("ollama://d1:2b")
     assert for_model("acme/unknown") == ()
-    for b in BUILDS:  # a build listed under another model would take that model's name and licence
-        assert len({n.name.partition(":")[0] for n in for_model(b.load) if n.name}) == 1, b.load
 
 
-def test_the_docs_table_is_the_record() -> None:
-    spec = importlib.util.spec_from_file_location("models_table", ROOT / "scripts/models_table.py")
-    assert spec is not None
-    assert spec.loader is not None
-    table = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(table)
-    page = (ROOT / "docs/models.md").read_text()
-    assert f"{table.START}\n{table.table()}\n{table.END}" in page  # scripts/models_table.py docs/models.md rewrites it
-
-
-def test_every_list_of_models_gives_one_order_the_newest_first() -> None:
-    """`pull --list`, the MCP `models` tool, setup, `ippon recommend`, docs/models.md, the README's tables and its speed
-    charts (each section's, from summarize.py) list the models in one order: grouped by what they read, text-only
-    first, the newest first in each group, Sqwish's in their place by date."""
-    order, sections = list(names.listed()), dict[str, list[str]]()
-    for family, built in names.listed().items():
-        sections.setdefault(names.reads(built[0].entry), []).append(family)
-    assert list(sections) == ["Text", "Text and images", "Text, images and video", "Text, images, video and audio"]
-    for families in sections.values():
-        days = [names.families()[family][0].entry.released for family in families]
-        assert days == sorted(days, reverse=True)
-    assert sections["Text"].index("kettei-core") < sections["Text"].index("kev-4b")  # by date, not first or last
+def test_the_picker_and_recommendations_follow_the_newest_first_catalogue() -> None:
     device = mac(37 << 30)
-    assert [f["family"] for f in names.listing()] == order
-    assert [p.named.family for p in recommend.recommend("text", device)] == order
-    assert list(dict.fromkeys(c.named.family for c in onboarding.choices(device))) == order
-    listing = "\n" + names.table()
-    assert re.findall(r"^(\S+) \(", listing, re.M) == order
-    assert all(listing.index(f"\n{s}\n") < listing.index(f"\n{families[0]} (") for s, families in sections.items())
-    assert re.findall(r"^`ippon pull (\S+)` downloads", (ROOT / "docs/models.md").read_text(), re.M) == order
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    tables = [readme.split(f"**{section}**\n\n")[1].split("\n\n")[0] for section in sections]
-    assert [family for rows in tables for family in re.findall(r"\| `([^`]+)` \|", rows)] == order
-    spec = importlib.util.spec_from_file_location("summarize", ROOT / "benchmarks/kit/summarize.py")
-    assert spec is not None
-    assert spec.loader is not None
-    summarize = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(summarize)
-    for section in readme.split("## Speed")[1].split("\n### ")[1:]:
-        charts = re.findall(r"<summary><b>([^<]+)</b>", section)
-        assert charts == sorted(charts, key=summarize.README_ORDER.index)
+    families = names.families()
+    newest = sorted(families, key=lambda family: families[family][0].entry.released, reverse=True)
+    assert [item["family"] for item in names.listing()] == newest
+    assert [p.named.family for p in recommend.recommend("text", device)] == newest
+    assert [c.named.family for c in onboarding.choices(device)] == newest
 
 
 def test_a_folder_is_checked_from_its_files_and_each_precision_against_this_mac_and_its_hub_id(
@@ -116,10 +78,7 @@ def test_a_folder_is_checked_from_its_files_and_each_precision_against_this_mac_
     cached.mkdir(parents=True)
     for name in ("config.json", "model.safetensors"):
         (cached / name).write_bytes((tmp_path / name).read_bytes())
-    assert (
-        check_module.check(str(cached), device=mac(4 * GIB))["verified"][0]["load"]
-        == "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0"
-    )
+    assert check_module.check(str(cached), device=mac(4 * GIB))["verified"][0]["load"] == names.resolve("d1-2b:bf16")
 
 
 def test_a_hub_model_is_checked_without_its_weights(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -143,7 +102,7 @@ def test_a_hub_model_is_checked_without_its_weights(tmp_path: Path, monkeypatch:
     memory = {m["precision"]: m for m in found["memory"]}
     assert memory["bf16"]["fits"]
     assert not memory["fp32"]["fits"]  # 8 GiB, past what an 8 GiB working set keeps for a model
-    assert found["verified"][0]["load"] == "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0"
+    assert found["verified"][0]["load"] == names.resolve("d1-2b:bf16")
 
 
 def test_a_downloaded_gguf_build_is_checked_from_its_cached_file_as_stored(

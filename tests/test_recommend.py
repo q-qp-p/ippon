@@ -42,11 +42,12 @@ def test_recommend_orders_each_familys_published_build_and_never_shrinks_one(tas
     else:
         assert "Start with" not in text
         assert "smaller builds that do" in text
-    if kind != "text":
-        assert all(p.named.kind == "safetensors" for p in picks)  # the GGUF builds carry no media towers
     if task == "audio":
-        # the family that takes clips, by its build with the speech encoder (not its q8_0, which has none)
         assert [p.named.name for p in picks] == ["d1-omni-2b:bf16"]
+    if task == "images" and device is MAC_8GB:
+        # Both smaller files fit. Each one's image check came out the opposite of its text check.
+        assert "d1-2b:q8_0 (2.0 GB, past bound)" in text
+        assert "d1-omni-2b:q8_0 (2.2 GB, verified)" in text
 
 
 def test_an_8_bit_build_points_to_its_full_precision_one_where_that_is_faster() -> None:

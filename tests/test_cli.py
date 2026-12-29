@@ -293,12 +293,10 @@ def test_a_short_name_loads_its_build_and_run_is_decide(
     monkeypatch.setattr(decider.Decider, "load", load)
     assert main(["decide", "d1-2b", json.dumps(REQUEST)]) == 0
     answered = capsys.readouterr().out
-    assert main(["run", "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0", json.dumps(REQUEST)]) == 0
+    pinned = str(names.resolve("d1-2b:bf16"))
+    assert main(["run", pinned, json.dumps(REQUEST)]) == 0
     assert capsys.readouterr().out == answered
-    assert loaded == [
-        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
-        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
-    ]
+    assert loaded == [pinned, pinned]
 
     def offline(model: str, patterns: object) -> Path:
         raise UnsupportedModel(f"fetched {model}")
@@ -313,20 +311,15 @@ def test_a_short_name_loads_its_build_and_run_is_decide(
 
 
 def test_a_bare_name_is_its_familys_smallest_verified_build() -> None:
-    """A family's recommended build is the smallest verified one of those that read the most media, or a verified
-    safetensors one (the creator's checkpoint or an MLX build) at most 1.5 times its size, else the smallest whose
-    prompts are checked; and every tag says what its build is, in one vocabulary."""
-    for family, builds in names.families().items():
-        assert all(n.kind in names.TAGS[n.tag].kinds for n in builds), family
-    assert (
-        names.parse(str(names.resolve("clef-flash"))).unrevised == "mlx-community/clef-flash-8bit"
-    )  # 10.7 GB, within 1.5x of the q8_0 9.7 GB
-    assert (
-        names.resolve("d1-2b") == "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0"
-    )  # pictures and video, where its 1.8 GB Q8_0 reads text only
-    assert (
-        names.parse(str(names.resolve("d1-omni-2b"))).unrevised == "LiquidAI/d1-Omni-2B"
-    )  # its q8_0 is past its bound
+    """The star agrees with what a family name loads, including when the smaller build missed a check."""
+    for build in names.named():
+        assert build.kind in names.TAGS[build.tag].kinds, build.name
+    for item in names.listing():
+        family = str(item["family"])
+        assert names.find(family)[0].name == item["recommended"]
+    assert names.find("clef-flash")[0].tag == "8bit"  # the verified MLX build is close in size to Q8_0
+    assert names.find("d1-2b")[0].tag == "bf16"  # the smaller file missed the image and video bounds
+    assert names.find("d1-omni-2b")[0].tag == "bf16"  # its Q8_0 missed the text bound
 
 
 def test_decide_reads_for_a_person_at_a_terminal() -> None:
@@ -381,17 +374,6 @@ def test_decide_reads_for_a_person_at_a_terminal() -> None:
         "names   a span 99.0%",
         '          person "Jana Novak" in from 99.0%',
     ]
-
-
-def test_every_named_hub_build_is_pinned_to_the_commit_it_was_verified_at() -> None:
-    """A named safetensors build loads org/name@commit, never the Hub's main, so what `verified` describes is what
-    `ippon pull` downloads; asking for it by its bare Hub id still finds it."""
-    for n in names.named():
-        found = names.parse(n.build.load)
-        if found.form == "hub":
-            assert found.revision is not None, n.name
-            assert names.is_commit(found.revision), n.name
-            assert names.of_load(found.repo) == n, n.name
 
 
 def test_status_refreshes_at_a_terminal_until_ctrl_c_and_prints_once_elsewhere(

@@ -430,7 +430,7 @@ class Session:
                 server = {"url": self.url, "models": [m.to_json() for m in client.models()]}
         elif (found := daemon.find(self.wanted, self.key)) is not None:  # the server `decide` would use
             server = daemon.describe(found, self.key)
-        builds = listing(lambda n: {"media": sorted(n.media), "downloaded": downloaded(n.build.load)})
+        builds = listing(lambda n: {"downloaded": downloaded(n.build.load)})
         wanted = self.wanted
         options = [*precision_argv(wanted.precision), *wanted.options]
         starts = None if server else {"models": list(wanted.models), "options": options}
