@@ -422,7 +422,7 @@ You can also load a folder, a GGUF file or an `ollama://TAG`.
 `d1-2b:q8` pulls Liquid's [Q8_0 file](https://huggingface.co/LiquidAI/d1-2B-GGUF), 2.0 GB with the image encoder.
 ippon runs a creator's build as the creator publishes it, and the
 [accuracy results](docs/accuracy.md#creators-quantized-builds) show how far each one moves from the full model.
-ippon runs models at full precision or 8-bit unless you ask for fewer bits. If you do, it warns how far the model drifts from its creator's answers
+ippon runs models at full precision or 8-bit unless you ask for fewer bits. When ippon quantizes a model itself, it warns how far the model drifts from its creator's answers
 ([formats](docs/formats.md)). Weights keep their creators' licences, and Jeff's do not allow commercial use.
 [Models](docs/models.md) lists every build and what was checked of it.
 

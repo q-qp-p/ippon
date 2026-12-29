@@ -128,11 +128,23 @@ def warn(text: str) -> None:
     warnings.warn(text, LowBitWarning, stacklevel=3)
 
 
+def _named(model: str | Path) -> names.Named | None:
+    text = str(model)
+    return names.find(text)[0] if names.is_name(text) else names.of_load(text)
+
+
 def name_of(model: str | Path, precision: str) -> str:
     """The name a low-bit load's warning gives (MEASURED's key): its build's short name, FAMILY:q4 or FAMILY:q6 for a
     build quantized here, else the model as given."""
-    text = str(model)
-    named = names.find(text)[0] if names.is_name(text) else names.of_load(text)
+    named = _named(model)
     if not get_precision(precision).changes_weights:
-        return named.name if named is not None else text
-    return f"{named.family if named is not None else text}:{precision}"
+        return named.name if named is not None else str(model)
+    return f"{named.family if named is not None else model}:{precision}"
+
+
+def creators_own(model: str | Path, precision: str) -> bool:
+    """Whether `model` at `precision` loads a build its creator publishes, as published (vllm-sr's INT4 build, NVIDIA's
+    NVFP4 one): its bits are the creator's choice, so it gets no drift warning. A build quantized here, or another
+    publisher's, does."""
+    named = _named(model)
+    return not get_precision(precision).changes_weights and named is not None and named.official

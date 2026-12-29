@@ -257,10 +257,10 @@ def lines(listed: Sequence[Choice], device: Device) -> list[Line]:
 
 def tag(c: Choice) -> tuple[str, str] | None:
     """The tag on a model's row and its accent: how far its answers move at the precision it is turned to
-    (drift.TAG). None at full precision."""
+    (drift.TAG). None at full precision, and for a creator's own low-bit build, whose bits its creator chose."""
     if c.at.changes_weights and not c.at.low_bit:
         return drift.TAG["close"]
-    if c.at.changes_weights or c.named.low_bit:
+    if c.at.changes_weights or (c.named.low_bit and not c.named.official):
         return drift.TAG[drift.level(c.name, c.form)]
     if c.named.past_bound:
         return "⚠ past bound", "amber"
@@ -276,7 +276,7 @@ def describe(c: Choice, device: Device) -> list[str]:
     out = [f"{c.label} · {n.licence}", f"Answers questions about {said}: a probability for every option."]
     if c.at.changes_weights and not c.at.low_bit:
         out.append("✓ Half the memory, and its answers stay close to full precision.")
-    elif c.at.changes_weights or n.low_bit:
+    elif c.at.changes_weights or (n.low_bit and not n.official):
         level = drift.level(c.name, c.form)
         out.append(f"{drift.TAG[level][0][0]} {drift.SAYS[level]}")
     if failed := n.past_bound:

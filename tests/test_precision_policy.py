@@ -101,6 +101,21 @@ def test_a_published_low_bit_build_loads_as_given_and_warns_in_every_answer(
     decider.close()
 
 
+def test_a_creators_own_low_bit_build_gets_no_drift_warning() -> None:
+    """vllm-sr's INT4, Liquid's Q4_0 and NVIDIA's NVFP4 builds carry bits their creators chose, so their loads give no
+    drift warning. 4 bits that ippon makes, and another publisher's low-bit build, keep it."""
+    models = (
+        "mobius-1-flash:q4",
+        "vllm-sr/mobius-1-flash-INT4",
+        "d1-2b:q4",
+        "nemotron:q4",
+        "kettei-core:q4",
+        "d3-mini:nvfp4",
+    )
+    own = {m: drift.creators_own(m, names.named_precision(m, "auto")) for m in models}
+    assert own == dict.fromkeys(models[:4], True) | dict.fromkeys(models[4:], False)
+
+
 def test_quantizing_below_8_bits_warns_with_the_measured_drift_and_8_bits_never_warns(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

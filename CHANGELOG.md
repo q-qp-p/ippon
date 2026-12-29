@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **No 4-bit warning on a creator's own 4-bit build** - A creator's own low-bit build, such as vllm-sr's INT4 build
+  (`mobius-1-flash:q4`), Liquid's Q4_0 files and NVIDIA's NVFP4 build, now loads with no drift warning, and
+  `ippon setup` shows none for it. Its creator chose those bits, and ippon runs the build as published.
+  [Formats](docs/formats.md) gives each build's drift. 4 or 6 bits that ippon makes, and another publisher's
+  low-bit build such as `d3-mini:nvfp4`, still give the warning.
+
 ## 0.5.0 (29 December 2026)
 
 - **MOBIUS-1 Flash** - `ippon pull mobius-1-flash` runs vllm-sr's MOBIUS-1 Flash (9B, Apache-2.0) with yes or no,

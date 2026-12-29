@@ -257,6 +257,8 @@ def test_left_and_right_turn_a_model_through_its_precisions() -> None:
     assert warned == {"d1-2b:q8_0": [], "mobius-1-flash:fp8": [], "d3-mini:mxfp8": [warned["d3-mini:mxfp8"][0]]}
     assert "text" in warned["d3-mini:mxfp8"][0]
     assert (onboarding.tag(eight), onboarding.tag(ollama)) == (None, ("⚠ past bound", "amber"))
+    assert onboarding.tag(four) is None  # Liquid's own Q4_0 file: its creator chose the bits
+    assert onboarding.tag(six) == drift.TAG[drift.level(six.name, six.form)]  # 6 bits that ippon makes
 
 
 def test_questions_are_numbered_where_the_cursor_cannot_move(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,7 +1,9 @@
 # Packed formats and local Ollama models
 
 ippon runs decision models at full precision (BF16, FP16, FP32) or 8-bit by default. It loads 4-bit, 5-bit, 6-bit and
-FP4 builds only when you ask for one, and every such load warns how far the model drifts from its creator's answers.
+FP4 builds only when you ask for one. When ippon quantizes the model itself, or loads another publisher's low-bit
+build, it warns how far the model drifts from its creator's answers. A creator's own low-bit build, such as
+`mobius-1-flash:q4`, loads with no warning, because its creator chose those bits.
 ippon's accuracy claims and speed charts are for full precision, 8-bit and the 4-bit builds that creators publish
 themselves, such as `mobius-1-flash:q4`.
 
@@ -11,7 +13,7 @@ Fewer bits move a model's probabilities further from its creator's answers. In t
 at 4-bit moved up to 52 points from its FP32 answers and changed top answers, so ippon never picks a low-bit build
 for you. A bare model name, `ippon pull FAMILY`, `ippon recommend` and `ippon setup` always start at a full-precision or 8-bit build. In
 `ippon setup`, the left and right arrow keys take the highlighted model down to 6 or 4 bits, and setup then shows the
-drift warning.
+drift warning for the bits that ippon makes.
 
 To run a model below 8 bits, ask for it in one of these ways.
 
@@ -30,7 +32,7 @@ that it runs at.
 ippon run kettei-core:q4 request.json
 ```
 
-Every low-bit load gives the same warning in 4 places.
+A low-bit load that ippon quantizes, or another publisher's low-bit build, gives the same warning in 4 places.
 
 - Python raises a `ippon.drift.LowBitWarning`, and ippon's log records it.
 - The command line prints it once to stderr.

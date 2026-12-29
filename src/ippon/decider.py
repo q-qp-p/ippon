@@ -268,7 +268,8 @@ class Decider:
                 "formats": formats,
                 "build": provenance.describe(model, directory, base),
             }
-            if (low := drift.low_bit_format(packed_formats(loaded.backbone))) is not None:
+            low = drift.low_bit_format(packed_formats(loaded.backbone))
+            if low is not None and not drift.creators_own(model, asked):  # bits ippon or another publisher chose
                 decider.details["drift"] = drift.disclaimer(drift.name_of(model, asked), low)
             if directory.source.checkpoint is not None:
                 decider.details["checkpoint"] = directory.source.checkpoint
