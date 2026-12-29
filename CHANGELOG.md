@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.3 (29 December 2026)
+
 - **MOBIUS-1 Flash answers** - Two PDFs with the same words in different positions now get their own bounding
   boxes. The terminal and server log use the request's threshold for verify and span answers. At the default
   threshold, a verify answer of 0.4% reads as "not supported 99.6%".
