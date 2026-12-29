@@ -359,21 +359,21 @@ def test_decide_reads_for_a_person_at_a_terminal() -> None:
         "answers": {
             "issues.damage": {"type": "noul", "noul": 0.97},
             "issues.missing": {"type": "noul", "noul": 0.62},
-            "names": {"type": "span", "noul": 0.99},
+            "names": {"type": "span", "noul": 0.42},
             "check": {"type": "verify", "noul": 0.004},
         },
         "sets": {"issues": {"selected": ["damage"], "probabilities": {"damage": 0.97, "missing": 0.62}}},
         "spans": {
             "names": [
-                {"label": "person", "text": "Jana Novak", "start": 0, "end": 10, "key": "from", "probability": 0.99}
+                {"label": "person", "text": "Jana Novak", "start": 0, "end": 10, "key": "from", "probability": 0.42}
             ]
         },
-        "thresholds": {"issues": 0.9, "names": 0.5},
+        "thresholds": {"issues": 0.9, "names": 0.4},
     }
     assert readable(mobius).splitlines() == [
         "issues  damage 97.0%  (over 90.0%)",
-        "names   a span 99.0%",
-        '          person "Jana Novak" in from 99.0%',
+        "names   a span 42.0%",
+        '          person "Jana Novak" in from 42.0%',
         "check   not supported 99.6%",
     ]
 

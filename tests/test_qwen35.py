@@ -23,6 +23,8 @@ from ippon.arch.common import Recurrence
 from ippon.arch.ops import for_switches
 from ippon.errors import UnsupportedModel
 from ippon.plan import Prompt, Readout, plan
+from ippon.prefix_files import Shelf
+from ippon.prefixes import Prefixes
 from ippon.runtime import run
 from qwen35_numpy import forward, tiny_config, tiny_moe_config, tiny_weights
 
@@ -166,8 +168,6 @@ def test_an_adapter_runs_where_its_plan_says_as_if_merged(tmp_path: Path, own: b
     again, the questions resume from what the adapter's read kept: all of it, rows too, for a read of its own, and
     for the other the state only, since a row is read inside the block between. A plan without it then reads as
     before, and a plan without rows inside resumes from both blocks."""
-    from ippon.prefixes import Prefixes
-
     layers = ENDS_IN_ATTENTION
     _, config, weights = model(tmp_path, layers)
     laps = ([(0, len(layers) - 2)], 2)
@@ -182,7 +182,13 @@ def test_an_adapter_runs_where_its_plan_says_as_if_merged(tmp_path: Path, own: b
             factors |= {f"{module}.lora_a": mx.array(a, dtype=mx.float32), f"{module}.lora_b": mx.array(b, mx.float32)}
             deltas[name] = 2.0 * b @ a
     m.add_adapter("x", qwen35.low_rank(factors, 2.0, len(layers)))
-    store = Prefixes(1 << 30)
+
+    def opened() -> Prefixes:
+        kept = Prefixes(1 << 30)
+        kept.shelf = Shelf("extensions", min_tokens=1, root=tmp_path)
+        return kept
+
+    store = opened()
     state, between, questions = tokens(12, 3), tokens(5, 7), [tokens(3, 4), tokens(4, 6)]
     blocks = (len(state), len(state) + len(between))
     core = [Prompt(tuple(state + q), (Readout("c", len(state) + len(q) - 1),), blocks[:1]) for q in questions]
@@ -211,7 +217,14 @@ def test_an_adapter_runs_where_its_plan_says_as_if_merged(tmp_path: Path, own: b
                 config, weights, list(p.tokens), block=blocks, recurrence=laps, adapter=(deltas, p.adapt_from)
             )
             np.testing.assert_allclose(np.array(g), want[[r.position for r in p.readouts]], atol=2e-4, rtol=2e-4)
-    again = run(m, plan(core, block=True), prefixes=store)  # the store holds the plain state, and no adapter runs
+    # The same blocks, including the adapter's, must survive a restart beside the plain state.
+    store.close()
+    store = opened()
+    resumed = run(m, plan(asked, block=True), prefixes=store)
+    assert store.stats.tokens_reused == blocks[1]
+    for actual, expected in zip(resumed, got, strict=True):
+        np.testing.assert_array_equal(np.array(actual), np.array(expected))
+    again = run(m, plan(core, block=True), prefixes=store)
     plain = forward(config, weights, list(core[0].tokens), block=len(state), recurrence=laps)
     np.testing.assert_allclose(np.array(again[0]), plain[[core[0].readouts[0].position]], atol=2e-4, rtol=2e-4)
 

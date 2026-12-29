@@ -249,16 +249,16 @@ def test_left_and_right_turn_a_model_through_its_precisions() -> None:
     flash = choices["mobius-1-flash"].turned(1)
     assert names.resolve(flash.name) == names.resolve("mobius-1-flash:q8")
     assert "FP8" in flash.label
+    every = onboarding.choices(device, every_build=True)
+    full_flash = next(choice for choice in every if choice.name == "mobius-1-flash:bf16")
+    assert full_flash.turned(1).name == flash.name
+    assert full_flash.turned(1).turned(-1) == full_flash
     ollama = onboarding.Choice(names.find("d3-mini:mxfp8")[0])
-    warned = {
-        c.name: [line for line in onboarding.describe(c, device) if "accuracy bound" in line]
-        for c in (eight, flash, ollama)
-    }
-    assert warned == {"d1-2b:q8_0": [], "mobius-1-flash:fp8": [], "d3-mini:mxfp8": [warned["d3-mini:mxfp8"][0]]}
-    assert "text" in warned["d3-mini:mxfp8"][0]
-    assert (onboarding.tag(eight), onboarding.tag(ollama)) == (None, ("⚠ past bound", "amber"))
-    assert onboarding.tag(four) is None  # Liquid's own Q4_0 file: its creator chose the bits
-    assert onboarding.tag(six) == drift.TAG[drift.level(six.name, six.form)]  # 6 bits that ippon makes
+    for choice in (eight, four, flash):
+        assert not any(line.startswith("⚠") for line in onboarding.describe(choice, device))
+        assert onboarding.tag(choice) is None
+    assert any("accuracy bound for text" in line for line in onboarding.describe(ollama, device))
+    assert any("stay close to full precision" in line for line in onboarding.describe(six, device))
 
 
 def test_questions_are_numbered_where_the_cursor_cannot_move(monkeypatch: pytest.MonkeyPatch) -> None:

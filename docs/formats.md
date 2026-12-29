@@ -1,8 +1,8 @@
 # Packed formats and local Ollama models
 
 ippon runs decision models at full precision (BF16, FP16, FP32) or 8-bit by default. It loads 4-bit, 5-bit, 6-bit and
-FP4 builds only when you ask for one. When ippon quantizes the model itself, or loads another publisher's low-bit
-build, it warns how far the model drifts from its creator's answers. A creator's own low-bit build, such as
+FP4 builds only when you ask for one. Below 8 bits, ippon warns about drift when it quantizes the weights itself
+or loads another publisher's build. A creator's own low-bit build, such as
 `mobius-1-flash:q4`, loads with no warning, because its creator chose those bits.
 ippon's accuracy claims and speed charts are for full precision, 8-bit and the 4-bit builds that creators publish
 themselves, such as `mobius-1-flash:q4`.
@@ -26,7 +26,8 @@ To run a model below 8 bits, ask for it in one of these ways.
 
 ippon quantizes only a full-precision build. A build that is quantized already, such as an MLX 8-bit build or
 `nemotron:nvfp4`, loads as it is stored. ippon refuses a precision that changes its weights, and names the precisions
-that it runs at.
+that it runs at. Naming a packed build with its matching precision keeps that exact build. For example,
+`clef-flash:q8_0 --precision q8` keeps the GGUF file even though `clef-flash:q8` selects the MLX build.
 
 ```sh
 ippon run kettei-core:q4 request.json
@@ -43,16 +44,16 @@ The warning names the build and its format, as in "kettei-core:q4 runs at 4-bit.
 how far the model's probabilities move, and what to do about it. There are 3 levels, and the table below names them
 close, noticeable and a lot.
 
-- "Its answers stay close to full precision." Thresholds you set at full precision still hold.
+- "Its answers stay close to full precision." Check examples near your decision threshold.
 - "Its answers move a little from full precision. Check your thresholds on a few examples." A threshold can catch
   different cases, and close calls can go the other way.
 - "It sometimes gives a different answer than at full precision. Use 8-bit if this Mac has room." Thresholds set at
   full precision may not hold.
 
 ippon measured each build against its model's reference requests on an M5 Pro. A build moved "close" when its largest
-probability change was under 10 points and no top answer changed, and "a lot" when it moved over 25 points. A build
-that ippon has not measured counts as noticeable at 6 bits and as a lot below, because every 4-bit build moved
-16 points or more. Run `ippon verify MODEL --reference R` to measure a build yourself.
+probability change was under 10 points and no top answer changed, and "a lot" when it moved over 25 points. For an
+unmeasured build, ippon uses a conservative estimate of "noticeable" at 6 bits and "a lot" below 6 bits. Run
+`ippon verify MODEL --reference R` to measure a build yourself.
 
 | Model | 6-bit | 4-bit |
 |---|---|---|

@@ -1187,7 +1187,8 @@ def answered_line(
         head.append((f" · {terminal.duration(waited)} queued", ("2",)))
     answers: list[list[tuple[str, tuple[str, ...]]]] = []
     for qid, answer in response.get("answers", {}).items():
-        said, _, sure = terminal.said(answer).rpartition(" ")
+        threshold = response.get("thresholds", {}).get(qid, 0.5)
+        said, _, sure = terminal.said(answer, threshold).rpartition(" ")
         answers.append([(f"   {qid} ", ("2",)), (said, ("1", "mint")), (f" {sure}", ("2",))])
     # more answers go under the first, or, where that leaves them under half the terminal, under the client's name
     indent = sum(len(text) for text, _ in head)

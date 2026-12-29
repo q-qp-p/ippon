@@ -275,14 +275,17 @@ build's media status, and [Model status](models.md) shows these distinctions.
 
 | Request field | Content |
 |---|---|
-| `images` | base64 strings or `data:image/...;base64,` URIs. A PDF (`data:application/pdf;base64,`) is read as its pages, each an image 1,280 pixels on its longer side, at most 12 images in all |
+| `images` | base64 strings or `data:image/...;base64,` URIs. Most vision models read a PDF (`data:application/pdf;base64,`) as images with a 1,280-pixel long edge, up to 12 images in all. MOBIUS-1 Flash also reads the text layer and has separate page limits |
 | `files` | images, videos and audio clips, distinguished by their bytes. An audio-only WebM or MP4 needs its `data:audio/...` URI, since its bytes look like a video's |
 | state `image_url` parts | inline data URIs, as many as the model's window holds. Remote URLs are refused |
 | `videos` | base64 strings or `data:video/...;base64,` URIs, read after the images |
 | `audio` | a clip or a list of clips, base64 or data URIs, in WAV, MP3, M4A or AAC, FLAC, Ogg Vorbis, AIFF or CAF, at any rate and channel count, and Opus (a voice note's, or a browser's WebM recording) |
 
-Each decoded medium in a request is limited to 1 GiB, within the body's limit. ippon reads a video of any length or
-frame size from its sampled frames, as the model reads it. `ippon decide MODEL request.json --image photo.jpg`
+Each decoded medium in an HTTP request is limited to 1 GiB, within the body's limit. Models sample video frames
+according to their own rules. MOBIUS-1 Flash accepts videos up to 600 seconds and up to 50 PDF pages per request.
+Its state can show at most 64 images, including PDF pages and video frames.
+
+`ippon decide MODEL request.json --image photo.jpg`
 (and `--video`, `--audio`, each repeatable) adds local files to a request from the command line. In Python, `decide(..., images=[...], audio=...)` also
 accepts local paths, bytes, supported PIL images and arrays, with no size limit. ippon never loads paths from HTTP
 request fields and never fetches URLs. A model refuses unsupported media instead of ignoring it.
@@ -494,9 +497,9 @@ Agents also send the very same request again. Examples are a command check for `
 the same question about a transcript that has not changed. A model gives the same answer to the same prompt. So a
 decider keeps the answers to its last 1,024 requests and answers an identical request without reading it.
 
-The key is what the model reads. This is the tokens and readouts of each prompt as rendered, with an image or a clip
-by the digest of its placeholders. The key also includes the id, type and options of each question, and the chunk
-and strategy of the decider, because these round differently.
+The key includes the rendered prompts, questions, state, roles and media digests. A PDF can have the same words
+on a different part of the page, so a different file gets its own answer and bounding boxes. The key also includes
+the model name, `unsure_below`, truncation details, chunk size and strategy.
 
 On Kettei Dot through `ippon serve`, the README's Quick start request sent again took a median 0.5 ms, against 15 ms
 when read again (30 sends each, M5 Pro). The answer cache is on by default. `--answer-cache 0` and `Decider.load(..., answer_cache=0)` keep no answers,

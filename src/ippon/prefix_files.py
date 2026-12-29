@@ -45,7 +45,7 @@ from .storage import PREFIXES, cache_dir, locked
 
 MIN_TOKENS = 1024
 DISK_BUDGET = 16 << 30
-FORMAT = 1  # the files' layout: raised when it changes, which changes every fingerprint
+FORMAT = 2  # the files' layout: raised when it changes, which changes every fingerprint
 SUFFIX = ".safetensors"
 PART = ".part"  # a file being written, renamed to its name once whole
 MAX_HEADER = 64 << 20  # bytes of a file's header at most: a larger one is not ippon's
@@ -95,7 +95,7 @@ class Record:
             begin, end = header["tokens"]["data_offsets"]
             with self.path.open("rb") as f:
                 f.seek(start + begin)
-                self.tokens_read = np.frombuffer(f.read(end - begin), dtype=np.int32).astype(np.int64)
+                self.tokens_read = np.frombuffer(f.read(end - begin), dtype=np.int64)
         return self.tokens_read
 
 
@@ -208,7 +208,7 @@ class Shelf:
     def save(self, entry: _Entry) -> None:
         """Write `entry` to a file of its own, unless it is shorter than `min_tokens`, larger than the budget, on disk
         already or holding an image's or a clip's placeholders, whose ids are this process's own (arch.common: no
-        later process, nor the file's 32-bit tokens, can match them); then delete the least recently used files of
+        later process can match them); then delete the least recently used files of
         every fingerprint past the budget. A disk that refuses the file (full) just doesn't keep it."""
         if entry.saved is not None or len(entry.tokens) < self.min_tokens or entry.nbytes > self.budget:
             return
@@ -216,14 +216,14 @@ class Shelf:
             return
         if not isinstance(entry.keys, Keys) or not all(isinstance(m, Checkpoint) for m in entry.marks.values()):
             return
-        tokens = entry.tokens.astype(np.int32)
+        tokens = entry.tokens  # int64: an adapter's identity is in the high bits (runtime.keyed)
         name = hashlib.sha256(tokens.tobytes() + (b"rows" if entry.rows is not None else b"")).hexdigest()[:32]
         path = self.folder / (name + SUFFIX)
         if path.exists():  # an earlier run, or another process, kept the same prefix
             os.utime(path)
             entry.saved = path
             return
-        arrays: dict[str, mx.array] = {"tokens": mx.array(tokens)}
+        arrays: dict[str, mx.array] = {"tokens": mx.array(tokens, dtype=mx.int64)}
         for i, kv in enumerate(entry.keys.layers):
             if kv is not None:
                 arrays[f"k{i}"], arrays[f"v{i}"] = kv

@@ -796,8 +796,7 @@ _MODELS = (
                 (
                     "0.192 from the creator's fp32, top answer changed on 2 of 25, and 0.0035 from the build's own "
                     "weights in fp32 (bound 0.036). NVIDIA's quantization-aware NVFP4 and FP8 weights, with "
-                    "activations in fp16 where NVIDIA's serving quantizes them too. Loads only by name, with a drift "
-                    "warning"
+                    "activations in fp16 where NVIDIA's serving quantizes them too. Loads only on request"
                 ),
                 name="nemotron:nvfp4",
                 reference="nemotron/decision-8b.json.gz",

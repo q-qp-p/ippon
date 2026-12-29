@@ -132,6 +132,7 @@ def estimate(
 ) -> int:
     """The bytes `Decider.load` would find the model holds resident at `precision`, before loading it: admission's
     estimate from its tensors' headers (admission.py); what `serve` weighs to decide which models stay loaded."""
+    model, precision = names.own_build(model, precision)
     meant = get_precision(names.named_precision(model, precision))
     return resident_bytes(open_model(model, adapter, settings).stored(), meant.width, meant.bits)
 

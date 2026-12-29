@@ -2,9 +2,15 @@
 
 ## Unreleased
 
-- **A MOBIUS-1 Flash verify or span answer that says no** - `ippon decide` and the server's log now say a verify
-  answer under one half as "not supported 99.6%", as they say a yes or no answer, in place of "supported 0.4%". A
-  span answer under one half is "no span".
+- **MOBIUS-1 Flash answers** - Two PDFs with the same words in different positions now get their own bounding
+  boxes. The terminal and server log use the request's threshold for verify and span answers. At the default
+  threshold, a verify answer of 0.4% reads as "not supported 99.6%".
+- **Saved extension prefixes** - MOBIUS-1 Flash can reuse an extension's saved text after a restart. The new
+  disk format preserves the adapter identity. Earlier caches start cold.
+- **Model selection** - A matching precision keeps the exact packed build you name. Conflicting widths give an
+  error. In `ippon setup`, you can switch back to the full checkpoint in the every-build list.
+- **Published builds** - Python verification uses the reference bound for weights loaded as published. Opening
+  a creator's pinned snapshot or a matching GGUF file by path follows the same warning policy as its short name.
 
 ## 0.5.2 (29 December 2026)
 

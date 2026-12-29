@@ -1,19 +1,12 @@
-"""Answers kept for requests the model has already answered: an identical request is answered again without reading
-it.
+"""Keep recent answers to identical requests.
 
-Agents send the same request again and again (a command check for `git status`, the same file read twice, the same
-question about a transcript that hasn't changed), and a model's answer to the same prompt is the same, so ippon keeps
-the last answers it gave, keyed by what the model reads: each prompt's tokens and readouts as the format rendered them
-(an image or a clip is in its placeholders' digest), each question whole (a set's threshold, a span's `over` and an
-extract's locale shape the answer after the model reads it), the request's roles, its state (what a span's offsets
-point into), model name and `unsure_below`, and how the decider reads it (its chunk and strategy, which round
-differently). A request answered in rounds (a choice wider than one pass) is read each time, and so is one
-with a spoken question, since its answer holds the question and so the clip (about 320 KB for ten seconds). The
-answers are
-cleared when the model changes what it computes in, and when it unloads. On by default in `Decider.load` and every
-command (`answer_cache=0`, `--answer-cache 0` keeps none): a decision model doesn't sample, so the kept answer is the
-one it would give again. A caller that must read every request (a warm-up, a benchmark, a check) reads within
-`Decider.uncached()`.
+The key includes the rendered prompts, questions, state, roles, media digests and settings that affect the result.
+A PDF's layout can change the boxes in an answer even when the model sees the same text. The chunk and strategy
+matter because they can round differently.
+
+Requests answered in rounds bypass this cache, as do spoken questions whose answers would retain the recording.
+The cache clears when the model changes compute precision or unloads. Use `answer_cache=0` or `--answer-cache 0`
+to disable it, or `Decider.uncached()` to bypass it during a warm-up, benchmark or check.
 """
 
 from __future__ import annotations
@@ -50,7 +43,8 @@ class Answers:
             return None
         what = repr(
             (
-                [(p.tokens, p.readouts, p.marks, p.groups) for p in rendering.prompts],
+                rendering.prompts,
+                [(m.kind, m.sha256) for group in (request.images, request.audio, request.videos) for m in group],
                 request.questions,
                 request.roles,
                 request.state,

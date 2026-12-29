@@ -25,7 +25,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from . import _emulate, drift, names
+from . import _emulate, drift
 from ._portable import record
 from .adapters.d1_typed import EDGE_STEP, grid
 from .arch.common import is_placeholder, media_digest, media_of
@@ -231,7 +231,7 @@ class Report:
     notes: tuple[str, ...] = ()  # how the bound was found, when it was measured here
     # the precision ippon quantized the weights to as they loaded (q8), None for weights as published. Such a build is
     # another model than the one the reference ran, so full precision's bound only describes it: it is graded on
-    # drift.py's scale, the one `ippon setup` tags each precision with and every low-bit load warns by
+    # drift.py's scale, which `ippon setup` also shows for locally quantized builds
     quantized: str | None = None
 
     def _past(self, request: RequestReport) -> str | None:
@@ -415,13 +415,12 @@ def verify_model(
         "checkpoint_dequantized": "this checkpoint dequantized in FP32",
         "original_fp32": "the creator's original FP32 checkpoint",
     }
-    weights = names.weights_at(model, load.get("precision", "auto"))  # q8, q6 or q4 when quantized as it loaded
     return Report(
         model,
         bound,
         tuple(reports),
         against=kinds.get(str(ref.get("reference_kind", "")), "the reference"),
-        quantized=None if weights == "full" else weights,
+        quantized=decider.details.get("weights"),  # only weights quantized by this load get a drift assessment
     )
 
 

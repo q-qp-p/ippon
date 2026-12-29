@@ -7,14 +7,11 @@ in the precision it ships (bf16, or fp16 or fp32 where that is what the creator 
 export on the Hub, and fp8 and int4 a creator's own FP8 and INT4 builds (modelopt.py). A size is in the family's name
 only where the creator publishes several sizes as one model.
 
-A bare FAMILY loads its recommended build (`recommended`, the one rule): the smallest whose answers are verified,
-or a verified safetensors build (the creator's checkpoint or an MLX build) at most 1.5 times its size; else the
-smallest whose prompts are checked. A Hub id, a GGUF build (repo:QUANT), an ollama:// build and a path all hold a
-"/", and a .gguf file or a folder that exists is a path, so none of them is taken for a name: they load as given.
+A bare FAMILY loads its recommended build (`recommended`). A Hub id, GGUF build (repo:QUANT), ollama:// build,
+.gguf file or existing folder loads as given.
 
-A build below 8 bits (by TAGS) is never recommended: it loads only by its own name, as FAMILY:q4 or FAMILY:q6 (a
-full-precision build quantized here), or by its Hub id, file or Ollama tag, and every such load warns how far it
-drifts from the creator's answers (drift.py).
+A build below 8 bits loads only on request. FAMILY:q4 and FAMILY:q8 can select a published build (`own_builds`).
+Below 8 bits, ippon warns about weights it quantizes itself and builds from other publishers (drift.py).
 """
 
 from __future__ import annotations
@@ -29,6 +26,7 @@ from typing import Literal, NamedTuple, overload
 from . import terminal
 from .errors import DecisionError, InvalidRequest, UnsupportedModel
 from .quantization import FULL, QUANTIZED, low_bit, unsupported_format
+from .quantization import get as get_precision
 from .quantization import listing as spoken
 from .schema import MEDIA
 from .verified import MODELS, Build, Model
@@ -274,7 +272,7 @@ def smaller_build(model: str | Path) -> str:
     if here is not None:
         smaller = smallest(families()[here.family], lambda n: n.size < here.size)
         if smaller:
-            return f" Its creator's {smaller.build.weights} build may fit: ippon pull {smaller.name}."
+            return f" The {smaller.build.weights} build may fit: ippon pull {smaller.name}."
     return " `ippon recommend` lists the builds this Mac runs."
 
 
@@ -377,21 +375,24 @@ def own_build(model: str, precision: str) -> tuple[str, str]: ...
 @overload
 def own_build(model: str | Path, precision: str) -> tuple[str | Path, str]: ...
 def own_build(model: str | Path, precision: str) -> tuple[str | Path, str]:
-    """`model` at `precision`, as the name and precision that load it: a short name of a family whose creator
-    publishes a build of that width (q8 or q4, `own_builds`) as FAMILY:q8 or FAMILY:q4 as published, so ippon never
-    quantizes what its creator already did (nemotron at q4 loads NVIDIA's NVFP4 build); anything else as given. A
-    tag the family lacks is UnsupportedModel, naming the closest (`find`), and a build of another width named outright
-    (mobius-1-flash:q8 at q4) InvalidRequest, never swapped for the other build."""
+    """Resolve an explicit width before loading. Preserve a matching packed build, including its format and
+    publisher. For a family or full checkpoint use a published build when available, otherwise quantize on load.
+    A conflicting width is an invalid request."""
     family, _, tag = str(model).strip().lower().partition(":")
-    if not (isinstance(model, str) and is_name(model) and own_builds(family, precision)):
+    if precision not in QUANTIZED or not isinstance(model, str) or not is_name(model):
         return model, precision
     if tag and tag != precision:
-        bits = TAGS[find(str(model))[0].tag].bits  # None for a full-precision build, which the width shortens
-        if bits is not None and bits != OWN_WIDTHS[precision]:
-            raise InvalidRequest(
-                f"{model} is the {bits}-bit build, and precision asks for {precision}: give one of them"
-            )
-    return f"{family}:{precision}", "auto"
+        named_precision(model, precision)  # check a carried precision before choosing a published build
+        bits = TAGS[find(model)[0].tag].bits
+        if bits is not None:
+            if bits != get_precision(precision).bits:
+                raise InvalidRequest(
+                    f"{model} is the {bits}-bit build, and precision asks for {precision}: give one of them"
+                )
+            return model, "auto"  # the requested file, even when another build of this width is preferred
+    if own_builds(family, precision):
+        return f"{family}:{precision}", "auto"
+    return model, precision
 
 
 def named_precision(model: str | Path, precision: str) -> str:
@@ -423,9 +424,9 @@ def find(name: str) -> tuple[Named, str]:
             )
         if own := own_builds(family, tag):  # below 8 bits recommended takes none: the smallest
             picked, why = recommended(own) or (min(own, key=lambda n: n.size), "")
-            if picked.build.status != "verified":  # only its creator's own are taken unverified
-                return picked, f"{family}'s own {OWN_WIDTHS[tag]}-bit build, from its creator"
-            return picked, f"{family}'s own {OWN_WIDTHS[tag]}-bit build ({why})"
+            source = " from its creator" if picked.official else ""
+            reason = f" ({why})" if why else ""
+            return picked, f"{family}'s {OWN_WIDTHS[tag]}-bit build{source}{reason}"
         if tag in PRECISIONS:  # ippon computes it at that precision, from a build stored at full precision
             builds = tuple(n for n in builds if n.kind == "safetensors" and n.tag in FULL)
         chosen = recommended(builds) if not tagged or tag in PRECISIONS else None
@@ -450,7 +451,7 @@ def resolve(model: str | Path) -> str | Path:
 def weights_at(model: str | Path, precision: str = "auto") -> str:
     """The weights `model` at `precision` runs on: "q8", "q6" or "q4" for a build quantized as it loads (a tag such as
     kettei-core:q8 says so too), "full" for a build as published, which bf16, fp16, fp32 and auto only compute in."""
-    chosen = named_precision(model, precision)
+    chosen = named_precision(*own_build(model, precision))
     return chosen if chosen in QUANTIZED else "full"
 
 

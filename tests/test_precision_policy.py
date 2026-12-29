@@ -1,5 +1,4 @@
-"""Builds below 8 bits load only when asked for, and every such load says how far it drifts; formats ippon doesn't
-run are refused before a model opens, naming a build it does."""
+"""Low-bit opt-in, warnings for third-party and locally quantized weights, and unsupported format errors."""
 
 from __future__ import annotations
 
@@ -92,7 +91,7 @@ def test_a_published_low_bit_build_loads_as_given_and_warns_in_every_answer(
 ) -> None:
     quantized_checkpoint(tmp_path, mode, bits, group)
     decider, said = load(tmp_path)
-    unmeasured = drift.SAYS["noticeable" if form == "6-bit" else "a lot"]  # every 4-bit build measured moved a lot
+    unmeasured = drift.SAYS["noticeable" if form == "6-bit" else "a lot"]
     text = f"{tmp_path} runs at {form}. {unmeasured}"
     assert said == [text]
     assert decider.details["drift"] == text
@@ -101,19 +100,17 @@ def test_a_published_low_bit_build_loads_as_given_and_warns_in_every_answer(
     decider.close()
 
 
-def test_a_creators_own_low_bit_build_gets_no_drift_warning() -> None:
-    """vllm-sr's INT4, Liquid's Q4_0 and NVIDIA's NVFP4 builds carry bits their creators chose, so their loads give no
-    drift warning. 4 bits that ippon makes, and another publisher's low-bit build, keep it."""
-    models = (
-        "mobius-1-flash:q4",
-        "vllm-sr/mobius-1-flash-INT4",
-        "d1-2b:q4",
-        "nemotron:q4",
-        "kettei-core:q4",
-        "d3-mini:nvfp4",
-    )
-    own = {m: drift.creators_own(m, names.named_precision(m, "auto")) for m in models}
-    assert own == dict.fromkeys(models[:4], True) | dict.fromkeys(models[4:], False)
+def test_a_creators_own_low_bit_build_gets_no_drift_warning(tmp_path: Path) -> None:
+    """Opening a creator's pinned snapshot by path should give the same warning policy as its short name."""
+    repo, revision = str(names.resolve("mobius-1-flash:q4")).split("@")
+    snapshot = tmp_path / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
+    snapshot.mkdir(parents=True)
+    quantized_checkpoint(snapshot, "affine", 4, 32)
+    decider, said = load(snapshot)
+    with decider:
+        assert not said
+        assert "drift" not in decider.details
+        assert "warnings" not in decider.systemone(REQUEST)
 
 
 def test_quantizing_below_8_bits_warns_with_the_measured_drift_and_8_bits_never_warns(
@@ -205,8 +202,7 @@ def test_a_name_carries_its_precision_but_a_creators_build_keeps_its_own() -> No
     assert names.resolve("kettei-core:q8") == names.resolve("kettei-core")
     assert names.named_precision("Kettei-Core:Q8", "auto") == "q8"
     assert names.named_precision("kettei-core", "auto") == "auto"
-    # a creator's own 8-bit build is what :q8 takes (Liquid's Q8_0, 2 GB, never 3.8 GB quantized here), verified or
-    # not (vllm-sr's FP8 build, 9.0 GB, past its bound), and another publisher's only when verified (Ollama's is not)
+    # At 8 bits a creator's build can be past the bound. Other publishers must be verified.
     assert (names.find("d1-2b:q8")[0].name, names.precision_of("d1-2b:q8")) == ("d1-2b:q8_0", None)
     assert (names.find("mobius-1-flash:q8")[0].name, names.precision_of("mobius-1-flash:q8")) == (
         "mobius-1-flash:fp8",
@@ -217,9 +213,13 @@ def test_a_name_carries_its_precision_but_a_creators_build_keeps_its_own() -> No
         "nemotron:nvfp4",
         ("nemotron:q4", "auto"),
     )
+    assert names.weights_at("d1-2b", "q4") == "full"  # use the published weights, as for d1-2b:q4
     assert names.find("d1-2b:q4")[0].name == "d1-2b:q4_0"  # Liquid's own Q4_0 file
     assert names.own_build("kettei-core", "q4") == ("kettei-core", "q4")  # no 4-bit build of its own: quantized here
-    # a build named outright is never swapped for another width's, and a tag the family lacks is named as such
+    # A matching width must keep the requested file, even when :q8 defaults to another publisher.
+    assert names.own_build("clef-flash:q8_0", "q8") == ("clef-flash:q8_0", "auto")
+    with pytest.raises(InvalidRequest, match="give one of them"):
+        names.own_build("mobius-1-flash:q6", "q4")
     with pytest.raises(InvalidRequest, match="mobius-1-flash:q8 is the 8-bit build, and precision asks for q4"):
         names.own_build("mobius-1-flash:q8", "q4")
     with pytest.raises(UnsupportedModel):

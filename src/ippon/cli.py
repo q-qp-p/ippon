@@ -588,7 +588,7 @@ def readable(answer: Mapping[str, Any], colour: bool = False, ms: float | None =
     `colour` the answers stand out as they do in `serve`'s log: each in the accent of what is settled, the rest dim,
     and a question under its `unsure_below` in the accent of what to do next. A set (MOBIUS's, whose options answer as
     "<set>.<option>" nouls) is one line, the options it selected at its threshold, and a question's spans follow it."""
-    sets, spans = answer.get("sets", {}), answer.get("spans", {})
+    sets, spans, thresholds = answer.get("sets", {}), answer.get("spans", {}), answer.get("thresholds", {})
     option_of = {f"{name}.{o}": name for name, found in sets.items() for o in found["probabilities"]}
     rows: list[tuple[str, str]] = []
     for qid, a in answer.get("answers", {}).items():
@@ -596,12 +596,12 @@ def readable(answer: Mapping[str, Any], colour: bool = False, ms: float | None =
             name = option_of[qid]
             if name in (q for q, _ in rows):
                 continue
-            found, over = sets[name], answer.get("thresholds", {}).get(name)
+            found, over = sets[name], thresholds.get(name)
             chosen = ", ".join(f"{o} {terminal.percent(found['probabilities'][o])}" for o in found["selected"])
             note = terminal.styled(f"  (over {terminal.percent(over)})", colour, "2") if over is not None else ""
             rows.append((name, terminal.styled(chosen or "none", colour, "1", "mint") + note))
             continue
-        said = terminal.styled(terminal.said(a), colour, "1", "mint")
+        said = terminal.styled(terminal.said(a, thresholds.get(qid, 0.5)), colour, "1", "mint")
         if "choice" in a:  # the runners-up too, here where a line can hold them
             ranked = sorted(a["probabilities"].items(), key=lambda kv: -kv[1])
             others = ", ".join(f"{label} {terminal.percent(p)}" for label, p in ranked[1:4])
@@ -2440,7 +2440,7 @@ def _handle(args: argparse.Namespace) -> int:
         if args.port is not None and not 0 <= args.port <= 65535:
             raise InvalidRequest("--port must be between 0 and 65535")
         handler: Callable[[argparse.Namespace], int] = args.handler
-        with warnings.catch_warnings():  # a model below 8 bits says so once
+        with warnings.catch_warnings():
             warnings.showwarning = _ippon_warnings_once(warnings.showwarning)
             return handler(args)
     except (DecisionError, ImportError) as error:  # the same typed body for startup and command failures

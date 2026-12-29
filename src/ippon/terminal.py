@@ -52,11 +52,14 @@ def unit(answer: Mapping[str, Any]) -> str:
     return "" if not given else given if given == "%" else f" {given}"
 
 
-def said(answer: Mapping[str, Any]) -> str:
+BINARY_LABELS = {"verify": ("supported", "not supported"), "span": ("a span", "no span"), "noul": ("yes", "no")}
+
+
+def said(answer: Mapping[str, Any], threshold: float = 0.5) -> str:
     """One question's answer as a person reads it: "yes 99.1%", a choice's option and its probability, a score's
     nearest level named with its value and confidence ("Needs help today (0.90) 68.2%"); a typed answer's value
-    (what was read, the options chosen, an estimate and its 80% interval, a box's edges, how many boxes). A verify or
-    span question's answer is said as a noul's is, "not supported 99.6%" and not "supported 0.4%"."""
+    (what was read, the options chosen, an estimate and its 80% interval, a box's edges, how many boxes). Binary answers
+    use the question's threshold and give the probability of the side shown."""
     kind = answer.get("type")
     if "found" in answer and kind in ("text", "number", "date"):  # a read
         if answer["found"] < 0.5:
@@ -83,20 +86,15 @@ def said(answer: Mapping[str, Any]) -> str:
             return f"nothing {percent(1 - answer['found'])}"
         value = answer["value"] if answer.get("value") is not None else json.dumps(answer["text"], ensure_ascii=False)
         return f"{value} {percent(answer['found'])}"
-    if kind == "verify":  # said as a noul is, with what it says yes or no to
+    if kind in BINARY_LABELS:
         p = float(answer["noul"])
-        return f"supported {percent(p)}" if p >= 0.5 else f"not supported {percent(1 - p)}"
-    if kind == "span":  # its spans are listed apart
-        p = float(answer["noul"])
-        return f"a span {percent(p)}" if p >= 0.5 else f"no span {percent(1 - p)}"
+        yes, no = BINARY_LABELS[kind]
+        return f"{yes} {percent(p)}" if p >= threshold else f"{no} {percent(1 - p)}"
     if kind == "relation":
         return f"{answer['relation']} {percent(answer['confidence'])}"
     if kind == "track":
         seen = sum(m["visible"] >= 0.5 for m in answer["track"])
         return f"in view at {seen} of {len(answer['track'])} moments"
-    if kind == "noul":
-        p = float(answer["noul"])
-        return f"yes {percent(p)}" if p >= 0.5 else f"no {percent(1 - p)}"
     if kind == "choice":
         top = answer["probabilities"].get(answer["choice"], answer["confidence"])  # its probability: the line adds up
         return f"{answer['choice']} {percent(top)}"

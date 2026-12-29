@@ -1,11 +1,7 @@
-"""How far each build below 8 bits drifts from its creator's answers, and the warning every such load gives.
+"""Drift from each model's reference answers, as measured by `ippon verify`.
 
-ippon runs a decision model at full precision or 8-bit unless the caller asks for less: a build's own name
-(kettei-core:q4, d3-mini:nvfp4), `precision="q4"` or `"q6"`, or the Hub id, file or Ollama
-tag of a low-bit build. No bare name, recommendation or setup choice picks one (names.recommended). Fewer bits move
-a model's probabilities further from its creator's, so each such load warns (`LowBitWarning`), logs it, puts it in
-`Decider.details["drift"]` and in every response's `warnings`. The warning says in plain words how far that build moves
-(MEASURED, from `ippon verify` against the creator's reference) and what that means for thresholds.
+A low-bit build only loads on request. When ippon or a third party chose the bits, the load warns once, logs the
+warning and includes it in the model's details and each response. A creator's own build loads without a warning.
 """
 
 from __future__ import annotations
@@ -17,8 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 from . import names
-from .quantization import form_of, low_bit
-from .quantization import get as get_precision
+from .quantization import Precision, form_of, low_bit
 
 log = logging.getLogger(__name__)
 
@@ -29,22 +24,19 @@ class LowBitWarning(UserWarning):
 
 Level = Literal["close", "noticeable", "a lot"]
 
-# Each build below 8 bits against its model's reference answers (`ippon verify MODEL:q6 --reference R`, M5 Pro):
+# Weights quantized here against the model's reference answers (`ippon verify MODEL:q6 --reference R`, M5 Pro):
 # "close" moved under 10 points with no top answer changed, "a lot" moved
 # over 25, "noticeable" is between (docs/formats.md gives the points). The comment is the largest move and the
 # requests whose top answer changed.
 MEASURED: dict[str, Level] = {
     "d1-2b:q4": "noticeable",  # 22.7 points, 3 of 28
-    "d1-2b:q4_0": "noticeable",  # 21.3 points, 3 of 30: Liquid's own Q4_0 build
     "d1-2b:q6": "close",  # 4.6 points, 0 of 28
     "d1-omni-2b:q4": "noticeable",  # 20.5 points, 3 of 28
-    "d1-omni-2b:q4_0": "noticeable",  # 16.4 points, 3 of 30: Liquid's own Q4_0 build
     "d1-omni-2b:q6": "close",  # 3.7 points, 0 of 28
     "d3-flash:q4": "a lot",  # 39.0 points, 1 of 20
     "d3-flash:q6": "close",  # 8.2 points, 0 of 20
     "d3-mini:q4": "a lot",  # 38.9 points, 1 of 20
     "d3-mini:q6": "close",  # 3.3 points, 0 of 20
-    "d3.1-nano:int4": "noticeable",  # 11.1 points, 1 of 20: vllm-sr's own INT4 build
     "d3.1-nano:q4": "noticeable",  # 23.5 points, 2 of 20
     "d3.1-nano:q6": "close",  # 9.0 points, 0 of 20
     "elephant:q4": "a lot",  # 52.1 points, 2 of 27
@@ -69,9 +61,7 @@ MEASURED: dict[str, Level] = {
     "kev-4b:q6": "noticeable",  # 5.3 points, 1 of 20
     "kev-9b:q4": "a lot",  # 29.9 points, 1 of 20
     "kev-9b:q6": "close",  # 3.9 points, 0 of 20
-    "mobius-1-flash:int4": "a lot",  # 26.0 points, 5 of 31: vllm-sr's own INT4 build
     "mobius-1-flash:q6": "noticeable",  # 18.7 points, 1 of 31
-    "nemotron:nvfp4": "noticeable",  # 19.2 points, 2 of 25: NVIDIA's own quantization-aware build
     "nemotron:q6": "noticeable",  # 12.1 points, 0 of 25
     "pplx-flash:q4": "noticeable",  # 16.0 points, 0 of 15
     "pplx-flash:q6": "noticeable",  # 6.6 points, 1 of 15
@@ -102,8 +92,7 @@ def measured(worst: float, changed: bool) -> Level:
 
 
 def level(name: str, form: str) -> Level:
-    """How far `name` at `form` moves: as measured, else "noticeable" at 6 bits and "a lot" below (every 4-bit build
-    measured moved 16 points or more)."""
+    """How far `name` at `form` moves, with a conservative estimate for unmeasured builds."""
     return MEASURED.get(name, "noticeable" if form == form_of("affine", 6) else "a lot")
 
 
@@ -117,34 +106,20 @@ def low_bit_format(matrices: Iterable[tuple[str, int]]) -> str | None:
     return ordered[0] if len(ordered) == 1 else ", ".join(ordered[:-1]) + " and " + ordered[-1]
 
 
-def disclaimer(name: str, form: str) -> str:
-    """The warning for `name` running at `form`: what moves, and what to do about it."""
+def warning(model: str | Path, build: str | None, precision: Precision, form: str) -> str | None:
+    """Use the build identified at load time, including a pinned snapshot or a local GGUF. Only a creator's
+    unmodified build is exempt. Quantizing here uses the family's measurement for that precision."""
+    named = names.find(build)[0] if build else None
+    if precision.changes_weights:
+        name = f"{named.family if named else model}:{precision.name}"
+    elif named and named.official:
+        return None
+    else:
+        name = named.name if named else str(model)
     return f"{name} runs at {form}. {SAYS[level(name, form)]}"
 
 
 def warn(text: str) -> None:
-    """Give a `disclaimer` as a `LowBitWarning` and in ippon's log."""
+    """Give a drift warning as a `LowBitWarning` and in ippon's log."""
     log.warning(text)
     warnings.warn(text, LowBitWarning, stacklevel=3)
-
-
-def _named(model: str | Path) -> names.Named | None:
-    text = str(model)
-    return names.find(text)[0] if names.is_name(text) else names.of_load(text)
-
-
-def name_of(model: str | Path, precision: str) -> str:
-    """The name a low-bit load's warning gives (MEASURED's key): its build's short name, FAMILY:q4 or FAMILY:q6 for a
-    build quantized here, else the model as given."""
-    named = _named(model)
-    if not get_precision(precision).changes_weights:
-        return named.name if named is not None else str(model)
-    return f"{named.family if named is not None else model}:{precision}"
-
-
-def creators_own(model: str | Path, precision: str) -> bool:
-    """Whether `model` at `precision` loads a build its creator publishes, as published (vllm-sr's INT4 build, NVIDIA's
-    NVFP4 one): its bits are the creator's choice, so it gets no drift warning. A build quantized here, or another
-    publisher's, does."""
-    named = _named(model)
-    return not get_precision(precision).changes_weights and named is not None and named.official

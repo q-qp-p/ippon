@@ -188,8 +188,8 @@ class Decider:
         below two thirds of fp16's range, and in bf16 otherwise (`precision.py`). Check the chosen build against
         its creator's reference; published per-model bounds are in docs/accuracy.md. Or bf16, fp16, fp32 (for checking
         accuracy), or q8 for 8-bit weight matrices, or q6 and q4, when asked for, for fewer. Quantized weights
-        compute in the dtype auto would choose. A model below 8 bits, quantized here or published so, warns of its
-        drift from the creator's answers (`drift.LowBitWarning`, `details["drift"]`, each response's `warnings`).
+        compute in the dtype auto would choose. Below 8 bits, weights quantized here or by another publisher warn
+        of drift from the creator's answers (`drift.LowBitWarning`, `details["drift"]`, each response's `warnings`).
         `decider.precision` says what it computes in, `decider.details["weights"]` how its weights are stored.
         `profile` forces a chip profile ("m1".."m5"), and `switches` sets single operations' paths
         ("add_norm=mlx,gemm=mlx", `profiles.Switches`). After loading it answers a warm-up request and wires the model's
@@ -263,14 +263,11 @@ class Decider:
                 answer_cache=answer_cache,
                 resident=needed,
             )
-            decider.details |= {
-                "adapter": found.name,
-                "formats": formats,
-                "build": provenance.describe(model, directory, base),
-            }
+            source = provenance.describe(model, directory, base)
+            decider.details |= {"adapter": found.name, "formats": formats, "build": source}
             low = drift.low_bit_format(packed_formats(loaded.backbone))
-            if low is not None and not drift.creators_own(model, asked):  # bits ippon or another publisher chose
-                decider.details["drift"] = drift.disclaimer(drift.name_of(model, asked), low)
+            if low is not None and (warning := drift.warning(model, source["name"], meant, low)):
+                decider.details["drift"] = warning
             if directory.source.checkpoint is not None:
                 decider.details["checkpoint"] = directory.source.checkpoint
             decider.own_questions = asks.own(found, directory)

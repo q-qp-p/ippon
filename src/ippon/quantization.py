@@ -3,8 +3,8 @@ preflight, `ippon check`, setup and the names a model is asked for by all read.
 
 A precision (`PRECISIONS`) is what `precision=` names: "auto" (computed in fp16 where a model's activations fit in it,
 else bf16, as precision.py measures), a full-precision dtype (bf16, fp16, fp32, or their long names), or q8, q6 and q4,
-which quantize a full-precision build's weight matrices here, to MLX's affine groups. Below 8 bits is low-bit: loaded
-only when asked for, with a warning of its drift (drift.py). precision.py maps the dtypes to MLX's.
+which select a published build when available (names.own_builds) or quantize full-precision matrices here.
+Below 8 bits is opt-in. drift.py handles warnings and precision.py maps the dtypes to MLX's.
 
 A stored quantized matrix is a packed U32 weight with companions named after it (`scales_of`, `biases_of`), and for
 NVFP4 an optional global scale (`global_scale_names`), read and checked by `Quantization.read` and `packed`.
@@ -35,7 +35,7 @@ GLOBAL_SCALE, SCALE_2 = ".global_scale", "_scale_2"
 
 
 def low_bit(bits: int | None) -> bool:
-    """Whether `bits` (None: full precision) is below 8: loaded only when asked for, with a warning (drift.py)."""
+    """Whether `bits` (None: full precision) is below 8 and needs an explicit request."""
     return bits is not None and bits < LOW_BIT_BELOW
 
 

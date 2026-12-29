@@ -34,6 +34,8 @@ def describe(model: str | Path, directory: ModelDir, base: ModelDir | None = Non
         out |= {"repo": found[0], "revision": found[1]} if found else {"path": str(origin.path)}
     out |= origin.identity
     named = names.find(asked)[0] if names.is_name(asked) else names.of_load(asked)
+    if named is None and "sha256" in out:  # a local GGUF can be renamed, so match the pinned file by content
+        named = next((n for n in names.named() if n.build.gguf and n.build.gguf.sha256 == out["sha256"]), None)
     if named is None and out.get("repo") and "file" not in out:  # a Hub cache folder given by its path (not one file)
         named = names.of_load(out["repo"])
     pinned = names.parse(named.build.load).revision if named is not None and named.kind == "safetensors" else None

@@ -203,7 +203,7 @@ def choices(device: Device, every_build: bool = False) -> list[Choice]:
     published at, with the family's other verified builds from the Hub to step to (every named build alone, with
     `every_build`): the user turns it."""
     if every_build:
-        return [Choice(n) for builds in names.families().values() for n in builds]
+        return [Choice(n, builds=(n,)) for builds in names.families().values() for n in builds]
     families = names.families()
     return [
         Choice(p.named, builds=tuple(n for n in families[p.named.family] if n == p.named or steppable(n)))
@@ -526,12 +526,16 @@ def _choose_model(term: Terminal | None, device: Device, model: str | None, befo
     every = False
     while True:
         listed = choices(device, every)
-        if term is None:  # nobody to turn a precision: the first that fits as published (Kettei Core, else Dot)
+        if term is None:
             return listed[first_usable(listed, device)]
-        start = first_usable(listed, device)
-        at = next((i for i, c in enumerate(listed) if before and before in c.steps), start)
-        if before is not None and before in listed[at].steps:
+        at = next((i for i, c in enumerate(listed) if before and before in c.steps), None)
+        if at is not None and before is not None:
             listed[at] = before
+        elif before is not None and not every:  # restore a selection made in the every-build list
+            every = True
+            continue
+        else:
+            at = first_usable(listed, device)
 
         def details(at: int, shown: list[Choice] = listed) -> list[str]:
             return describe(shown[at], device)

@@ -222,7 +222,8 @@ def report(task: str, picks: list[Pick], device: Device, colour: bool = False, w
         )
     lines.append(
         terminal.commands(
-            "Models appear newest first. Compare accuracy on your own labelled examples with "
+            "Models are grouped by what they read, newest first in each group. "
+            "Compare accuracy on your own labelled examples with "
             "`ippon eval DATA.jsonl --model A --model B`.",
             colour,
         )

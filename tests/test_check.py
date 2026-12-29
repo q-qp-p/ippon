@@ -3,6 +3,7 @@ verified of it, without its weights; and the record docs/models.md's table is wr
 
 from __future__ import annotations
 
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,7 @@ def test_every_list_of_models_runs_by_what_they_read_then_newest_first() -> None
     order = list(families)
     models = [families[family][0].entry for family in order]
     groups = [names.group(model) for model in models]
-    runs = [group for i, group in enumerate(groups) if i == 0 or groups[i - 1] != group]
+    runs = [heading for heading, _ in groupby(groups)]
     assert runs == ["Text only", "Text and images", "Text, images and video", "Text, images, video and audio"]
     for group in runs:
         released = [model.released for model, of in zip(models, groups, strict=True) if of == group]
@@ -62,10 +63,10 @@ def test_every_list_of_models_runs_by_what_they_read_then_newest_first() -> None
     assert [p.named.family for p in recommend.recommend("text", device)] == order
     assert [c.named.family for c in onboarding.choices(device)] == order
     listed = names.table()
-    assert [listed.index(f"\n{family} (") for family in order] == sorted(
-        listed.index(f"\n{family} (") for family in order
-    )
-    assert listed.index("Text and images\n") < listed.index("\npplx-flash (")
+    positions = [listed.index(f"\n{family} (") for family in order]
+    assert positions == sorted(positions)
+    for heading in runs:
+        assert listed.index(f"{heading}\n") < positions[groups.index(heading)]
 
 
 def test_a_folder_is_checked_from_its_files_and_each_precision_against_this_mac_and_its_hub_id(
