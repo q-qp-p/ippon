@@ -198,6 +198,7 @@ models() {
   get vllm-sr/d3-mini bd0090dd758d32ba59ef5c749910a8e87fc4391f d3-mini  # its model files are c5aa751c's
   get vllm-sr/d3-flash 13dc1cc8ef23caefa765907e1d764751e5629f7d d3-flash
   get vllm-sr/d3.1-nano 2235850e24a41221d669e87578e87f845dd3388b d3-1-nano  # the kit's names keep dots for files
+  get vllm-sr/mobius-1-flash 4b60ab29d4ad62381f4af3deffca7c731031cc88 mobius-1-flash --exclude "jev/*"
   get baselabs/elephant-1 b3f8a93462fb1051a9de031e94a7ff380e254072 elephant-1
   get baselabs/joey-1 87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9 joey-1
   get nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 23d5cfcfa6df559b92b1d4be81c7d980055f829e nemotron-decision-8b

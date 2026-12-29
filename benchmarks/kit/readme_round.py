@@ -124,6 +124,9 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
 }
 # the same file asked again: the pairs whose two arms read that medium
 MEDIA_PAIRS["image-again"], MEDIA_PAIRS["video-again"] = MEDIA_PAIRS["image"], MEDIA_PAIRS["video"]
+# The media workloads each model timed alone reads (summarize.ALONE): vllm-sr's server runs MOBIUS-1 Flash on a
+# Mac's CPU only, so ippon times it alone, its images and videos too
+MEDIA_ALONE = {"mobius-1-flash-ippon": ("image", "image-again", "video", "video-again")}
 
 
 def workload_clients(options: list[str]) -> int:
@@ -368,9 +371,14 @@ def main():
             return [pair for pair in pairs if pair[2] in MEDIA_PAIRS[workload]]
         return pairs
 
+    def alone_in(workload: str) -> list[str]:  # the models timed alone that read the workload's medium
+        return [
+            e for e in alone if workload not in MEDIA_PAIRS or workload in MEDIA_ALONE.get(e.removesuffix("-serve"), ())
+        ]
+
     def engines_of(name: str) -> list[str]:  # a workload's engines: its pairs' (ippon's first), then those alone
         paired = (e for *_, other, ours in chosen(name) for e in (ours, other))
-        return list(dict.fromkeys([*paired, *(alone if name not in MEDIA_PAIRS else ())]))
+        return list(dict.fromkeys([*paired, *alone_in(name)]))
 
     plans = [(name, *WORKLOADS[name], engines_of(name)) for name in args.workloads]
     order = list(dict.fromkeys(engine for *_, engines in plans for engine in engines))
@@ -419,7 +427,7 @@ def main():
                 "name": name,
                 "options": options,
                 "pairs": [[other, ours] for *_, other, ours in chosen(name)],
-                "alone": alone if name not in MEDIA_PAIRS else [],
+                "alone": alone_in(name),
             }
             for name, _, options, *_ in plans
         ],

@@ -106,6 +106,7 @@ IPPON = {  # ippon in-process: name, folder under --models, longest prompt, a fi
     "torchcast-4b": ("torchcast-decision-4b", 16384, "decision_config.json"),
     "d3-flash": ("d3-flash", 32768, "decision_config.json"),
     "d3-1-nano": ("d3-1-nano", 32768, "decision_config.json"),  # vllm-sr/d3.1-nano
+    "mobius-1-flash": ("mobius-1-flash", 65536, "readout.safetensors"),  # the state with its longest question
     "elephant-1": ("elephant-1", 32768, "config.json"),  # qev's longest branch (--max-branch-tokens)
     "joey-1": ("joey-1", 32768, "config.json"),  # elephant-1's runtime and limits, at 2B
     "nemotron-8b": ("nemotron-decision-8b", 32768, "decision.json"),  # NVIDIA Nemotron 3.5 Decision 8B
