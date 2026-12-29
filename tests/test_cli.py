@@ -353,13 +353,14 @@ def test_decide_reads_for_a_person_at_a_terminal() -> None:
     # a request the server answered before: nothing was read, so its time is said as a repeat's
     repeat = {**answer, "diagnostics": {"repeat": True}}
     assert readable(repeat, ms=1.2).splitlines()[-1] == "(same request as before: same answer, 1 ms)"
-    # MOBIUS's set is one line, what it selected at its own threshold, not a yes for each option over 0.5; and a span
-    # question's spans follow it
+    # MOBIUS's set is one line, what it selected at its own threshold, not a yes for each option over 0.5; a span
+    # question's spans follow it; and a verify that says no says so, as a noul does
     mobius = {
         "answers": {
             "issues.damage": {"type": "noul", "noul": 0.97},
             "issues.missing": {"type": "noul", "noul": 0.62},
             "names": {"type": "span", "noul": 0.99},
+            "check": {"type": "verify", "noul": 0.004},
         },
         "sets": {"issues": {"selected": ["damage"], "probabilities": {"damage": 0.97, "missing": 0.62}}},
         "spans": {
@@ -373,6 +374,7 @@ def test_decide_reads_for_a_person_at_a_terminal() -> None:
         "issues  damage 97.0%  (over 90.0%)",
         "names   a span 99.0%",
         '          person "Jana Novak" in from 99.0%',
+        "check   not supported 99.6%",
     ]
 
 

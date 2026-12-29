@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A MOBIUS-1 Flash verify or span answer that says no** - `ippon decide` and the server's log now say a verify
+  answer under one half as "not supported 99.6%", as they say a yes or no answer, in place of "supported 0.4%". A
+  span answer under one half is "no span".
+
 ## 0.5.2 (29 December 2026)
 
 - **MOBIUS-1 Flash extensions, asked again** - A relation, extract or span question about a state that ippon read
