@@ -35,6 +35,15 @@
   each INT4 build its answers are within the bound of vllm-sr's own INT4 code (0.0052 on MOBIUS-1 Flash, 0.0097 on
   d3.1-nano), and on d3.1-nano's FP8 build within the bound of its FP8 code
   ([accuracy.md](docs/accuracy.md#creators-quantized-builds)).
+- **MOBIUS-1 Flash on a 16 GB Mac** - `ippon setup`, `ippon recommend` and the builds `pull` suggests now judge each
+  MOBIUS-1 Flash build by what it holds in memory, not by its download. ippon reads its 2.0 GB embedding from the
+  file, so `mobius-1-flash:q4` holds 6.3 GB with its vision tower and all six extensions and runs on a 16 GB Mac.
+  The FP8 build holds 9.1 GB and needs 24 GB, the BF16 build 15.8 GB and 32 GB. Before, setup showed every build as
+  too big for a 16 GB Mac.
+- **A load counts the weights in a model's subfolders** - The memory check before a load now counts the weights an
+  adapter reads from subfolders, such as MOBIUS-1 Flash's vision tower and extensions, as `pull` already did. A
+  server on a 16 GB Mac loaded `mobius-1-flash:fp8` from a folder, answered text, and then refused every image and
+  extension. It now refuses that build when it starts.
 - **PDFs** - Send a PDF where an image goes, in Python, from the command line (`--image scan.pdf`), through MCP or to
   `ippon serve` (`data:application/pdf`). ippon renders each page as an image 1,280 pixels on its longer side, with
   its forms and notes, as vllm-sr's MOBIUS code renders a page. A model that reads images then reads the pages in

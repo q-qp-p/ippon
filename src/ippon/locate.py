@@ -17,7 +17,7 @@ MLX: adapters load it when they are chosen, and a source when it reads weights.
 from __future__ import annotations
 
 import fnmatch
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -30,7 +30,7 @@ from .gguf import builds
 from .gguf import source as gguf_source
 from .gguf.header import Header, read_header
 from .hub import Download
-from .model_dir import BASE_FILES, SETTINGS, Listing, ModelDir, config_of
+from .model_dir import BASE_FILES, SETTINGS, Folder, Listing, ModelDir, config_of
 from .modelopt import configured, headers
 from .quantization import get as get_precision
 from .quantization import inspect as packed_formats
@@ -49,9 +49,12 @@ class Opened:
     base: ModelDir | None
 
     def stored(self) -> list[Tensor]:
-        """The tensors its files hold, from their headers (no weights read), a LoRA adapter's base's too: the
-        adapter's own tensors merge into the base's, so the base's size is the model's."""
+        """The tensors its files hold, from their headers (no weights read), those its adapter names in subfolders
+        too (`_apart`), and a LoRA adapter's base's: the adapter's own tensors merge into the base's, so the base's
+        size is the model's."""
         found = self.directory.source.stored(self.directory)
+        if isinstance(self.directory.source, Folder):
+            found += tensors(self.directory.path, _apart(self.directory.path, self.adapter.files))
         if self.base is not None:
             found += tensors(self.base.path, weight_files(self.base.path))
         return found
@@ -416,4 +419,13 @@ def _local(directory: Path, patterns: tuple[str, ...]) -> list[Tensor]:
     files = [
         p.name for p in sorted(directory.glob("*.safetensors")) if any(fnmatch.fnmatch(p.name, q) for q in patterns)
     ]
-    return tensors(directory, files)
+    return tensors(directory, files + _apart(directory, patterns))
+
+
+def _apart(directory: Path, patterns: Sequence[str]) -> list[str]:
+    """The safetensors files an adapter's `patterns` name in its model's subfolders (MOBIUS-1 Flash's vision tower and
+    extensions, each read on its first use), which a pull downloads and counts (`_stored`), so admission counts them
+    wherever the model comes from. A pattern without a folder ("*.safetensors") takes the top level only."""
+    nested = [q for q in patterns if "/" in q]
+    found = (p.relative_to(directory).as_posix() for p in sorted(directory.rglob("*.safetensors"))) if nested else ()
+    return [f for f in found if "/" in f and any(fnmatch.fnmatch(f, q) for q in nested)]

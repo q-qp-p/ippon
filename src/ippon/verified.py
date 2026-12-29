@@ -116,6 +116,12 @@ class Build:
     # suite` takes a verify within 10% of it as matching the record)
     distance: float | None = None
     gguf: Gguf | None = None  # a GGUF build's pinned file
+    # the GB its weights hold in memory with every part a request may load, where that is well under its download (None:
+    # about its download). A load reads the vocabulary tables' rows from the file on the CPU (admission.resident_bytes):
+    # Kettei Core at 8 bits held 3.7 GiB on an 8 GB M1 Air, with answers 0.030 from the reference against a bound of
+    # 0.037 (benchmarks/results/m1-2026-11-05-kettei). MOBIUS-1 Flash's builds held these on an M5 Pro with its vision
+    # tower and six extensions read (each on its first use), the kept prefixes left out: its 2.0 GB embedding stays
+    resident: float | None = None
 
     def __post_init__(self) -> None:
         if (self.status == "past bound") != (self.distance is not None):
@@ -138,19 +144,14 @@ class Build:
 class Model:
     """A model, its licence and its builds, the first its creator's checkpoint; and what setup and `ippon recommend`
     read of it: where setup lists it (`place`, from 0: Sqwish's own first, then the others from the better choice to
-    the lighter one, roughly, a suggestion of where to start and never shown as a score), its rank among the models a
-    new user starts with (`starter`, from 0; None for the others), and what it holds in memory at full precision
-    where that is well under its download (`resident_gb`)."""
+    the lighter one, roughly, a suggestion of where to start and never shown as a score), and its rank among the
+    models a new user starts with (`starter`, from 0; None for the others)."""
 
     name: str
     licence: str
     place: int
     builds: tuple[Build, ...]
     starter: int | None = None
-    # Kettei reads its vocabulary tables from the file on the CPU (`ippon pull kettei-core --dry-run`, M5 Pro). Kettei
-    # Core at 8 bits held 3.7 GiB on an 8 GB M1 Air, with answers 0.030 from the reference against a bound of 0.037
-    # (benchmarks/results/m1-2026-11-05-kettei). Every other model holds about its download.
-    resident_gb: float | None = None
 
 
 MODELS = (
@@ -685,7 +686,6 @@ MODELS = (
         "Strands-Decider-E2B",
         APACHE,
         place=22,
-        resident_gb=3.8,
         builds=(
             Build(
                 "StrandsAgents/strands-decider-E2B-gemma4-v2-2611@eca68159a790d1e7ff93559d166dc3fbe24d5975",
@@ -694,6 +694,7 @@ MODELS = (
                 "0.0031 mean TV (max 0.025, 180/180 top-1) against the creator's bf16 golden vectors; "
                 "prompts verified (430 of 430)",
                 name="strands-e2b:bf16",
+                resident=3.8,
             ),
         ),
     ),
@@ -701,7 +702,6 @@ MODELS = (
         "Strands-Decider-E4B",
         APACHE,
         place=13,
-        resident_gb=8.0,
         builds=(
             Build(
                 "StrandsAgents/strands-decider-E4B-gemma4-v2-2611@1717bca732ba4ef8c8c531fbc9875fafaf858811",
@@ -710,6 +710,7 @@ MODELS = (
                 "0.0037 mean TV (max 0.024, 90/90 top-1) against the creator's bf16 golden vectors; "
                 "prompts verified (430 of 430)",
                 name="strands-e4b:bf16",
+                resident=8.0,
             ),
         ),
     ),
@@ -717,7 +718,6 @@ MODELS = (
         "Strands-Decider-12B",
         APACHE,
         place=10,
-        resident_gb=21.8,
         builds=(
             Build(
                 "StrandsAgents/strands-decider-12B-gemma4-v2-2611@41d5dc0d20a4deb2835690eb7529ee92463f6c9f",
@@ -726,6 +726,7 @@ MODELS = (
                 "0.0039 mean TV (max 0.034, 89/90 top-1, up to 32.7K tokens) against the creator's bf16 "
                 "golden vectors; prompts verified (430 of 430)",
                 name="strands-12b:bf16",
+                resident=21.8,
             ),
         ),
     ),
@@ -771,6 +772,7 @@ MODELS = (
                 "verified",
                 "0.0045, bound 0.028. Images, videos and PDFs 0.029, bound 0.077. Extensions 0.025, bound 0.083",
                 name="mobius-1-flash:bf16",
+                resident=15.8,
                 media=(("images", "verified"), ("videos", "verified")),
                 reference="mobius/mobius-1-flash.json.gz",
             ),
@@ -785,6 +787,7 @@ MODELS = (
                     "and videos 0.027 from them, bound 0.077. Extensions 0.111, bound 0.083"
                 ),
                 name="mobius-1-flash:fp8",
+                resident=9.1,
                 media=(("images", "verified"), ("videos", "verified")),
                 reference="mobius/mobius-1-flash-fp8.json.gz",
                 distance=0.147,
@@ -799,6 +802,7 @@ MODELS = (
                     "PDFs 0.19 and videos 0.090 from them, bound 0.077. Extensions 0.070, bound 0.083"
                 ),
                 name="mobius-1-flash:int4",
+                resident=6.3,
                 media=(("images", "past bound"), ("videos", "past bound")),
                 reference="mobius/mobius-1-flash-int4.json.gz",
             ),
@@ -809,7 +813,6 @@ MODELS = (
         KETTEI,
         place=0,
         starter=0,
-        resident_gb=7.6,
         builds=(
             Build(
                 "Sqwish/Kettei-Core@5a9821633c8bb15b92b677d368083ec04720d164",
@@ -817,6 +820,7 @@ MODELS = (
                 "verified",
                 "0.0109, bound 0.037",
                 name="kettei-core:bf16",
+                resident=7.6,
                 reference="kettei/kettei-core.json.gz",
             ),
         ),
@@ -826,7 +830,6 @@ MODELS = (
         KETTEI,
         place=1,
         starter=1,
-        resident_gb=1.8,
         builds=(
             Build(
                 "Sqwish/Kettei-Dot@a8ef982f8736cbac710899810f87bb53668be6d1",
@@ -834,6 +837,7 @@ MODELS = (
                 "verified",
                 "0.0048, bound 0.032 (bf16 0.043, past it)",
                 name="kettei-dot:bf16",
+                resident=1.8,
                 reference="kettei/kettei-dot.json.gz",
             ),
         ),

@@ -166,11 +166,9 @@ class Named:
 
     @property
     def resident(self) -> float:
-        """The GB its weights hold in memory as published: its model's `resident_gb` at full precision where verified.py
-        gives one, else its weights' size."""
-        if self.entry.resident_gb is not None and self.tag in FULL:
-            return self.entry.resident_gb
-        return self.size
+        """The GB its weights hold in memory as published: its build's `resident` where verified.py gives one, else its
+        weights' size."""
+        return self.build.resident if self.build.resident is not None else self.size
 
     @property
     def low_bit(self) -> bool:

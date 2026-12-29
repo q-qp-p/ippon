@@ -3,8 +3,14 @@ down to quantized weights."""
 
 from __future__ import annotations
 
+import json
+import struct
+from pathlib import Path
+
 import pytest
 
+from ippon import locate
+from ippon.adapters.mobius import FORMAT_ID
 from ippon.admission import admit, resident_bytes
 from ippon.errors import InsufficientMemory
 from ippon.names import smaller_build
@@ -59,3 +65,27 @@ def test_a_precision_that_does_not_fit_is_refused_naming_what_fits() -> None:
     # a refusal names the creator's smaller build of a named model (d1-2B's Q8_0 file), else where builds are listed
     assert smaller_build("LiquidAI/d1-2B").endswith("ippon pull d1-2b:q8_0.")
     assert "ippon recommend" in smaller_build("/a/folder/of/weights")
+
+
+def test_the_weights_an_adapter_reads_from_subfolders_count_wherever_the_model_comes_from(tmp_path: Path) -> None:
+    """MOBIUS-1 Flash keeps its vision tower and extensions in subfolders, read on their first use: a folder's check
+    and a load's estimate count them, as a pull does what it downloads, and nothing else under the folder. A 16 GB
+    Mac's server that left them out answered text, then refused every picture and extension."""
+
+    def tensor(file: str, name: str) -> None:
+        path = tmp_path / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        header = json.dumps({name: {"dtype": "F16", "shape": [4, 4], "data_offsets": [0, 32]}}).encode()
+        path.write_bytes(struct.pack("<Q", len(header)) + header + bytes(32))
+
+    (tmp_path / "config.json").write_text("{}")
+    (tmp_path / "decision_config.json").write_text(json.dumps({"format_id": FORMAT_ID}))
+    for file, name in [
+        ("model.safetensors", "text"),
+        ("vision/model.safetensors", "vision"),
+        ("extensions/box/heads.safetensors", "box"),
+        ("checkpoint-1/model.safetensors", "stray"),  # not one of the adapter's files
+    ]:
+        tensor(file, name)
+    assert sorted(t.name for t in locate.inspect(str(tmp_path), metadata_only=True).stored) == ["box", "text", "vision"]
+    assert locate.estimate(tmp_path) == 3 * 16 * 2
