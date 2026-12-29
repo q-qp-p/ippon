@@ -56,7 +56,7 @@ needs it.
 | `{"type": "box", "instructions": "The bison"}` | where the target is in the state's one image, or `"at": 1.5` seconds into its video | `box` (`top`, `bottom`, `left`, `right`, 0 to 1), `confidence`, and with `at` also `time` and `visible` |
 | `{"type": "track", "instructions": "The red ball", "rate": 2}` | where the target is through the state's one video, `rate` 1 (the default) or 2 moments a second | `track`, which gives the `time`, `box`, `confidence` and `visible` (P that it is in view) of each moment |
 
-- `over` names the keys of an object state that a span, extract or relation question reads.
+- `over` names the keys of an object state whose spans a span question returns. The model reads the whole state.
 - `roles` on the request says what each key of an object state holds, `user`, `context` or `answer`. A verify question
   needs one `answer` key and one or more `context` keys.
 - `head` and `tail` are text in the state, or `{"text", "start", "end", "key"}` objects that say where it is.

@@ -335,11 +335,19 @@ def own_build(model: str | Path, precision: str) -> tuple[str | Path, str]: ...
 def own_build(model: str | Path, precision: str) -> tuple[str | Path, str]:
     """`model` at `precision`, as the name and precision that load it: a short name of a family whose creator
     publishes a build of that width (q8 or q4, `own_builds`) as FAMILY:q8 or FAMILY:q4 as published, so ippon never
-    quantizes what its creator already did (nemotron at q4 loads NVIDIA's NVFP4 build); anything else as given."""
-    family = str(model).strip().lower().partition(":")[0]
-    if isinstance(model, str) and is_name(model) and own_builds(family, precision):
-        return f"{family}:{precision}", "auto"
-    return model, precision
+    quantizes what its creator already did (nemotron at q4 loads NVIDIA's NVFP4 build); anything else as given. A
+    tag the family lacks is UnsupportedModel, naming the closest (`find`), and a build of another width named outright
+    (mobius-1-flash:q8 at q4) InvalidRequest, never swapped for the other build."""
+    family, _, tag = str(model).strip().lower().partition(":")
+    if not (isinstance(model, str) and is_name(model) and own_builds(family, precision)):
+        return model, precision
+    if tag and tag != precision:
+        bits = TAGS[find(str(model))[0].tag].bits  # None for a full-precision build, which the width shortens
+        if bits is not None and bits != OWN_WIDTHS[precision]:
+            raise InvalidRequest(
+                f"{model} is the {bits}-bit build, and precision asks for {precision}: give one of them"
+            )
+    return f"{family}:{precision}", "auto"
 
 
 def named_precision(model: str | Path, precision: str) -> str:

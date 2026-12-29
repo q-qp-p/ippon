@@ -113,6 +113,10 @@ def test_each_question_type_is_parsed_in_the_callers_order() -> None:
         ({"questions": {"q": {"type": "text", "unit": "EUR"}}}, '"unit" belongs to a number'),
         ({"questions": {"q": {"type": "box", "max": 4}}}, '"max" belongs to boxes'),
         ({"questions": {"q": {"type": "boxes", "max": 0}}}, '"max" belongs to boxes'),
+        (
+            {"questions": {"q": {"type": "extract", "instructions": "The total?", "over": "notes"}}},
+            '"over" belongs to span',
+        ),
         ({"questions": {"q": {"type": "number", "step": 1}}}, '"step" needs a "range"'),
         ({"questions": {"q": {"type": "date", "range": [0, 1]}}}, "an estimate is"),
         ({"questions": {"q": {"type": "number", "range": [10, 0]}}}, "runs low to high"),

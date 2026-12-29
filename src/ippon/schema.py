@@ -162,7 +162,7 @@ QUESTION: dict[str, Any] = {
         "locale": {"type": "string", "description": "extract only: the BCP 47 language its numbers and dates use."},
         "over": {
             "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}],
-            "description": "span, extract and relation only: the keys of an object state it is about.",
+            "description": "span only: the keys of an object state whose spans it returns.",
         },
         "head": {
             "anyOf": [{"type": "string"}, {"type": "object"}],
@@ -280,7 +280,7 @@ class Question:
     full_input: bool = False  # require_full_input: never answered from cut input
     value: str | None = None  # an extract's: text, number or date
     locale: str | None = None  # an extract's numbers' and dates' language
-    over: tuple[str, ...] = ()  # the keys of an object state a span, extract or relation is about
+    over: tuple[str, ...] = ()  # the keys of an object state whose spans a span question returns
     head: Any = None  # a relation's entities: a string, or {text, start, end, key}
     tail: Any = None
     at: float | None = None  # a box's moment of the state's video, in seconds
@@ -718,7 +718,7 @@ def _extension_fields(qid: str, kind: str, body: Mapping[str, Any]) -> dict[str,
         if not isinstance(body["locale"], str) or not body["locale"].strip():
             raise InvalidRequest(f"{qid}: locale is a BCP 47 tag, such as de or en-US")
         out["locale"] = body["locale"]
-    if only("over", "span", "extract", "relation"):
+    if only("over", "span"):  # as the creators' code reads it: which keys' spans come back
         over = body["over"]
         keys = [over] if isinstance(over, str) else over
         if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and k for k in keys):

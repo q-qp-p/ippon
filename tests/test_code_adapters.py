@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 from pathlib import Path
@@ -18,6 +19,7 @@ from ippon.adapter import AdapterBase, Hidden
 from ippon.adapters.d3 import D3Format
 from ippon.adapters.mobius import IMAGE, MobiusFormat
 from ippon.adapters.mobius_extensions import EXTENSIONS, Extension
+from ippon.adapters.mobius_values import normalize
 from ippon.adapters.perplexity import (
     DEFAULT_MAX_LENGTH,
     MARKER,
@@ -31,7 +33,7 @@ from ippon.adapters.perplexity import (
 )
 from ippon.arch.common import media_of
 from ippon.arch.qwen35 import places
-from ippon.errors import ContextTooLong, DecisionError, UnsupportedModel
+from ippon.errors import ContextTooLong, DecisionError, InvalidRequest, UnsupportedModel
 from ippon.media.qwen import ImageConfig, QwenImages
 from ippon.model_dir import ModelDir
 from ippon.readout import CODE_ROWS, CodeReadout
@@ -267,6 +269,19 @@ def test_a_mobius_set_answers_as_its_creators_server_gives_it() -> None:
     }
     assert response["sets"]["issues"]["selected"] == ["damage", "missing"]
     assert response["thresholds"] == {"issues": 0.5}
+    # a question with the name of a set's option would lose one of the two answers: refused, whichever comes first
+    questions = (*request.questions, dataclasses.replace(request.questions[0], id="issues.damage"))
+    for order in (questions, questions[::-1]):
+        with pytest.raises(InvalidRequest, match=r"issues\.damage: two answers"):
+            fmt.render(dataclasses.replace(request, questions=order))
+
+
+def test_a_mobius_value_reads_as_its_creators_code_reads_it() -> None:
+    """A number in a locale's marks reads as vllm-sr's normalizer reads it, and one written with an exponent past the
+    28 digits a decimal holds, where that code raises, reads whole."""
+    assert normalize("number", "1.234,50 €", "de") == {"value": "1234.50", "unit": "€", "ambiguous": False}
+    assert (normalize("number", "1.50e2", "en") or {}).get("value") == "150"
+    assert (normalize("number", "3e100", "en") or {}).get("value") == "3" + "0" * 100
 
 
 def distinct(pictures: list[dict[str, Any]]) -> list[dict[str, Any]]:

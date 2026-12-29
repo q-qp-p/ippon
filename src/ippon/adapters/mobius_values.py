@@ -144,7 +144,7 @@ def parse_number(text: str, locale: str | None = None) -> dict[str, Any] | None:
     if power:
         value = value.scaleb(power)
         if value == value.to_integral_value():
-            value = value.quantize(Decimal(1))
+            value = value.to_integral_value()  # as the creator's quantize(Decimal(1)), which raises past 28 digits
     if negative:
         value = -value
     unit = " ".join(x for x in (before, after) if x) or None

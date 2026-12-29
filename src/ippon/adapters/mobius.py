@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -407,6 +408,7 @@ class MobiusFormat(FormatBase):
     def render(self, request: Request) -> Rendering:
         if request.state is None:
             raise InvalidRequest("the state is a string, an object or an array")
+        named_once(request)
         if request.images or request.videos:
             asks_about = {f"<image:{i}>" for i in range(1, len(request.images) + 1)}
             asks_about |= {f"<video:{i}>" for i in range(1, len(request.videos) + 1)}
@@ -807,6 +809,20 @@ def check_video(group: Sequence[Question], placed: Placed) -> tuple[str, Any]:
     if q.type == "box" and q.at is not None and not q.at < video.duration:
         raise InvalidRequest(f"{q.id}: at must be within the video's {video.duration:.3f} s")
     return anchor, video
+
+
+def named_once(request: Request) -> None:
+    """InvalidRequest for two answers the response would give one name: a set's options answer as "<set>.<option>"
+    beside the other questions (`MobiusFormat.respond`), so a question named "issues.damage" and a set "issues" with
+    the option "damage" would leave one answer."""
+    names = Counter(
+        f"{q.id}.{o}" if q.type == "set" else q.id
+        for q in request.questions
+        for o in (q.options if q.type == "set" else [""])
+    )
+    twice = [name for name, n in names.items() if n > 1]
+    if twice:
+        raise InvalidRequest(f"{twice[0]}: two answers would have this name (a set's options answer as <set>.<option>)")
 
 
 def check_text(q: Question, request: Request, placed: Placed) -> None:

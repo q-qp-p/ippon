@@ -199,6 +199,11 @@ def test_a_name_carries_its_precision_but_a_creators_build_keeps_its_own() -> No
     )
     assert names.find("d1-2b:q4")[0].name == "d1-2b:q4_0"  # Liquid's own Q4_0 file
     assert names.own_build("kettei-core", "q4") == ("kettei-core", "q4")  # no 4-bit build of its own: quantized here
+    # a build named outright is never swapped for another width's, and a tag the family lacks is named as such
+    with pytest.raises(InvalidRequest, match="mobius-1-flash:q8 is the 8-bit build, and precision asks for q4"):
+        names.own_build("mobius-1-flash:q8", "q4")
+    with pytest.raises(UnsupportedModel):
+        names.own_build("mobius-1-flash:no_such_build", "q4")
     assert (
         names.find("d3-mini:q8")[0].kind == "safetensors"
     )  # Ollama's MXFP8 past bound: ippon quantizes the checkpoint
