@@ -79,6 +79,8 @@ EXTRAS: tuple[tuple[str, str, str, str | None], ...] = (
     ("d1-omni-2b:bf16", "d1/d1-omni-2B-typed.json.gz", "typed", None),
     ("nemotron:nvfp4", "nemotron/decision-8b-nvfp4.json.gz", "own-weights", None),
     ("nemotron:bf16", "nemotron/decision-8b-throughput.json.gz", "throughput", THROUGHPUT),
+    ("mobius-1-flash:bf16", "mobius/mobius-1-flash-media.json.gz", "media", None),
+    ("mobius-1-flash:bf16", "mobius/mobius-1-flash-extensions.json.gz", "extensions", None),
 )
 # every named build ippon downloads from the Hub (an Ollama build needs Ollama's own pull) with a reference
 # (verified.py), and the EXTRAS

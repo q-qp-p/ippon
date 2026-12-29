@@ -110,6 +110,10 @@ is imported or run by ippon.
   transformers' Qwen2VLImageProcessor, Qwen3_5VisionModel and get_rope_index, Apache License 2.0.
 - vllm-sr d3 (src/ippon/adapters/d3.py): the prompt and code readout of vllm-sr's d3_runtime and d3_format,
   Apache License 2.0.
+- vllm-sr MOBIUS-1 Flash (src/ippon/adapters/mobius.py, mobius_extensions.py, mobius_typed.py, mobius_values.py,
+  src/ippon/media/mobius.py): the prompt, network, code readout and temperatures, the six extensions' adapters and
+  answers, the span, box and track readings, the value normalizer (a port of mobius_values.py) and the image, video
+  and PDF reading of the mobius_*.py files in vllm-sr's model repository, Apache License 2.0.
 - Torchcast Decision (src/ippon/adapters/torchcast.py, src/ippon/rounds.py): the prompt (render.py, format
   jev_render_v3), its cut to the prompt budget, its rounds for a wide choice (model.py) and the letter readout of
   Torchcast AI's torchcast_decision serving package, Apache License 2.0.

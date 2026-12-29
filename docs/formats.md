@@ -2,7 +2,8 @@
 
 ippon runs decision models at full precision (BF16, FP16, FP32) or 8-bit by default. It loads 4-bit, 5-bit, 6-bit and
 FP4 builds only when you ask for one, and every such load warns how far the model drifts from its creator's answers.
-ippon's accuracy claims and speed charts are for full precision and 8-bit only.
+ippon's accuracy claims and speed charts are for full precision, 8-bit and the 4-bit builds that creators publish
+themselves, such as `mobius-1-flash:q4`.
 
 ## Run a model below 8 bits
 
@@ -15,6 +16,8 @@ drift warning.
 To run a model below 8 bits, ask for it in one of these ways.
 
 1. Add `:q4` or `:q6` to a model name, as in `kettei-core:q4`. ippon quantizes the full-precision build as it loads.
+   When the creator publishes a 4-bit build, `:q4` loads that build as it is published, as in `mobius-1-flash:q4`.
+   The table below gives the drift of each build.
 2. Give `--precision q4` or `--precision q6`, or `precision="q4"` in Python.
 3. Give the name of a low-bit build that `ippon pull --list` shows, as in `d3-mini:nvfp4`.
 4. Give the folder, Hub id, GGUF file or `ollama://` tag of a low-bit build.
