@@ -72,6 +72,12 @@ def test_the_starter_requests_lint_clean_and_lint_names_each_problem_and_what_to
         assert question == wanted
         assert says in message
     assert "not a System One request" in lint({"questions": {}})[0].message
+    # a verify takes no instructions (parse_request refuses them), so lint never asks for them
+    verify = {
+        "state": {"answer": "Rome", "docs": "Rome is the capital of Italy."},
+        "questions": {"g": {"type": "verify"}},
+    }
+    assert lint({**verify, "roles": {"answer": "answer", "docs": "context"}}) == []
 
 
 def test_a_catch_all_counts_however_it_is_written() -> None:

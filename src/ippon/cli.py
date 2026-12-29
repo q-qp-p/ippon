@@ -585,9 +585,21 @@ def readable(answer: Mapping[str, Any], colour: bool = False, ms: float | None =
     (a choice with every option's probability, a score with its nearest level named), then what was read and, given
     `ms`, how long the answer took. With
     `colour` the answers stand out as they do in `serve`'s log: each in the accent of what is settled, the rest dim,
-    and a question under its `unsure_below` in the accent of what to do next."""
-    rows = []
+    and a question under its `unsure_below` in the accent of what to do next. A set (MOBIUS's, whose options answer as
+    "<set>.<option>" nouls) is one line, the options it selected at its threshold, and a question's spans follow it."""
+    sets, spans = answer.get("sets", {}), answer.get("spans", {})
+    option_of = {f"{name}.{o}": name for name, found in sets.items() for o in found["probabilities"]}
+    rows: list[tuple[str, str]] = []
     for qid, a in answer.get("answers", {}).items():
+        if qid in option_of:
+            name = option_of[qid]
+            if name in (q for q, _ in rows):
+                continue
+            found, over = sets[name], answer.get("thresholds", {}).get(name)
+            chosen = ", ".join(f"{o} {terminal.percent(found['probabilities'][o])}" for o in found["selected"])
+            note = terminal.styled(f"  (over {terminal.percent(over)})", colour, "2") if over is not None else ""
+            rows.append((name, terminal.styled(chosen or "none", colour, "1", "mint") + note))
+            continue
         said = terminal.styled(terminal.said(a), colour, "1", "mint")
         if "choice" in a:  # the runners-up too, here where a line can hold them
             ranked = sorted(a["probabilities"].items(), key=lambda kv: -kv[1])
@@ -595,6 +607,11 @@ def readable(answer: Mapping[str, Any], colour: bool = False, ms: float | None =
             more = f", {len(ranked) - 4} more" if len(ranked) > 4 else ""
             said += terminal.styled(f"  ({others}{more})", colour, "2") if others else ""
         rows.append((qid, said))
+        for span in spans.get(qid, ()):  # a span's or a verify's places in the state
+            text = json.dumps(span.get("text"), ensure_ascii=False)
+            where = f" in {span['key']}" if span.get("key") else ""
+            sure = f" {terminal.percent(span['probability'])}" if "probability" in span else ""
+            rows.append(("", terminal.styled(f"  {span.get('label', '')} {text}{where}{sure}", colour, "2")))
     width = max((len(q) for q, _ in rows), default=0)
     unsure = set(answer.get("unsure", ()))  # asked for with unsure_below: the ones to send on
     flag = terminal.styled("  (unsure)", colour, "amber")
@@ -634,7 +651,9 @@ def _states(args: argparse.Namespace, body: Any) -> int:
     # options apply to each line as they do to one decision; the request's media too (a reference photo every line
     # is compared with), unless a line gives that field itself, as MCP's decide takes them
     template = {k: v for k, v in body.items() if k != "state"}
-    parse_request(template)  # questions no line can be asked cost no download and no load
+    # questions no line can be asked cost no download and no load; roles name keys of each line's object state
+    roles = template.get("roles")
+    parse_request(template | ({"state": dict.fromkeys(roles, "")} if isinstance(roles, dict) else {}))
     ids: dict[int, Any] = {}
     bodies: dict[int, dict[str, Any]] = {}
     failed: dict[int, DecisionError] = {}

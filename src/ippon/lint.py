@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .errors import ContextTooLong, InvalidRequest
-from .schema import ANCHOR, BY_ANCHOR, Question, check_anchors, parse_request
+from .schema import ANCHOR, BY_ANCHOR, NO_INSTRUCTIONS, Question, check_anchors, parse_request
 
 CATCH_ALLS = frozenset(
     {
@@ -149,6 +149,8 @@ def against(decider: Any, body: Any) -> tuple[list[Finding], dict[str, Any]]:
 
 def _instructions(q: Question) -> list[Finding]:
     text = q.instructions
+    if q.type in NO_INSTRUCTIONS:  # a verify or a relation is asked in its roles, head and tail
+        return []
     if text is None or (isinstance(text, str) and not text.strip()):
         example = "Is the customer asking for money back?" if q.type == "noul" else "Which team should handle this?"
         return [Finding(q.id, f"no instructions: write the question the model answers, in full ('{example}')")]

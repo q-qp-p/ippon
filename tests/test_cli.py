@@ -181,6 +181,24 @@ def test_a_misused_command_exits_3_with_invalid_request_before_any_model_loads(
         assert json.loads(captured.out)["error"]["type"] == "invalid_request"
 
 
+def test_a_request_with_roles_asks_each_line_of_states(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--states asks every line a request whose roles name the keys of the lines' object states: the request without
+    its state is no invalid request, so the command goes on to load the model (none here)."""
+    monkeypatch.chdir(tmp_path)
+    verify = {"state": {"answer": "Rome", "docs": "Rome is the capital of Italy."}}
+    request = {
+        **verify,
+        "roles": {"answer": "answer", "docs": "context"},
+        "questions": {"grounded": {"type": "verify"}},
+    }
+    (tmp_path / "request.json").write_text(json.dumps(request))
+    (tmp_path / "lines.jsonl").write_text(json.dumps(verify) + "\n")
+    main(["decide", str(tmp_path / "none"), "request.json", "--states", "lines.jsonl", "--json"])
+    assert json.loads(capsys.readouterr().out)["error"]["type"] != "invalid_request"
+
+
 def test_every_listed_command_explains_itself_and_its_examples_use_options_it_takes(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -342,6 +360,27 @@ def test_decide_reads_for_a_person_at_a_terminal() -> None:
     # a request the server answered before: nothing was read, so its time is said as a repeat's
     repeat = {**answer, "diagnostics": {"repeat": True}}
     assert readable(repeat, ms=1.2).splitlines()[-1] == "(same request as before: same answer, 1 ms)"
+    # MOBIUS's set is one line, what it selected at its own threshold, not a yes for each option over 0.5; and a span
+    # question's spans follow it
+    mobius = {
+        "answers": {
+            "issues.damage": {"type": "noul", "noul": 0.97},
+            "issues.missing": {"type": "noul", "noul": 0.62},
+            "names": {"type": "span", "noul": 0.99},
+        },
+        "sets": {"issues": {"selected": ["damage"], "probabilities": {"damage": 0.97, "missing": 0.62}}},
+        "spans": {
+            "names": [
+                {"label": "person", "text": "Jana Novak", "start": 0, "end": 10, "key": "from", "probability": 0.99}
+            ]
+        },
+        "thresholds": {"issues": 0.9, "names": 0.5},
+    }
+    assert readable(mobius).splitlines() == [
+        "issues  damage 97.0%  (over 90.0%)",
+        "names   a span 99.0%",
+        '          person "Jana Novak" in from 99.0%',
+    ]
 
 
 def test_every_named_hub_build_is_pinned_to_the_commit_it_was_verified_at() -> None:

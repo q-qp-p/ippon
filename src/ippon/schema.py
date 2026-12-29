@@ -70,6 +70,7 @@ QUESTION_TYPES: tuple[QuestionType, ...] = (
     "noul", "choice", "score", "text", "number", "date", "box", "boxes", "set", "extract", "span", "verify",
     "relation", "track",
 )  # fmt: skip
+NO_INSTRUCTIONS = ("verify", "relation")  # question types whose creator's code asks nothing in words
 # the typed question types, which take no criteria
 TYPED_TYPES = ("text", "number", "date", "box", "boxes", "extract", "verify", "relation", "track")
 # the kinds (`Question.kind`) only some models answer (`Format.typed`)
@@ -619,7 +620,7 @@ def _parse_question(qid: object, body: object) -> Question:
     if kind not in QUESTION_TYPES:
         raise InvalidRequest(
             f"{qid}: 'type' must be noul (yes or no), choice (one of named options), score (a level on a scale), or "
-            "for a model trained for them text, number, date, box, boxes or set"
+            f"for a model trained for them {', '.join(QUESTION_TYPES[3:-1])} or {QUESTION_TYPES[-1]}"
         )
     instructions = body.get("instructions")
     criteria = body.get("criteria")
@@ -634,7 +635,7 @@ def _parse_question(qid: object, body: object) -> Question:
     else:
         pairs = ()
     typed = _typed_fields(qid, kind, body)
-    if kind in ("verify", "relation") and instructions is not None:
+    if kind in NO_INSTRUCTIONS and instructions is not None:
         raise InvalidRequest(f"{qid}: a {kind} question takes no instructions")
     if kind in ("box", "track", "extract") and instructions in (None, "", {}, []):
         raise InvalidRequest(f"{qid}: a {kind} question needs instructions")

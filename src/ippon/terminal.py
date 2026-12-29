@@ -77,6 +77,20 @@ def said(answer: Mapping[str, Any]) -> str:
         return f"{edges} {percent(answer['confidence'])}"
     if kind == "boxes":
         return f"{'at least ' if answer['at_least'] else ''}{answer['count']} found"
+    if kind == "extract":  # MOBIUS's: the value read from the state, as normalized, else as written
+        if answer.get("value") is None and answer.get("text") is None:
+            return f"nothing {percent(1 - answer['found'])}"
+        value = answer["value"] if answer.get("value") is not None else json.dumps(answer["text"], ensure_ascii=False)
+        return f"{value} {percent(answer['found'])}"
+    if kind == "verify":
+        return f"supported {percent(answer['noul'])}"
+    if kind == "span":  # its spans are listed apart
+        return f"a span {percent(answer['noul'])}"
+    if kind == "relation":
+        return f"{answer['relation']} {percent(answer['confidence'])}"
+    if kind == "track":
+        seen = sum(m["visible"] >= 0.5 for m in answer["track"])
+        return f"in view at {seen} of {len(answer['track'])} moments"
     if kind == "noul":
         p = float(answer["noul"])
         return f"yes {percent(p)}" if p >= 0.5 else f"no {percent(1 - p)}"
