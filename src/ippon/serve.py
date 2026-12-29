@@ -216,8 +216,8 @@ class _Job:
 
 class Models:
     """The models a server answers for, loaded within `budget` bytes (None: no limit). Only the model thread loads,
-    unloads and answers with them. When `enforce_memory` is true, the server also sets MLX's process-wide memory and
-    cache limits to `budget` and aborts forward passes whose active GPU memory exceeds `budget`."""
+    unloads and answers with them. When `enforce_memory` is true, the server also sets MLX's process-wide memory
+    limit to `budget` and aborts forward passes whose active GPU memory exceeds `budget`."""
 
     def __init__(self, models: Sequence[Model], budget: int | None = None, *, enforce_memory: bool = False):
         if not models or len({m.name for m in models}) != len(models):
@@ -732,14 +732,11 @@ class Batcher:
 
     def _run(self) -> None:
         budget = self.models.budget if self.models.enforce_memory else None
-        prev_limits: tuple[int, int] | None = None
-        if budget is not None:
-            # Cap MLX's allocator and Metal's free buffer cache to the server budget (default MLX allows 1.5x working
-            # set) and restore the previous limits when this server exits.
-            prev_limits = (
-                mx.set_memory_limit(budget),
-                mx.set_cache_limit(min(budget, max(budget // 4, 256 << 20))),
-            )
+        # Cap MLX's allocator to the server budget (default MLX allows 1.5x working set) and restore the previous limit
+        # when this server exits. The free buffer cache stays as each load sets it (residency.pin, at most 1 GiB): a
+        # quarter of the budget instead (7.8 GiB on a 48 GB M5 Pro) timed MOBIUS-1 Flash within 1% on single requests,
+        # 50 questions, images and 16 clients, and held 6.8 GiB more.
+        prev_limit = mx.set_memory_limit(budget) if budget is not None else None
         try:
             self._loop()
         finally:
@@ -747,9 +744,8 @@ class Batcher:
                 self._closing.set()
             self._abandon(None)
             self.models.close()
-            if prev_limits is not None:
-                mx.set_memory_limit(prev_limits[0])
-                mx.set_cache_limit(prev_limits[1])
+            if prev_limit is not None:
+                mx.set_memory_limit(prev_limit)
 
     def _answer(self, decider: Decider, jobs: list[_Job]) -> None:
         started = [job for job in jobs if self._start(job)]  # not cancelled while waiting

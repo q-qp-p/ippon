@@ -44,6 +44,10 @@
   adapter reads from subfolders, such as MOBIUS-1 Flash's vision tower and extensions, as `pull` already did. A
   server on a 16 GB Mac loaded `mobius-1-flash:fp8` from a folder, answered text, and then refused every image and
   extension. It now refuses that build when it starts.
+- **`ippon serve` holds less memory** - A server kept up to a quarter of its memory budget as freed GPU buffers, 7.8
+  GiB on a 48 GB Mac. It now keeps at most 1 GiB, as a model loaded in Python does. On MOBIUS-1 Flash at BF16 the
+  server held 15.3 GiB in place of 22.1 GiB, with single requests, 50 questions, images and 16 clients within 1% of
+  their earlier times.
 - **PDFs** - Send a PDF where an image goes, in Python, from the command line (`--image scan.pdf`), through MCP or to
   `ippon serve` (`data:application/pdf`). ippon renders each page as an image 1,280 pixels on its longer side, with
   its forms and notes, as vllm-sr's MOBIUS code renders a page. A model that reads images then reads the pages in
