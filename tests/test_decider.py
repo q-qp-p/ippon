@@ -472,6 +472,20 @@ def test_an_identical_request_is_answered_again_without_reading_it() -> None:
     assert Answers.key(rendering, d.chunk, d.strategy) != Answers.key(
         dataclasses.replace(rendering, request=asked), d.chunk, d.strategy
     )
+    # so do the fields read after the model (a set's threshold, a span's `over`) and the state's roles, same tokens
+    for changed in (
+        dataclasses.replace(
+            rendering.request,
+            questions=(
+                dataclasses.replace(rendering.request.questions[0], threshold=1.0),
+                *rendering.request.questions[1:],
+            ),
+        ),
+        dataclasses.replace(rendering.request, roles=(("ticket", "context"),)),
+    ):
+        assert Answers.key(rendering, d.chunk, d.strategy) != Answers.key(
+            dataclasses.replace(rendering, request=changed), d.chunk, d.strategy
+        )
     off, off_model = decider()
     off.systemone(REQUEST)
     read = off_model.tokens_read

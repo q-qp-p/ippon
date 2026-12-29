@@ -60,6 +60,10 @@
   memory, bit for bit. ippon keeps prefixes of 1,024 tokens or more, in its cache folder, readable only by you, in at
   most 16 GB or 1/4 of the free disk space. `--prefix-disk 0` or `Decider.load(..., prefix_disk=0)` turns it off, and
   `ippon remove all` deletes the files ([architecture.md](docs/architecture.md#kept-prefixes-on-disk-prefix_filespy)).
+- **A changed request gets its own answer** - ippon answers a repeated request from the answers it keeps. It kept
+  them by each question's name, type, instructions and options, so a request that changed only a field that ippon
+  reads after the model, such as a set's `threshold`, got the earlier answer. ippon now keeps them by every field of
+  every question, the state and its roles.
 - **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as
   a WebM that a browser recorded, a little differently from Liquid's processor (28.565 frames a second instead of
   28.568 on the reference clip), and a new install on Python 3.12 or later took it. ippon now requires PyAV below 19,

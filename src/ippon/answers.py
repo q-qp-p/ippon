@@ -4,9 +4,10 @@ it.
 Agents send the same request again and again (a command check for `git status`, the same file read twice, the same
 question about a transcript that hasn't changed), and a model's answer to the same prompt is the same, so ippon keeps
 the last answers it gave, keyed by what the model reads: each prompt's tokens and readouts as the format rendered them
-(an image or a clip is in its placeholders' digest), each question's id, type and options with the request's
-model name and `unsure_below`, which shape the response, and how the decider reads it (its chunk and strategy, which
-round differently). A request answered in rounds (a choice wider than one pass) is read each time, and so is one
+(an image or a clip is in its placeholders' digest), each question whole (a set's threshold, a span's `over` and an
+extract's locale shape the answer after the model reads it), the request's roles, its state (what a span's offsets
+point into), model name and `unsure_below`, and how the decider reads it (its chunk and strategy, which round
+differently). A request answered in rounds (a choice wider than one pass) is read each time, and so is one
 with a spoken question, since its answer holds the question and so the clip (about 320 KB for ten seconds). The
 answers are
 cleared when the model changes what it computes in, and when it unloads. On by default in `Decider.load` and every
@@ -50,7 +51,9 @@ class Answers:
         what = repr(
             (
                 [(p.tokens, p.readouts, p.marks, p.groups) for p in rendering.prompts],
-                [(q.id, q.type, q.instructions, q.criteria) for q in request.questions],
+                request.questions,
+                request.roles,
+                request.state,
                 request.model,
                 request.unsure_below,
                 rendering.cuts,
