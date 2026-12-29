@@ -20,7 +20,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "src"))  # the catalogue, for its one order of models
 import gen_requests as requests
+
+from ippon.names import ordered_models
 
 ROOT = Path(__file__).resolve().parents[2]
 # Group, model/build, other engine, ippon engine. Runtime versions come from the selected results.
@@ -161,36 +164,10 @@ README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<mo
 # The README's memory chart: ippon beside Ollama and oMLX on the same builds, from the memory round. Kev's Ollama
 # builds are merged checkpoints that ippon does not load, so they are not the same builds and stay out
 MEMORY_CAMPAIGNS = ("m5pro-2026-11-19-memory",)
-# JevBench's headline Capability Score (https://benchmarkheaven.com/jev-models).
-# Exact releases absent from that board follow the ranked models; older releases are not substitutes.
-README_ORDER = (
-    "Jeff-1.1-Medium",  # 81.9
-    "pplx-decider v1.2 (27B)",  # 80.8
-    "H2O-Lightning-4B",  # 80.8, v2.0
-    "Nemotron 3.5 Decision 8B",  # 79.8, BF16
-    "MOBIUS-1 Flash",  # 79.1
-    "GLiDE 9B",  # 78.6
-    "Strands-Decider-12B",  # 78.4
-    "Torchcast Decision 4B",  # 77.5, v1.3
-    "Jeff-1.1-Qwen-4B",  # 77.3
-    "Clef (27B)",  # 75.3
-    "d3-flash",  # 72.5
-    "Strands-Decider-E4B",  # 72.5
-    "elephant-1",  # 70.2
-    "d3-mini",  # 68.8
-    "pplx-decider flash v1.3",  # 68.5
-    "d3.1-nano",  # 66.6
-    "Clef-Flash 9B",  # 63.8
-    "Kev-9B",  # 61.5, v2
-    "Strands-Decider-E2B",  # 60.7
-    "joey-1",  # 55.4
-    "d1-2B",  # the board's d1 is Liquid's hosted API
-    "d1-Omni-2B",
-    "GLiDE 2B",
-    "Kev-4B",  # the board's kev 4B is the earlier Qwen3-based preview
-    "Kettei Core",
-    "Kettei Dot",
-)
+# A catalogue model's name in the charts, where it differs (the charts' files are named from it)
+CHART_NAMES = {"Kev 4B": "Kev-4B", "Kev 9B": "Kev-9B", "Clef-Flash": "Clef-Flash 9B"}
+# The README's models in ippon's one order (names.ordered_models): by what they read, the newest first
+README_ORDER = tuple(CHART_NAMES.get(model.name, model.name) for model in ordered_models())
 # A model chart's panels, in order: workload, title, what each request carries, and the measure.
 PANELS = (
     ("typical", "Typical call", "~500 tokens, 3 questions", "ms"),

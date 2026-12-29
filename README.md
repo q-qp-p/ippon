@@ -460,12 +460,34 @@ Per-model timings for typical calls, repeated contexts, growing agent conversati
 | Kettei Dot | 51 ms | 14 ms | 16 ms | 46.4 req/s |
 
 <details>
-<summary><b>Jeff-1.1-Medium</b> ~1,615 ms, 69% faster than Jonathan Geuter's server</summary>
+<summary><b>Strands-Decider-E2B</b> ~75 ms, 2.9x faster than AWS Strands' server</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-jeff-1-1-medium-dark.svg">
-  <img alt="Jeff-1.1-Medium: ippon beside Jonathan Geuter's server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-jeff-1-1-medium-light.svg" width="830">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-e2b-dark.svg">
+  <img alt="Strands-Decider-E2B: ippon beside AWS Strands' server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-strands-decider-e2b-light.svg" width="830">
 </picture>
+
+</details>
+
+<details>
+<summary><b>Strands-Decider-E4B</b> ~191 ms, 2x faster than AWS Strands' server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-e4b-dark.svg">
+  <img alt="Strands-Decider-E4B: ippon beside AWS Strands' server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-strands-decider-e4b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>Strands-Decider-12B</b> ~677 ms, 34% faster than AWS Strands' server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-12b-dark.svg">
+  <img alt="Strands-Decider-12B: ippon beside AWS Strands' server on the same builds, for typical call, same context again and 16 clients at once" src="docs/assets/readme-strands-decider-12b-light.svg" width="830">
+</picture>
+
+On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned errors on 2 of its 20 requests, while ippon answered every request.
 
 </details>
 
@@ -494,14 +516,22 @@ Every workload, and the model's own throughput mode, as ippon's speed-up over ea
 </details>
 
 <details>
-<summary><b>Strands-Decider-12B</b> ~677 ms, 34% faster than AWS Strands' server</summary>
+<summary><b>GLiDE 2B</b> ~199 ms, 7x faster than Fastino's server</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-12b-dark.svg">
-  <img alt="Strands-Decider-12B: ippon beside AWS Strands' server on the same builds, for typical call, same context again and 16 clients at once" src="docs/assets/readme-strands-decider-12b-light.svg" width="830">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-glide-2b-dark.svg">
+  <img alt="GLiDE 2B: ippon beside Fastino's server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-glide-2b-light.svg" width="830">
 </picture>
 
-On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned errors on 2 of its 20 requests, while ippon answered every request.
+</details>
+
+<details>
+<summary><b>Jeff-1.1-Medium</b> ~1,615 ms, 69% faster than Jonathan Geuter's server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-jeff-1-1-medium-dark.svg">
+  <img alt="Jeff-1.1-Medium: ippon beside Jonathan Geuter's server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-jeff-1-1-medium-light.svg" width="830">
+</picture>
 
 </details>
 
@@ -516,11 +546,31 @@ On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned 
 </details>
 
 <details>
-<summary><b>Strands-Decider-E4B</b> ~191 ms, 2x faster than AWS Strands' server</summary>
+<summary><b>Kev-9B</b> ~322 ms, 52% faster than Jared Palmer's server and 50% faster than Ollama</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-e4b-dark.svg">
-  <img alt="Strands-Decider-E4B: ippon beside AWS Strands' server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-strands-decider-e4b-light.svg" width="830">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-9b-dark.svg">
+  <img alt="Kev-9B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-9b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>Kev-4B</b> ~187 ms, 58% faster than Ollama and 44% faster than Jared Palmer's server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-4b-dark.svg">
+  <img alt="Kev-4B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-4b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>joey-1</b> ~96 ms, 7.8x faster than Base Labs' runtime</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-joey-1-dark.svg">
+  <img alt="joey-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-joey-1-light.svg" width="830">
 </picture>
 
 </details>
@@ -546,56 +596,6 @@ On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned 
 With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 759 ms against 3,986 ms. It answers some clients at once and makes others wait, so its 90th-percentile wait is 33,003 ms against ippon's 4,192 ms. It answers 2.64 requests per second, and ippon answers 4.00.
 
 </details>
-
-<details>
-<summary><b>Kev-9B</b> ~322 ms, 52% faster than Jared Palmer's server and 50% faster than Ollama</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-9b-dark.svg">
-  <img alt="Kev-9B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-9b-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>Strands-Decider-E2B</b> ~75 ms, 2.9x faster than AWS Strands' server</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-e2b-dark.svg">
-  <img alt="Strands-Decider-E2B: ippon beside AWS Strands' server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-strands-decider-e2b-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>joey-1</b> ~96 ms, 7.8x faster than Base Labs' runtime</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-joey-1-dark.svg">
-  <img alt="joey-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-joey-1-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>GLiDE 2B</b> ~199 ms, 7x faster than Fastino's server</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-glide-2b-dark.svg">
-  <img alt="GLiDE 2B: ippon beside Fastino's server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-glide-2b-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>Kev-4B</b> ~187 ms, 58% faster than Ollama and 44% faster than Jared Palmer's server</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-4b-dark.svg">
-  <img alt="Kev-4B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-4b-light.svg" width="830">
-</picture>
-
-</details>
 <!-- /text charts -->
 
 ### Both text and images
@@ -614,12 +614,14 @@ request ([the round](benchmarks/results/m5pro-2026-11-18-pictures),
 
 <!-- text-images charts: benchmarks/kit/summarize.py --readme -->
 <details>
-<summary><b>H2O-Lightning-4B</b> ~229 ms, 89% faster than llama.cpp</summary>
+<summary><b>pplx-decider flash v1.3</b> ~507 ms, 7.6x faster than Perplexity's package</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-h2o-lightning-4b-dark.svg">
-  <img alt="H2O-Lightning-4B: ippon beside llama.cpp on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, growing images and same image again" src="docs/assets/readme-h2o-lightning-4b-light.svg" width="830">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-pplx-decider-flash-v1-3-dark.svg">
+  <img alt="pplx-decider flash v1.3: ippon beside Perplexity's package on the same builds, for typical call, same context again, context grown, an image, growing images and same image again" src="docs/assets/readme-pplx-decider-flash-v1-3-light.svg" width="830">
 </picture>
+
+These timings use the full BF16 checkpoint. Perplexity publishes no GGUF or MLX build of flash v1.3, so its own package is the other runtime.
 
 </details>
 
@@ -634,14 +636,12 @@ request ([the round](benchmarks/results/m5pro-2026-11-18-pictures),
 </details>
 
 <details>
-<summary><b>pplx-decider flash v1.3</b> ~507 ms, 7.6x faster than Perplexity's package</summary>
+<summary><b>H2O-Lightning-4B</b> ~229 ms, 89% faster than llama.cpp</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-pplx-decider-flash-v1-3-dark.svg">
-  <img alt="pplx-decider flash v1.3: ippon beside Perplexity's package on the same builds, for typical call, same context again, context grown, an image, growing images and same image again" src="docs/assets/readme-pplx-decider-flash-v1-3-light.svg" width="830">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-h2o-lightning-4b-dark.svg">
+  <img alt="H2O-Lightning-4B: ippon beside llama.cpp on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, growing images and same image again" src="docs/assets/readme-h2o-lightning-4b-light.svg" width="830">
 </picture>
-
-These timings use the full BF16 checkpoint. Perplexity publishes no GGUF or MLX build of flash v1.3, so its own package is the other runtime.
 
 </details>
 <!-- /text-images charts -->
@@ -674,30 +674,6 @@ the context again.
 | Track | a thing followed through a 4-second 1280×720 video, a box a second | 1,635 ms | 1,624 ms | 1,563 ms |
 
 <details>
-<summary><b>d3-flash</b> ~920 ms, 4.8x faster than vllm-sr's server, 29% faster than Ollama and 19% faster than oMLX</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-flash-dark.svg">
-  <img alt="d3-flash: ippon beside Ollama, oMLX and vllm-sr's server on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, a video, growing images, same image again and same video again" src="docs/assets/readme-d3-flash-light.svg" width="830">
-</picture>
-
-On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 6 of its 8 requests, while ippon answered every request.
-
-</details>
-
-<details>
-<summary><b>d3-mini</b> ~513 ms, 7.6x faster than vllm-sr's server, 44% faster than Ollama and 18% faster than oMLX</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-mini-dark.svg">
-  <img alt="d3-mini: ippon beside Ollama, oMLX and vllm-sr's server on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, a video, growing images, same image again and same video again" src="docs/assets/readme-d3-mini-light.svg" width="830">
-</picture>
-
-On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of its 7 requests, while ippon answered every request.
-
-</details>
-
-<details>
 <summary><b>d3.1-nano</b> ~92 ms, 7.3x faster than vllm-sr's server</summary>
 
 <picture>
@@ -716,6 +692,30 @@ On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of i
 </picture>
 
 With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 121 ms against 515 ms. It answers some clients at once and makes others wait, so its 90th-percentile wait is 5,278 ms against ippon's 518 ms. It answers 16.5 requests per second, and ippon answers 31.0.
+
+</details>
+
+<details>
+<summary><b>d3-mini</b> ~513 ms, 7.6x faster than vllm-sr's server, 44% faster than Ollama and 18% faster than oMLX</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-mini-dark.svg">
+  <img alt="d3-mini: ippon beside Ollama, oMLX and vllm-sr's server on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, a video, growing images, same image again and same video again" src="docs/assets/readme-d3-mini-light.svg" width="830">
+</picture>
+
+On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of its 7 requests, while ippon answered every request.
+
+</details>
+
+<details>
+<summary><b>d3-flash</b> ~920 ms, 4.8x faster than vllm-sr's server, 29% faster than Ollama and 19% faster than oMLX</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-flash-dark.svg">
+  <img alt="d3-flash: ippon beside Ollama, oMLX and vllm-sr's server on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, a video, growing images, same image again and same video again" src="docs/assets/readme-d3-flash-light.svg" width="830">
+</picture>
+
+On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 6 of its 8 requests, while ippon answered every request.
 
 </details>
 <!-- /text-images-video charts -->

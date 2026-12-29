@@ -62,9 +62,9 @@ def test_the_docs_table_is_the_record() -> None:
 
 
 def test_every_list_of_models_gives_one_order_the_newest_first() -> None:
-    """`pull --list`, the MCP `models` tool, setup, `ippon recommend`, docs/models.md and the README's tables list the
-    models in one order: grouped by what they read, text-only first, the newest first in each group, Sqwish's in their
-    place by date."""
+    """`pull --list`, the MCP `models` tool, setup, `ippon recommend`, docs/models.md, the README's tables and its speed
+    charts (each section's, from summarize.py) list the models in one order: grouped by what they read, text-only
+    first, the newest first in each group, Sqwish's in their place by date."""
     order, sections = list(names.listed()), dict[str, list[str]]()
     for family, built in names.listed().items():
         sections.setdefault(names.reads(built[0].entry), []).append(family)
@@ -84,6 +84,14 @@ def test_every_list_of_models_gives_one_order_the_newest_first() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     tables = [readme.split(f"**{section}**\n\n")[1].split("\n\n")[0] for section in sections]
     assert [family for rows in tables for family in re.findall(r"\| `([^`]+)` \|", rows)] == order
+    spec = importlib.util.spec_from_file_location("summarize", ROOT / "benchmarks/kit/summarize.py")
+    assert spec is not None
+    assert spec.loader is not None
+    summarize = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(summarize)
+    for section in readme.split("## Speed")[1].split("\n### ")[1:]:
+        charts = re.findall(r"<summary><b>([^<]+)</b>", section)
+        assert charts == sorted(charts, key=summarize.README_ORDER.index)
 
 
 def test_a_folder_is_checked_from_its_files_and_each_precision_against_this_mac_and_its_hub_id(

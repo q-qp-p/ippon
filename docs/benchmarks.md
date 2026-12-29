@@ -11,10 +11,10 @@ ippon against Ollama 0.40.13 on the same builds, in an agent's loop (the same ~1
 
 | Model, build | Agent's loop | Typical call |
 |---|---|---|
-| d3-flash, MXFP8 | 934 ms against 1,153, ippon 23% faster | 1,045 ms against 1,349, ippon 29% faster |
-| d3-mini, MXFP8 | 518 ms against 696, ippon 34% faster | 580 ms against 835, ippon 44% faster |
-| Clef-Flash 9B, MXFP8 | 123 ms against 179, ippon 46% faster | 494 ms against 510, ippon 3% faster |
 | d1-2B, BF16 | 160 ms against 174, ippon 8% faster | 67 ms against 78, ippon 17% faster |
+| d3-mini, MXFP8 | 518 ms against 696, ippon 34% faster | 580 ms against 835, ippon 44% faster |
+| d3-flash, MXFP8 | 934 ms against 1,153, ippon 23% faster | 1,045 ms against 1,349, ippon 29% faster |
+| Clef-Flash 9B, MXFP8 | 123 ms against 179, ippon 46% faster | 494 ms against 510, ippon 3% faster |
 
 Clef-Flash 9B answers one question about ~1,000 tokens in 654 ms on ippon, 57% faster than llama.cpp b11960 (1,028 ms) on the same Q8_0 file. Every result here was measured on an Apple M5 Pro with 48 GB and macOS 27.0.1.
 <!-- /speed headline -->
