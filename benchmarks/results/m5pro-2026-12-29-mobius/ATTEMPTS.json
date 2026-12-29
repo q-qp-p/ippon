@@ -1,0 +1,84 @@
+[
+  {
+    "kind": "engine-run",
+    "round": 1,
+    "attempt": 1,
+    "engine": "mobius-1-flash-ippon-serve",
+    "exit": 0,
+    "retry": []
+  },
+  {
+    "kind": "round",
+    "round": 1,
+    "accepted": true,
+    "scheduled": [
+      "mobius-1-flash-ippon-serve",
+      "mobius-1-flash-ippon-serve.typical",
+      "mobius-1-flash-ippon-serve.repeat",
+      "mobius-1-flash-ippon-serve.grow",
+      "mobius-1-flash-ippon-serve.c8",
+      "mobius-1-flash-ippon-serve.c16s",
+      "mobius-1-flash-ippon-serve.image",
+      "mobius-1-flash-ippon-serve.video",
+      "mobius-1-flash-ippon-serve.image-again",
+      "mobius-1-flash-ippon-serve.video-again"
+    ],
+    "engines": [
+      {
+        "engine": "mobius-1-flash-ippon-serve",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.typical",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.repeat",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.grow",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.c8",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.c16s",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.image",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.video",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.image-again",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.video-again",
+        "exit": 0,
+        "problems": []
+      }
+    ]
+  },
+  {
+    "kind": "round-skipped",
+    "round": 2,
+    "why": "no pair within 10%"
+  }
+]

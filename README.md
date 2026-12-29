@@ -655,6 +655,11 @@ about a new 4-second 720p clip ([the round](benchmarks/results/m5pro-2026-11-18-
 for d1, and Ollama refuses video for every decision model.
 
 <!-- text-images-video charts: benchmarks/kit/summarize.py --readme -->
+
+| Model | Typical call | Same context again | Context grown | 16 clients at once | An image | A video | Same image again | Same video again |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MOBIUS-1 Flash | 588 ms | 986 ms | 1,444 ms | 2.73 req/s | 2,063 ms | 1,811 ms | 1,324 ms | 1,358 ms |
+
 <details>
 <summary><b>d3-flash</b> ~920 ms, 4.8x faster than vllm-sr's server, 29% faster than Ollama and 19% faster than oMLX</summary>
 
