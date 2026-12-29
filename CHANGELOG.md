@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **MOBIUS-1 Flash verify answers in the terminal** - `ippon decide` and the server's log say a verify answer as
+  "grounded" or "ungrounded", in place of "supported" or "not supported", which read like a feature ippon lacks.
+
 ## 0.5.3 (29 December 2026)
 
 - **MOBIUS-1 Flash answers** - Two PDFs with the same words in different positions now get their own bounding

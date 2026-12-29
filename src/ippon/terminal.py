@@ -52,7 +52,9 @@ def unit(answer: Mapping[str, Any]) -> str:
     return "" if not given else given if given == "%" else f" {given}"
 
 
-BINARY_LABELS = {"verify": ("supported", "not supported"), "span": ("a span", "no span"), "noul": ("yes", "no")}
+# verify: whether the context backs the answer. "not supported" reads like a feature ippon lacks, and "wrong" would
+# be false for a true claim the context leaves out
+BINARY_LABELS = {"verify": ("grounded", "ungrounded"), "span": ("a span", "no span"), "noul": ("yes", "no")}
 
 
 def said(answer: Mapping[str, Any], threshold: float = 0.5) -> str:

@@ -374,7 +374,7 @@ def test_decide_reads_for_a_person_at_a_terminal() -> None:
         "issues  damage 97.0%  (over 90.0%)",
         "names   a span 42.0%",
         '          person "Jana Novak" in from 42.0%',
-        "check   not supported 99.6%",
+        "check   ungrounded 99.6%",
     ]
 
 
