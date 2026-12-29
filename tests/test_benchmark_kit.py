@@ -46,7 +46,7 @@ def test_http_workload_counts_answers_and_replaces_busy_timed_requests(tmp_path:
 import argparse, hashlib, json, sys, threading
 from pathlib import Path
 from activity import competing
-from gen_requests import plan, questions, outcome_names, to_systemone
+from gen_requests import asked, plan, questions, outcome_names, to_systemone
 from summarize import _readme_accepted_rounds, _readme_run
 assert competing("10 1 80 model\\n11 10 90 worker\\n12 1 51 unrelated", {10}) == ["unrelated (51%)"]
 class BusyOnce:  # another process overlaps the first timed request only
@@ -101,6 +101,14 @@ assert len({q["instructions"] for q in questions(50)}) == 50
 assert common.check(result["requests"][1]["answers"], questions(50)) == []
 del result["requests"][1]["answers"]["refund"]
 assert common.check(result["requests"][1]["answers"], questions(50)) == ["refund: missing"]
+# An extension's answer is kept whole, its spans beside it as the creator's server gives them, and checked by its type
+ticket = plan([1000], [1], 1, 0)[0]
+span, relation = (asked({**ticket, "extension": e}) for e in ("span", "relation"))
+said = {"answers": {"names": {"type": "span", "noul": 0.9}}, "spans": {"names": [{"label": "person", "text": "A"}]}}
+assert common.check(common.systemone_answers(said), span) == []
+assert common.systemone_answers(said)["names"]["spans"] == said["spans"]["names"]
+assert common.check({"plan": {"type": "relation"}}, relation) == ["plan: not a relation answer ['type']"]
+assert relation[0]["head"] in ticket["state"] and relation[0]["tail"] in ticket["state"]
 for scenario in ("repeat", "grow"):  # one state per shape in a row: a new question, or a message more, each time
     sent = plan([1000], [1], 2, 1, 0, scenario)
     assert [r["first"] for r in sent] == ([0, 1, 2] if scenario == "repeat" else [0, 0, 0])

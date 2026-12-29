@@ -101,6 +101,12 @@ MORE = {
     "pictures": (".pictures", "milliseconds for one question as the images grow from 1 to 8, the median request"),
     "image-again": (".image-again", "milliseconds for a new question about an image already sent"),
     "video-again": (".video-again", "milliseconds for a new question about a video already sent"),
+    "extract": (".extract", "milliseconds for one extract question about a ticket of about 1,000 tokens"),
+    "span": (".span", "milliseconds for one span question about a ticket of about 1,000 tokens"),
+    "verify": (".verify", "milliseconds for one verify question, a ticket of about 1,000 tokens its source"),
+    "relation": (".relation", "milliseconds for one relation question about a ticket of about 1,000 tokens"),
+    "box": (".box", "milliseconds for one box question about an image"),
+    "track": (".track", "milliseconds for one track question about a 4-second video"),
 }
 CLIENTS = ("concurrent", "burst")  # the workloads of several clients at once: requests per second, and the waits
 # The README's campaigns, oldest first. --recorded reads each one's accepted rounds; a campaign not recorded yet, or
@@ -195,7 +201,14 @@ PANELS = (
     ("pictures", "Growing images", "1 to 8, one more each request, median", "ms"),
     ("image-again", "Same image again", "1024\u00d7768, a new question", "ms"),
     ("video-again", "Same video again", "4 seconds, 1280\u00d7720, a new question", "ms"),
+    ("extract", "Extract", "a value from ~1,000 tokens", "ms"),
+    ("span", "Span", "names marked in ~1,000 tokens", "ms"),
+    ("verify", "Verify", "an answer checked against ~1,000 tokens", "ms"),
+    ("relation", "Relation", "how two names in ~1,000 tokens connect", "ms"),
+    ("box", "Box", "a thing boxed in a 1024\u00d7768 image", "ms"),
+    ("track", "Track", "a thing followed through a 4-second 1280\u00d7720 video, a box a second", "ms"),
 )
+EXTENSION_PANELS = ("extract", "span", "verify", "relation", "box", "track")  # a table of their own in the README
 # The README's charts show the workloads agents send (docs/benchmarks.md has every workload): each input's panels.
 INPUTS = (
     ("text", ("typical", "repeat", "grow", "burst")),
@@ -2041,6 +2054,19 @@ def alone_table(report: dict, section_key: str) -> str:
     return "\n".join(lines)
 
 
+def extensions_table(report: dict, section_key: str) -> str:
+    """The extensions of the models only ippon runs that belong in this section: one row an extension, what its
+    request asks and ippon's time."""
+    lines = []
+    for model in chart_models(report):
+        panels = [p for p in model["panels"] if p["key"] in EXTENSION_PANELS]
+        shown = [p for p in model["panels"] if p["key"] in README_PANELS]
+        if model["alone"] and panels and shown and section({**model, "panels": shown}) == section_key:
+            lines += [f"| {model['name']} extension | One question | Time |", "|---|---|---:|"]
+            lines += [f"| {p['title']} | {p['detail']} | {p['clusters'][0]['ippon']:,.0f} ms |" for p in panels]
+    return "\n".join(lines)
+
+
 def readme_charts(report: dict, section_key: str | None = None) -> str:
     """One Speed section's charts (`section_key`, every section's in turn if None): each model measured against a
     rival, after one table of the models only ippon runs, each folded under a line with its first timed workload and the
@@ -2051,6 +2077,8 @@ def readme_charts(report: dict, section_key: str | None = None) -> str:
             continue
         if table := alone_table(report, key):
             lines += ["", table, ""]  # a blank line after the section's marker comment, so the table renders
+        if table := extensions_table(report, key):
+            lines += [table, ""]
         for model in models:
             stem = f"{README_CHARTS}-{model['slug']}"
             runtimes = sorted(

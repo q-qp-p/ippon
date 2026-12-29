@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 
 SIZES = (300, 1000, 2000, 4000, 8000, 16000)
 QUESTION_COUNTS = (1, 3, 5)
@@ -227,6 +228,24 @@ QUESTIONS += [
 ]
 
 
+# One question of a model's extension, asked alone in each request (--extension): about the ticket, whose header always
+# names the ticket, its customer and their plan, so extract, span and relation find them, or about an image or a video
+EXTENSIONS = {
+    "extract": {"id": "ticket", "type": "extract", "instructions": "What is the ticket number?", "value": "text"},
+    "span": {
+        "id": "names",
+        "type": "span",
+        "instructions": "Mark the people and the plans.",
+        "criteria": {"person": "a person's name", "plan": "a subscription plan"},
+    },
+    "verify": {"id": "backed", "type": "verify"},  # the ticket is the source of VERIFY's answer
+    "relation": {"id": "plan", "type": "relation"},  # between the ticket's customer and their plan (asked)
+    "box": {"id": "where", "type": "box", "instructions": "the brightest stripe"},
+    "track": {"id": "path", "type": "track", "instructions": "the moving square"},
+}
+VERIFY = {"question": "Has the customer been given a refund?", "answer": "Yes, a full refund was issued and confirmed."}
+
+
 def questions(n: int, first: int = 0) -> list[dict]:
     """Return n distinct mixed questions from the first-th on, wrapping round (`repeat` turns the list one place
     each request); reject counts the generator cannot actually supply."""
@@ -244,7 +263,13 @@ def line_questions(n: int) -> list[dict]:
 
 
 def asked(req: dict) -> list[dict]:
-    """The questions a planned request asks: one per numbered line (`lines`), else `questions`."""
+    """The questions a planned request asks: its extension's one, one per numbered line (`lines`), else `questions`."""
+    if req.get("extension"):
+        question = dict(EXTENSIONS[req["extension"]])
+        if question["type"] == "relation":  # the ticket's header: "Ticket TCK-... | customer NAME (...) | plan PLAN |"
+            question["head"] = re.search(r"\| customer (.+?) \(", req["state"])[1]
+            question["tail"] = re.search(r"\| plan (.+?) \|", req["state"])[1]
+        return [question]
     return line_questions(req["nq"]) if req.get("lines") else questions(req["nq"], req.get("first", 0))
 
 
@@ -256,13 +281,12 @@ def numbered(text: str, n: int) -> str:
 
 
 def to_systemone(state: str, qs: list[dict]) -> dict:
-    """The System One schema (d1, d3, llama.cpp /v1/systemone): {state, questions: {name: question}}."""
-    out = {}
-    for q in qs:
-        item = {"type": q["type"], "instructions": q["instructions"]}
-        if "criteria" in q:
-            item["criteria"] = q["criteria"]
-        out[q["id"]] = item
+    """The System One schema (d1, d3, llama.cpp /v1/systemone): {state, questions: {name: question}}. A verify
+    question checks VERIFY's answer against the state as its source."""
+    out = {q["id"]: {k: v for k, v in q.items() if k != "id"} for q in qs}
+    if any(q["type"] == "verify" for q in qs):  # its parts, and the role each plays
+        state = {"question": VERIFY["question"], "docs": state, "answer": VERIFY["answer"]}
+        return {"roles": {"question": "user", "docs": "context", "answer": "answer"}, "state": state, "questions": out}
     return {"state": state, "questions": out}
 
 

@@ -193,6 +193,11 @@ def add_args(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     )
     p.add_argument("--media", choices=sorted(MEDIA), help="attach a fresh image, audio clip or video to every request")
     p.add_argument(
+        "--extension",
+        choices=sorted(g.EXTENSIONS),
+        help="ask this extension's one question in every request, in place of --questions 1",
+    )
+    p.add_argument(
         "--media-history",
         type=int,
         default=0,
@@ -236,6 +241,9 @@ def add_args(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     return p
 
 
+# The field each extension's answer carries, which `check` looks for (a span's and a verify's spans, when there are
+# any, come beside the answers in "spans", as the creator's server gives them)
+TYPED = {"extract": "value", "span": "noul", "verify": "noul", "relation": "relation", "box": "box", "track": "track"}
 # A photo-sized image and a ten-second clip at the 16 kHz d1-omni's speech encoder reads.
 MEDIA = {"image": (1024, 768), "audio": 10, "video": (1280, 720, 4)}  # a video: width, height, seconds at 30 fps
 
@@ -331,6 +339,10 @@ def check(answers: dict, qs: list[dict]) -> list[str]:
         got = answers.get(q["id"])
         if got is None:
             problems.append(f"{q['id']}: missing")
+            continue
+        if q["type"] in TYPED:  # an extension's answer, kept whole: its type and its field
+            if got.get("type") != q["type"] or TYPED[q["type"]] not in got:
+                problems.append(f"{q['id']}: not a {q['type']} answer {sorted(got)}")
             continue
         if set(got) != set(g.outcome_names(q)):
             problems.append(f"{q['id']}: outcomes {sorted(got)}")
@@ -484,6 +496,7 @@ def run(args, decide, meta: dict, *, memory=None, server_pid: int | None = None,
             "media": args.media and {"kind": args.media, "size": MEDIA[args.media]},
             **({"same_media": args.same_media} if args.same_media else {}),
             "scenario": args.scenario,
+            **({"extension": args.extension} if args.extension else {}),
             **(
                 {"min_n": args.min_n, "precision": args.precision, "cell_seconds": args.cell_seconds}
                 if args.min_n
@@ -499,7 +512,14 @@ def run(args, decide, meta: dict, *, memory=None, server_pid: int | None = None,
     out = Path(args.out) if args.out else RESULTS / f"{args.engine}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     peak_engine, shape, power = 0, None, None
-    pending = g.plan(kept, counts, args.n, args.warmup, args.seed, args.scenario)
+    if args.extension and counts != [1]:
+        sys.exit("--extension asks one question a request: give --questions 1")
+
+    def planned(sizes: list[int], asks: list[int], n: int) -> list[dict]:  # --extension: each asks its one question
+        reqs = g.plan(sizes, asks, n, args.warmup, args.seed, args.scenario)
+        return [{**req, "extension": args.extension} for req in reqs] if args.extension else reqs
+
+    pending = planned(kept, counts, args.n)
     extra = {(s, c): 0 for s in kept for c in counts}  # replacements timed per shape, at most n
     # --min-n: a shape's planned timed requests stop once its median is settled (or its time is up); the requests
     # sent are always the plan's first ones, so both arms of a pair answer the same requests as far as both went.
@@ -621,7 +641,7 @@ def run(args, decide, meta: dict, *, memory=None, server_pid: int | None = None,
                     for r in result["requests"] + result["set_aside"] + pending
                 )
                 stopped.pop(key, None)  # unsettled again until its replacement has been timed
-                pending += g.plan([row["size"]], [row["nq"]], taken + 1, args.warmup, args.seed, args.scenario)[-1:]
+                pending += planned([row["size"]], [row["nq"]], taken + 1)[-1:]
                 print(f"[{args.engine}] set aside timed size={row['size']} nq={row['nq']} rep={row['rep']}", flush=True)
                 print("busy while timing: " + ", ".join(busy), flush=True)
     result["busy"] = sorted(
@@ -722,10 +742,14 @@ def concurrent(args, decide, result, out, sizes, counts, activity, prepare, row_
 
 
 def systemone_answers(response: dict) -> dict:
-    """A System One response's answers as {question: {outcome: probability}} (noul: yes = P(true))."""
+    """A System One response's answers as {question: {outcome: probability}} (noul: yes = P(true)), an extension's
+    answer as it came, with its spans."""
     out = {}
+    spans = response.get("spans") or {}
     for name, a in response["answers"].items():
-        if a["type"] == "noul" or "noul" in a:
+        if a["type"] in TYPED:
+            out[name] = {**a, **({"spans": spans[name]} if name in spans else {})}
+        elif a["type"] == "noul" or "noul" in a:
             p = float(a["noul"])
             out[name] = {"yes": p, "no": 1 - p}
         else:

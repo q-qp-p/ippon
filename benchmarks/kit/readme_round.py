@@ -68,7 +68,19 @@ WORKLOADS = {
     "grow": (".grow", ["--sizes", "1000", "--questions", "1", "--scenario", "grow"], ((1000, 1),)),
     # agents deciding step by step: 16 clients at once, each a short (~300-token) one-question request
     "burst": (".c16s", ["--sizes", "300", "--questions", "1", "--clients", "16"], ((300, 1),)),
+    # one question of a model's extension: about the ~1,000-token ticket, a box in an image, a track in a video
+    **{
+        name: (f".{name}", ["--sizes", "1000", "--questions", "1", "--extension", name], ((1000, 1),))
+        for name in ("extract", "span", "verify", "relation")
+    },
+    "box": (".box", ["--sizes", "100", "--questions", "1", "--media", "image", "--extension", "box"], ((100, 1),)),
+    "track": (
+        ".track",
+        ["--sizes", "100", "--questions", "1", "--media", "video", "--extension", "track"],
+        ((100, 1),),
+    ),
 }
+EXTENSIONS = ("extract", "span", "verify", "relation", "box", "track")  # no other runtime runs them on a Mac's GPU
 WRAPPED = ("tf_systemone.py", "clef.py", "pplx_decider.py")  # creators' libraries with no server
 MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
     "image": (
@@ -124,9 +136,9 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
 }
 # the same file asked again: the pairs whose two arms read that medium
 MEDIA_PAIRS["image-again"], MEDIA_PAIRS["video-again"] = MEDIA_PAIRS["image"], MEDIA_PAIRS["video"]
-# The media workloads each model timed alone reads (summarize.ALONE): vllm-sr's server runs MOBIUS-1 Flash on a
-# Mac's CPU only, so ippon times it alone, its images and videos too
-MEDIA_ALONE = {"mobius-1-flash-ippon": ("image", "image-again", "video", "video-again")}
+# The media and extension workloads each model timed alone reads (summarize.ALONE), past the text ones every model
+# reads: vllm-sr's server runs MOBIUS-1 Flash on a Mac's CPU only, so ippon times it alone, every workload it reads
+ALONE_READS = {"mobius-1-flash-ippon": ("image", "image-again", "video", "video-again", *EXTENSIONS)}
 
 
 def workload_clients(options: list[str]) -> int:
@@ -145,6 +157,7 @@ def workload_fields(options: list[str]) -> dict:
         "media_history": int(given.get("--media-history", 0)),
         "same_media": int(given.get("--same-media", 0)),
         "scenario": given.get("--scenario", "fresh"),
+        "extension": given.get("--extension"),
     }
 
 
@@ -365,16 +378,17 @@ def main():
         return any(Path(part).name in WRAPPED for part in spec.get("http_cmd", spec["cmd"]))
 
     def chosen(workload: str) -> list[tuple[str, str, str, str]]:
+        if workload in EXTENSIONS:
+            return []
         if workload in ("concurrent", "burst"):  # a wrapper's queue is the kit's: creators' libraries sit out
             return [pair for pair in pairs if not wrapped(pair[2]) and not wrapped(pair[3])]
         if workload in MEDIA_PAIRS:
             return [pair for pair in pairs if pair[2] in MEDIA_PAIRS[workload]]
         return pairs
 
-    def alone_in(workload: str) -> list[str]:  # the models timed alone that read the workload's medium
-        return [
-            e for e in alone if workload not in MEDIA_PAIRS or workload in MEDIA_ALONE.get(e.removesuffix("-serve"), ())
-        ]
+    def alone_in(workload: str) -> list[str]:  # the models timed alone that read the workload
+        every = workload not in MEDIA_PAIRS and workload not in EXTENSIONS  # the text workloads every model reads
+        return [e for e in alone if every or workload in ALONE_READS.get(e.removesuffix("-serve"), ())]
 
     def engines_of(name: str) -> list[str]:  # a workload's engines: its pairs' (ippon's first), then those alone
         paired = (e for *_, other, ours in chosen(name) for e in (ours, other))
