@@ -553,9 +553,12 @@ def display_boxes(raw: Any, page: Any, width: float, height: float, rects: np.nd
     return np.asarray(np.clip(np.stack([top, bottom, left, right], axis=1), 0.0, 1.0), dtype=np.float64)
 
 
-def pdf(media: Media, where: str) -> tuple[list[np.ndarray], list[tuple[str, np.ndarray]], int]:
+def pdf(
+    media: Media, where: str, room: int = MAX_PDF_PAGES
+) -> tuple[list[np.ndarray], list[tuple[str, np.ndarray]], int]:
     """A PDF's pages, rendered and capped as an image is, their text layers with their characters' boxes, and its
-    page count (mobius_media._read_pdf)."""
+    page count (mobius_media._read_pdf). ContextTooLong, before any page is drawn, for more pages than the `room` the
+    request's PDFs have left of MAX_PDF_PAGES."""
     module = pdfium()
     try:
         document = module.PdfDocument(media.data)
@@ -567,6 +570,8 @@ def pdf(media: Media, where: str) -> tuple[list[np.ndarray], list[tuple[str, np.
         count = len(document)
         if count < 1:
             raise InvalidRequest(f"{where}: the PDF has no pages")
+        if count > room:
+            raise ContextTooLong(f"{where}: the request's PDFs have over {MAX_PDF_PAGES} pages to read")
         document.init_forms()
         pages, texts = [], []
         for number in range(count):
@@ -660,10 +665,8 @@ def place(request: Request) -> Placed:
             return str(line).format(first=first, last=first + len(frames) - 1)
         if m.format == "pdf":
             if anchor not in read:
-                read[anchor] = pdf(m, where)
+                read[anchor] = pdf(m, where, MAX_PDF_PAGES - pages)
                 pages += read[anchor][2]
-                if pages > MAX_PDF_PAGES:
-                    raise ContextTooLong(f"{where}: the request's PDFs have over {MAX_PDF_PAGES} pages to read")
             rendered, found, _ = read[anchor]
             visuals.extend(Visual(p, part(m, i), True) for i, p in enumerate(rendered))
             assets.setdefault(anchor, Asset("pdf", len(rendered), m))

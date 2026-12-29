@@ -63,7 +63,7 @@ from .errors import (
     memory_errors,
 )
 from .media.decode import check_images
-from .media.pdf import with_pages
+from .media.pdf import paged
 from .options import PERIOD_S, Reads, Strategy, Truncation, validate_load_options
 from .plan import DEFAULT_CHUNK, Prompt
 from .precision import DTYPES, FP16_CEILING, PeakOps
@@ -659,7 +659,7 @@ class Decider:
         check_anchors(request, self.format.anchors)
         self.check_media(request)
         if "pdfs" not in self.format.media:  # read as their pages, by a model that reads PDFs as images
-            request = replace(request, images=with_pages(request.images))
+            request = paged(request, self.format.anchors)
         check_images(request.images)
         for q in request.questions:
             if q.typed and q.kind not in self.format.typed:

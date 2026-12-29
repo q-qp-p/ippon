@@ -51,8 +51,9 @@
 - **PDFs** - Send a PDF where an image goes, in Python, from the command line (`--image scan.pdf`), through MCP or to
   `ippon serve` (`data:application/pdf`). ippon renders each page as an image 1,280 pixels on its longer side, with
   its forms and notes, as vllm-sr's MOBIUS code renders a page. A model that reads images then reads the pages in
-  order. A request holds at most 12 images, pages included. ippon told you before to turn each page into an image
-  yourself.
+  order. A request holds at most 12 images, pages included. MOBIUS-1 Flash reads up to 50 pages, with each page's
+  text. ippon refuses a PDF with too many pages before it renders a page. ippon told you before to turn each page
+  into an image yourself.
 - **Long states come back after a restart** - ippon now keeps long kept prefixes on disk. When a server restarts, or
   unloads an idle model and loads it again, it does not read an agent's long state again. On an M5 Pro, new questions
   about a 16,000-token state took 165 ms on Kettei Dot after a restart, against 2.16 s to read the state again (13x
