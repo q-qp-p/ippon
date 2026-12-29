@@ -652,7 +652,10 @@ These timings use the full BF16 checkpoint. Perplexity publishes no GGUF or MLX 
 Each model is timed beside its creator's own code and every other runtime that reads its video, with 3 questions
 about a new 4-second 720p clip ([the round](benchmarks/results/m5pro-2026-11-18-video),
 [oMLX and llama.cpp](benchmarks/results/m5pro-2026-11-19-video-rivals)). oMLX reads video for d3, llama.cpp reads it
-for d1, and Ollama refuses video for every decision model.
+for d1, and Ollama refuses video for every decision model. vllm-sr's server runs MOBIUS-1 Flash on a Mac's CPU only,
+so ippon times each of its builds alone ([the round](benchmarks/results/m5pro-2026-12-29-mobius)). MOBIUS-1 Flash
+reads the questions before the context, as vllm-sr's code gives them, so a new question about the same context reads
+the context again.
 
 <!-- text-images-video charts: benchmarks/kit/summarize.py --readme -->
 
