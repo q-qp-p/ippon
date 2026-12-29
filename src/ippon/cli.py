@@ -106,6 +106,7 @@ from .served import DEFAULT_PORT, ServedModel, url_of
 from .verified import DEFAULT_MODEL
 
 STATUS_EVERY_S = 1.0  # how often `ippon status` redraws at a terminal
+SAID: set[str] = set()  # the warnings of ippon's own code this command printed, which its answer then doesn't repeat
 
 MODEL = (  # what names a model on the command line
     "a short name (kettei-core, kettei-core:q8 at 8 bits; `ippon pull --list`), a Hub id (org/name[@revision]), a "
@@ -626,7 +627,8 @@ def readable(answer: Mapping[str, Any], colour: bool = False, ms: float | None =
     elif took:
         lines.append(terminal.styled(f"(answered{took})", colour, "2"))
     for note in answer.get("warnings") or ():
-        lines.append(terminal.styled(f"warning: {note}", colour, "amber"))
+        if note not in SAID:  # printed already as the model loaded
+            lines.append(terminal.styled(f"warning: {note}", colour, "amber"))
     return "\n".join(lines)
 
 
@@ -1972,15 +1974,16 @@ def stopped(command: str) -> str:
 
 def _ippon_warnings_once(show: Callable[..., None]) -> Callable[..., None]:
     """`warnings.showwarning` that prints each warning ippon's own code raises once, as ippon prints its other
-    messages (one line, no file and line of the code), and hands another library's to `show`."""
-    shown: set[str] = set()
+    messages (one line, no file and line of the code), and hands another library's to `show`. Each is kept in SAID,
+    so an answer printed at a terminal doesn't say it again."""
+    SAID.clear()
     package = str(Path(__file__).resolve().parent)
 
     def showing(message: Warning | str, category: type[Warning], filename: str, *rest: Any, **named: Any) -> None:
         if not str(Path(filename).resolve()).startswith(package):
             show(message, category, filename, *rest, **named)
-        elif str(message) not in shown:
-            shown.add(str(message))
+        elif str(message) not in SAID:
+            SAID.add(str(message))
             print(f"ippon: ⚠ {message}", file=sys.stderr)
 
     return showing

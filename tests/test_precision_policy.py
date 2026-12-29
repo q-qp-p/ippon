@@ -4,6 +4,7 @@ run are refused before a model opens, naming a build it does."""
 from __future__ import annotations
 
 import json
+import sys
 import warnings
 from pathlib import Path
 
@@ -122,6 +123,10 @@ def test_quantizing_below_8_bits_warns_with_the_measured_drift_and_8_bits_never_
     printed = capsys.readouterr()
     assert printed.err.count(measured) == 1
     assert json.loads(printed.out)["warnings"] == [measured]
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)  # a person at a terminal reads it once, not again below
+    assert main(["decide", str(tmp_path), json.dumps(REQUEST), "--precision", "q6"]) == 0
+    printed = capsys.readouterr()
+    assert printed.err.count(measured) + printed.out.count(measured) == 1
 
 
 @pytest.mark.parametrize("named", [False, True])

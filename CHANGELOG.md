@@ -67,6 +67,8 @@
   them by each question's name, type, instructions and options, so a request that changed only a field that ippon
   reads after the model, such as a set's `threshold`, got the earlier answer. ippon now keeps them by every field of
   every question, the state and its roles.
+- **A 4-bit warning shows once** - At a terminal, `ippon decide` printed a 4-bit build's drift warning when the
+  model loaded and again under the answer. It now prints it once. `--json` keeps it in the response.
 - **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as
   a WebM that a browser recorded, a little differently from Liquid's processor (28.565 frames a second instead of
   28.568 on the reference clip), and a new install on Python 3.12 or later took it. ippon now requires PyAV below 19,
