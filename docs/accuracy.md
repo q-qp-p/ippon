@@ -161,6 +161,9 @@ fp16 for d1-omni-600M (peak 1,561) and for vllm-sr's d3-lite (peak 102).
 ## Creators' quantized builds
 
 ippon ran the quantized builds that the creators publish, computing in fp16, against the same fp32 references.
+These builds have their creators' own quantization, and ippon runs each one as its creator publishes it. The bound
+checks that ippon runs a model as its creator's code does, so a creator's build past it gets no warning in
+`ippon setup`, and `ippon pull --list` shows it as "creator's build". The table gives how far each one moves.
 
 | Build | Worst difference | Bound | Top answers |
 |---|---|---|---|

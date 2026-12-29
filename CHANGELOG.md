@@ -29,7 +29,7 @@
   Liquid's Q4_0 files do.
 - **Liquid's current d1 GGUF files** - `d1-2b:q8_0` and `d1-omni-2b:q8_0` now load the files that Liquid converted
   again with its calibration tables. Their answers stay as close to Liquid's as before. d1-Omni-2B's Q8_0 file now
-  has a measured video result, 0.035 from Liquid's code, past the bound of 0.0145.
+  also has a measured video result, 0.035 from Liquid's code.
 - **FP8 and INT4 builds in compressed-tensors** - `mobius-1-flash:fp8` and `d3.1-nano:fp8` load vllm-sr's own FP8
   builds, with one scale per row, and `mobius-1-flash:int4` and `d3.1-nano:int4` its INT4 builds, in groups of 32
   with or without zero points. ippon reads each matrix as it is stored and keeps the activations in fp16 or bf16. On

@@ -417,14 +417,12 @@ multiple options in a set and supports extract, span, verify, relation, box and 
 Use `:q8` or `:q4` to request fewer bits. These tags take the creator's own build when available.
 You can also load a folder, a GGUF file or an `ollama://TAG`.
 
-`mobius-1-flash:q8` pulls vllm-sr's [FP8 build](https://huggingface.co/vllm-sr/mobius-1-flash-FP8), 10.8 GB.
-It exceeded the text accuracy bound and changed the top answer on 2 of 29 checks. Use `mobius-1-flash`
-for the verified BF16 build. `mobius-1-flash:q4` pulls the [INT4 build](https://huggingface.co/vllm-sr/mobius-1-flash-INT4),
-7.8 GB. See the [accuracy results](docs/accuracy.md#creators-quantized-builds) before choosing a smaller build.
-
+`mobius-1-flash:q8` pulls vllm-sr's [FP8 build](https://huggingface.co/vllm-sr/mobius-1-flash-FP8), 10.8 GB, and
+`mobius-1-flash:q4` pulls its [INT4 build](https://huggingface.co/vllm-sr/mobius-1-flash-INT4), 7.8 GB.
 `d1-2b:q8` pulls Liquid's [Q8_0 file](https://huggingface.co/LiquidAI/d1-2B-GGUF), 2.0 GB with the image encoder.
-Its image and video answers exceeded their [accuracy bounds](docs/accuracy.md). ippon runs models at full
-precision or 8-bit unless you ask for fewer bits. If you do, it warns how far the model drifts from its creator's answers
+ippon runs a creator's build as the creator publishes it, and the
+[accuracy results](docs/accuracy.md#creators-quantized-builds) show how far each one moves from the full model.
+ippon runs models at full precision or 8-bit unless you ask for fewer bits. If you do, it warns how far the model drifts from its creator's answers
 ([formats](docs/formats.md)). Weights keep their creators' licences, and Jeff's do not allow commercial use.
 [Models](docs/models.md) lists every build and what was checked of it.
 
