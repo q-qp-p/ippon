@@ -18,7 +18,8 @@ The strategy follows from the plan and the backbone; nobody chooses it:
 - **block backbone** (`Backbone.block`): the prefix the prompts mark, once and in one pass (it reads itself both
   ways), then the tails as branches from it, each reading itself both ways (`blocks`). Prompts may mark a second
   block, read after the first and before the tails (what stands between a state and its questions), and run with an
-  adapter (`Plan.adapter`, switched on for the passes it runs in);
+  adapter (`Plan.adapter`, switched on for the passes it runs in). A block read with the adapter is kept under ids of
+  the adapter's own (`keyed`), so a question asked again about the same state reads neither block;
 - **"reference"**: every prompt whole, one after another, each from an empty cache (a block model's: its prefix,
   then its tail; a non-causal one's, a batch of one). It is the simple path the others are tested against, and
   what `verify` can use to separate a format's errors from the runtime's.
@@ -38,6 +39,7 @@ the weights once between them. Each request is planned once.
 from __future__ import annotations
 
 import contextlib
+import zlib
 from collections.abc import Callable, Iterator, Sequence
 from contextvars import ContextVar
 
@@ -229,16 +231,23 @@ def blocks(
     backbone: Backbone, plan: Plan, chunk: int, prefixes: Prefixes | None, apart: bool = False
 ) -> list[mx.array]:
     """A block model's plan: its first block in one pass (from a kept one only when one is all of it), kept whole, a
-    second block after it when the prompts mark two (it reads the first and itself both ways, and no tail), then the
-    tails as branches, at most a chunk of their rows a pass; `apart`, each tail from blocks read again (the
-    reference). The plan's adapter runs in the passes from `adapt_from` on: the tails' and the second block's, and the
-    first block's when it runs from the start, a reading of its own that is never kept nor resumed. Readouts inside
-    the blocks (negative tail positions) are read by the pass that reads them, ahead of the tail's own."""
+    second block after it when the prompts mark two (it reads the first and itself both ways, and no tail), kept with
+    the first, then the tails as branches, at most a chunk of their rows a pass; `apart`, each tail from blocks read
+    again (the reference). The plan's adapter runs in the passes from `adapt_from` on: the tails' and the second
+    block's, and the first block's when it runs from the start. A block read with it is kept under the adapter's ids
+    (`keyed`). Readouts inside the blocks (negative tail positions) are read by the pass that reads them, ahead of the
+    tail's own; a reading of the adapter's own from the start keeps every row of its blocks, so its questions asked
+    again find theirs. A plan that reads rows inside a block the adapter doesn't read from its start keeps the blocks
+    that hold none."""
     tails, prefix, adapter = plan.tails, plan.prefix, plan.adapter
     first = plan.marks[0] if len(plan.marks) > 1 else len(prefix)
     own = adapter is not None and plan.adapt_from == 0
     inside = sorted({len(prefix) + r.position for t in tails for r in t.readouts if r.position < 0})
-    store = None if own or (inside and inside[0] < first) else prefixes
+    early, late = [at for at in inside if at < first], [at for at in inside if at >= first]
+    head = keyed(prefix[:first], 0, adapter if own else None)
+    store = None if head is None or (early and not own) else prefixes
+    rowed = store is not None and own and bool(inside)  # its blocks kept with every row
+    whole = keyed(prefix, 0 if own else first, adapter) if rowed or not late else None
     groups = [[i] for i in range(len(tails))] if apart else branch_groups([len(t.tokens) for t in tails], chunk)
     capacity = len(prefix) + max(sum(len(tails[i].tokens) for i in g) for g in groups)
     cache: Cache | None = None
@@ -247,31 +256,61 @@ def blocks(
     for group in groups:
         go_on()
         if cache is None or apart:
-            if store is not None:
-                cache, _, _ = store.start(backbone, prefix[:first], capacity, whole=True)
-            else:
+            kept: mx.array | None = None  # every row of the blocks read so far, when `rowed`
+            if store is None or head is None:
                 cache = backbone.new_cache(capacity)
+            else:
+                found = whole if whole is not None and store.resumable(whole, rowed) == len(whole) else head
+                cache, _, kept = store.start(backbone, found, capacity, rows=rowed, whole=True)
             if cache.length < first:
-                rows = [at for at in inside if at < first]
+                rows = list(range(first)) if rowed else early
                 with adapted(backbone, adapter if own else None):
-                    read |= dict(zip(rows, backbone.prefill(prefix[:first], cache, rows), strict=True))
-                if store is not None and first:
-                    store.keep(prefix[:first], cache, {first: cache.checkpoint(first)})
-            if first < len(prefix):
-                rows = [at for at in inside if at >= first]
+                    got = backbone.prefill(prefix[:first], cache, rows)
+                if rowed:
+                    kept = got
+                else:
+                    read |= dict(zip(rows, got, strict=True))
+                if store is not None and head:
+                    store.keep(head, cache, {first: cache.checkpoint(first)}, kept)
+            if cache.length < len(prefix):
+                rows = list(range(first, len(prefix))) if rowed else late
                 with adapted(backbone, adapter):
-                    between = backbone.prefill(prefix[first:], cache, [at - first for at in rows])
-                read |= dict(zip(rows, between, strict=True))
+                    got = backbone.prefill(prefix[first:], cache, [at - first for at in rows])
+                if rowed:
+                    kept = got if kept is None else mx.concatenate([kept, got])
+                else:
+                    read |= dict(zip(rows, got, strict=True))
+                if store is not None and whole is not None:
+                    store.keep(whole, cache, {len(prefix): cache.checkpoint(len(prefix))}, kept)
+            if rowed:
+                assert kept is not None
+                read = {at: kept[at] for at in inside}
         with adapted(backbone, adapter):
-            got = backbone.branch(
+            branched = backbone.branch(
                 [tails[i].tokens for i in group],
                 cache,
                 [[r.position for r in tails[i].readouts if r.position >= 0] for i in group],
             )
-        for i, h in zip(group, got, strict=True):
+        for i, h in zip(group, branched, strict=True):
             ahead = [read[len(prefix) + r.position] for r in tails[i].readouts if r.position < 0]
             hidden.append(mx.concatenate([mx.stack(ahead), h]) if ahead else h)
     return hidden
+
+
+ADAPTER_IDS = (1 << 30) - 1  # the adapter's number below this, so its ids stay within int64
+
+
+def keyed(tokens: Sequence[int], start: int, adapter: str | None) -> tuple[int, ...] | None:
+    """The tokens a kept block is found by when those from `start` on are read with `adapter`: each of those moved
+    past every vocabulary's ids by a number of the adapter's own (its name's CRC-32, the same in every process, for
+    prefix files), since the same tokens read with another adapter, or none, hold other keys and values. None when
+    one of them is a medium's placeholder (a negative id), which has no room to move."""
+    if adapter is None or start >= len(tokens):
+        return tuple(tokens)
+    if min(tokens[start:]) < 0:
+        return None
+    shift = ((zlib.crc32(adapter.encode()) & ADAPTER_IDS) + 1) << 32
+    return (*tokens[:start], *(t + shift for t in tokens[start:]))
 
 
 def adapted(backbone: Backbone, adapter: str | None) -> contextlib.AbstractContextManager[None]:

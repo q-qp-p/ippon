@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **MOBIUS-1 Flash extensions, asked again** - A relation, extract or span question about a state that ippon read
+  before now reads none of the state again. ippon keeps what an extension's adapter reads, as it keeps the state for
+  every other question. On an M5 Pro with the INT4 build, a relation question takes 139 ms in place of 972 ms, and an
+  extract question 134 ms in place of 290 ms, with the same answers.
+
 ## 0.5.1 (29 December 2026)
 
 - **No 4-bit warning on a creator's own 4-bit build** - A creator's own low-bit build, such as vllm-sr's INT4 build

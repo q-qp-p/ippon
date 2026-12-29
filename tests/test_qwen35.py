@@ -162,8 +162,10 @@ def test_an_adapter_runs_where_its_plan_says_as_if_merged(tmp_path: Path, own: b
     """vllm-sr MOBIUS's extensions: an adapter's low-rank term on every projection (the joined ones' parts each their
     own) against the numpy model with it merged, on the rows it runs on: behind a state read without it, through a
     block between the state and the questions and the questions (the state resumed from the one a plan without the
-    adapter kept), or on the whole prompt, a read of the state of its own that is never kept nor resumed; rows inside
-    the blocks read too. A plan without it then reads as before."""
+    adapter kept), or on the whole prompt, a read of the state of its own; rows inside the blocks read too. Asked
+    again, the questions resume from what the adapter's read kept: all of it, rows too, for a read of its own, and
+    for the other the state only, since a row is read inside the block between. A plan without it then reads as
+    before, and a plan without rows inside resumes from both blocks."""
     from ippon.prefixes import Prefixes
 
     layers = ENDS_IN_ATTENTION
@@ -196,11 +198,19 @@ def test_an_adapter_runs_where_its_plan_says_as_if_merged(tmp_path: Path, own: b
         )
         for i, q in enumerate(questions)
     ]
-    got = run(m, plan(prompts, block=True), prefixes=store)
-    assert store.stats.tokens_reused == (0 if own else len(state))
-    for p, g in zip(prompts, got, strict=True):
-        want = forward(config, weights, list(p.tokens), block=blocks, recurrence=laps, adapter=(deltas, p.adapt_from))
-        np.testing.assert_allclose(np.array(g), want[[r.position for r in p.readouts]], atol=2e-4, rtol=2e-4)
+    cases = [(prompts, 0 if own else len(state)), (prompts, blocks[1] if own else len(state))]
+    if not own:  # relation's questions: no row inside, so both blocks are kept
+        unpointed = [replace(p, readouts=p.readouts[-1:]) for p in prompts]
+        cases += [(unpointed, len(state)), (unpointed, blocks[1])]
+    for asked, reused in cases:
+        before = store.stats.tokens_reused
+        got = run(m, plan(asked, block=True), prefixes=store)
+        assert store.stats.tokens_reused - before == reused
+        for p, g in zip(asked, got, strict=True):
+            want = forward(
+                config, weights, list(p.tokens), block=blocks, recurrence=laps, adapter=(deltas, p.adapt_from)
+            )
+            np.testing.assert_allclose(np.array(g), want[[r.position for r in p.readouts]], atol=2e-4, rtol=2e-4)
     again = run(m, plan(core, block=True), prefixes=store)  # the store holds the plain state, and no adapter runs
     plain = forward(config, weights, list(core[0].tokens), block=len(state), recurrence=laps)
     np.testing.assert_allclose(np.array(again[0]), plain[[core[0].readouts[0].position]], atol=2e-4, rtol=2e-4)
