@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "engine-run",
+    "round": 1,
+    "attempt": 1,
+    "engine": "mobius-1-flash-ippon-serve",
+    "exit": 0,
+    "retry": []
+  },
+  {
+    "kind": "round",
+    "round": 1,
+    "accepted": true,
+    "scheduled": [
+      "mobius-1-flash-ippon-serve.extract",
+      "mobius-1-flash-ippon-serve.span",
+      "mobius-1-flash-ippon-serve.verify",
+      "mobius-1-flash-ippon-serve.relation",
+      "mobius-1-flash-ippon-serve.box",
+      "mobius-1-flash-ippon-serve.track"
+    ],
+    "engines": [
+      {
+        "engine": "mobius-1-flash-ippon-serve.extract",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.span",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.verify",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.relation",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.box",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-ippon-serve.track",
+        "exit": 0,
+        "problems": []
+      }
+    ]
+  },
+  {
+    "kind": "round-skipped",
+    "round": 2,
+    "why": "no pair within 10%"
+  }
+]

@@ -154,6 +154,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-12-15-nemotron",  # NVIDIA's Nemotron 3.5 Decision 8B beside NVIDIA's server and llama.cpp b13263
     "m5pro-2026-12-29-mobius",  # vllm-sr's MOBIUS-1 Flash on ippon alone, every workload it reads
     "m5pro-2026-12-29-mobius-extensions",  # and its six extensions, one question each
+    "m5pro-2026-12-29-mobius-builds",  # and its FP8 and INT4 builds, every workload and extension
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there
@@ -1800,8 +1801,18 @@ def readme_partial(report: dict, partial: dict) -> str:
 
 
 def alone_title(report: dict) -> str:
-    """Title the chart only with the measured models' names and runtime."""
-    return _listed([r["model"] for r in report["alone"]]) + " on ippon"
+    """Title the chart only with the measured models' names and runtime, a model with several builds once, its builds
+    after it ("MOBIUS-1 Flash (BF16, FP8 and INT4)")."""
+    builds: dict[str, list[str]] = {}
+    for r in report["alone"]:
+        model, _, build = r["model"].partition(" · ")
+        builds.setdefault(model, []).extend([build] if build else [])
+    return _listed([f"{m} ({_listed(b)})" if len(b) > 1 else m for m, b in builds.items()]) + " on ippon"
+
+
+def shown(record: dict) -> str:
+    """A record's model as the tables name it: "MOBIUS-1 Flash, FP8" for the build "MOBIUS-1 Flash · FP8"."""
+    return record["model"].replace(" · ", ", ")
 
 
 def setting(record: dict) -> str:
@@ -2306,17 +2317,17 @@ def readme_tables(report: dict, docs: bool = False) -> str:
         for record in report["alone"]:
             one, fifty = record["cells"]
             lines.append(
-                f"| {record['model']} | {fmt(one['ippon_ms'])} | {fmt(fifty['ippon_ms'])} | {_sample_range(record)} |"
+                f"| {shown(record)} | {fmt(one['ippon_ms'])} | {fmt(fifty['ippon_ms'])} | {_sample_range(record)} |"
             )
         if docs:
             lines.append("")
             for record in report["alone"]:
-                lines += evidence_links(record["ippon_sources"], f"{record['model']}, recorded run")
+                lines += evidence_links(record["ippon_sources"], f"{shown(record)}, recorded run")
             if len(settings) > 1:
-                lines += ["", *(f"{record['model']} was measured on {setting(record)}." for record in report["alone"])]
+                lines += ["", *(f"{shown(record)} was measured on {setting(record)}." for record in report["alone"])]
         else:
             for record in report["alone"]:
-                lines += ["", f"{record['model']} - {measurement_note(record)}"]
+                lines += ["", f"{shown(record)} - {measurement_note(record)}"]
                 lines += evidence_links(record["ippon_sources"])
         lines.append("")
     if report.get("pending_pairs") or report.get("pending_alone"):

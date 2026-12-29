@@ -1,0 +1,2190 @@
+{
+ "engine": "mobius-1-flash-fp8-ippon-serve",
+ "campaign": {
+  "kit_commit": "d713b9d3d59859dbe30d1e2e0e738cea98bee77a",
+  "library_commit": "cf6dddc8fbbff01543bec5b36d6ea71661295648",
+  "generator_sha256": "75df9117d83c529c62c2114875ee0a62def3373463d92ef0337a6df01edd87e3",
+  "date": "2026-12-29",
+  "machine": {
+   "chip": "Apple M5 Pro",
+   "architecture": "applegpu_g17s",
+   "memory_gib": 48,
+   "macos": "27.0.1",
+   "mlx": "0.33.0",
+   "ippon": "0.4.1",
+   "revision": "cf6dddc8",
+   "power": {
+    "mode": "2",
+    "ac": true
+   },
+   "kernel_rule": "m5-9"
+  },
+  "workloads": [
+   {
+    "name": "text",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1,50"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "typical",
+    "options": [
+     "--sizes",
+     "500",
+     "--questions",
+     "3"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "repeat",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "repeat"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "grow",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "grow"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "concurrent",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--clients",
+     "8"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "burst",
+    "options": [
+     "--sizes",
+     "300",
+     "--questions",
+     "1",
+     "--clients",
+     "16"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "image",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "3",
+     "--media",
+     "image"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "video",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "3",
+     "--media",
+     "video"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "image-again",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "image",
+     "--scenario",
+     "repeat",
+     "--same-media",
+     "1"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "video-again",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "video",
+     "--scenario",
+     "repeat",
+     "--same-media",
+     "1"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "extract",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "extract"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "span",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "span"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "verify",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "verify"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "relation",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "relation"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "box",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "image",
+     "--extension",
+     "box"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "track",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "video",
+     "--extension",
+     "track"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+   "file": "MODEL_BUILDS.json",
+   "sha256": "275cc80c97ddf262ed742a6cbb41ac72512ce36778f81490b5f7b711d84c7d72"
+  }
+ },
+ "meta": {
+  "runtime": "ippon 0.4.1 + mlx 0.33.0",
+  "revision": "cf6dddc8",
+  "mlx": "0.33.0",
+  "display_runtime": "ippon 0.4.1",
+  "server_cmd": [
+   "ippon",
+   "serve",
+   "~/models/mobius-1-flash-fp8",
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "50014"
+  ],
+  "model": "~/models/mobius-1-flash-fp8",
+  "precision": "fp16",
+  "adapter": "vllm-sr/mobius",
+  "transport": "native HTTP"
+ },
+ "device": {
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "gpu_cores": "20",
+  "macos": "27.0.1",
+  "macos_build": "26A434",
+  "python": "3.12.14",
+  "python_executable": "~/Desktop/sqwish-benchmarking/ippon-bench/benchmarks/envs/harness/bin/python",
+  "platform": "macOS-27.0.1-arm64-arm-64bit"
+ },
+ "start": {
+  "time": "2026-12-29T13:42:29+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by coreaudiod, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 12288.00M  used = 10560.81M  free = 1727.19M  (encrypted)",
+  "memory_free_pct": "57%",
+  "load_avg": [
+   1.54248046875,
+   2.1025390625,
+   2.1943359375
+  ]
+ },
+ "config": {
+  "http_transport_retries": 2,
+  "http_retry_backoff_s": 0.05,
+  "n": 20,
+  "warmup": 2,
+  "sizes": [
+   100
+  ],
+  "questions": [
+   1
+  ],
+  "seed": 0,
+  "max_input": 65536,
+  "gap_s": 0.0,
+  "chars_per_token": 3.7,
+  "clients": 1,
+  "media": {
+   "kind": "video",
+   "size": [
+    1280,
+    720,
+    4
+   ]
+  },
+  "scenario": "fresh",
+  "extension": "track",
+  "min_n": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0
+ },
+ "skipped_sizes": {},
+ "after_load": {
+  "self": {
+   "phys_footprint": 33276384,
+   "lifetime_max_phys_footprint": 40583672
+  },
+  "server": {
+   "phys_footprint": 21260610024,
+   "lifetime_max_phys_footprint": 23542032896
+  },
+  "engine": {
+   "server_phys_footprint": 21260610024
+  }
+ },
+ "requests": [
+  {
+   "phase": "warmup",
+   "size": 100,
+   "nq": 1,
+   "rep": 0,
+   "ms": 1700.64,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "c5f1b5c7216df64d696f4baa4b247cc3aa1495b469c6b949ddda5dc18c78c0c9",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4097885119551474,
+        "bottom": 0.5744542391334337,
+        "left": 0.42887557673679444,
+        "right": 0.5572338055533754
+       },
+       "confidence": 0.0,
+       "visible": 0.5667327642440796
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4925818077492263,
+        "bottom": 0.7074199613717671,
+        "left": 0.5023152486917161,
+        "right": 0.6316491486341889
+       },
+       "confidence": 0.0,
+       "visible": 0.5209056735038757
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.545729289905786,
+        "bottom": 0.7792153864337481,
+        "left": 0.46092458911444034,
+        "right": 0.6269777876981992
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7211996912956238
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.47863424742186744,
+        "bottom": 0.7851828378235765,
+        "left": 0.33777661976895,
+        "right": 0.6179944488314948
+       },
+       "confidence": 0.009765625,
+       "visible": 0.7654480338096619
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 100,
+   "nq": 1,
+   "rep": 1,
+   "ms": 1646.24,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "e11dca07a52e04dd2ede1f4b2730eb9362862e5ea6f0092d3ecd3b9bb5707c6a",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.3953425117061017,
+        "bottom": 0.5481263687325216,
+        "left": 0.41031452398279444,
+        "right": 0.5418853187842151
+       },
+       "confidence": 0.0,
+       "visible": 0.5611291527748108
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4993761565575464,
+        "bottom": 0.7154490045296836,
+        "left": 0.4777755993053976,
+        "right": 0.6116175559234922
+       },
+       "confidence": 0.0,
+       "visible": 0.48841795325279236
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5526467904385788,
+        "bottom": 0.7862195788077957,
+        "left": 0.44266040662616846,
+        "right": 0.6101189433512394
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6450389623641968
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5136962682981797,
+        "bottom": 0.8040307344291266,
+        "left": 0.30491952277674883,
+        "right": 0.5911304183321491
+       },
+       "confidence": 0.009765625,
+       "visible": 0.6957313418388367
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 0,
+   "ms": 1620.09,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "2143bde788866ea3fc218667c5929c613a2b4e33bcaca879b59e0c13153c82cf",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.41108239369183197,
+        "bottom": 0.5671394311539053,
+        "left": 0.39702863437434427,
+        "right": 0.5393965364274202
+       },
+       "confidence": 0.0,
+       "visible": 0.5933020710945129
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.49183407753857866,
+        "bottom": 0.7244391153525529,
+        "left": 0.4777997234148482,
+        "right": 0.6164939326960623
+       },
+       "confidence": 0.0,
+       "visible": 0.534751296043396
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5467769836920227,
+        "bottom": 0.783312324779101,
+        "left": 0.4074725369724251,
+        "right": 0.5957128076754892
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6742806434631348
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5059836923161876,
+        "bottom": 0.7955202160830469,
+        "left": 0.29609115812133846,
+        "right": 0.5803200892371669
+       },
+       "confidence": 0.009765625,
+       "visible": 0.7195895910263062
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 1,
+   "ms": 1621.04,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "9761b661a7e4afcbe5601d3c96f3da8a13e54d21f9ce5c0335c0a45b6e2ed8f2",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4014176562771557,
+        "bottom": 0.577544856769147,
+        "left": 0.3901107345839335,
+        "right": 0.5227525351633537
+       },
+       "confidence": 0.0,
+       "visible": 0.5608607530593872
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4739957528974631,
+        "bottom": 0.7415725273234718,
+        "left": 0.5064488222038612,
+        "right": 0.6584404873298046
+       },
+       "confidence": 0.0,
+       "visible": 0.5637046098709106
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5479970291988168,
+        "bottom": 0.7832204363115911,
+        "left": 0.46167497780243694,
+        "right": 0.6213977035862948
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7106326222419739
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.4783940185706975,
+        "bottom": 0.8039606559458778,
+        "left": 0.34172469026305663,
+        "right": 0.5865412667678567
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7395190000534058
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 5,
+   "ms": 1641.71,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "6b3bcd32071941b526a4ccea0d154b380686d979ecca888b299b9b72fbdb2b3f",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4001914819464834,
+        "bottom": 0.5556723232288318,
+        "left": 0.40039955934910354,
+        "right": 0.5369118615271056
+       },
+       "confidence": 0.0,
+       "visible": 0.5483030676841736
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4702061889214759,
+        "bottom": 0.6830253710273095,
+        "left": 0.4785455239974382,
+        "right": 0.6308581865176477
+       },
+       "confidence": 0.0,
+       "visible": 0.5238932371139526
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5449630807754842,
+        "bottom": 0.7702485671539897,
+        "left": 0.43997537076359444,
+        "right": 0.6278129002499702
+       },
+       "confidence": 0.00390625,
+       "visible": 0.688506007194519
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.49589892053324364,
+        "bottom": 0.7815060138240859,
+        "left": 0.3225809645413117,
+        "right": 0.6263062237130804
+       },
+       "confidence": 0.0078125,
+       "visible": 0.7064623236656189
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 21,
+   "ms": 1624.17,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "6b8965636afd06e697b0b4930261398782ae3cd16aa75efb7e2998b3c1de3953",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4371665985907639,
+        "bottom": 0.617922791378773,
+        "left": 0.43330196673140253,
+        "right": 0.5601958133364272
+       },
+       "confidence": 0.0,
+       "visible": 0.6003514528274536
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4698662845641759,
+        "bottom": 0.7274408008272821,
+        "left": 0.5341628310172815,
+        "right": 0.6902497472695219
+       },
+       "confidence": 0.0,
+       "visible": 0.6037720441818237
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5497527752090432,
+        "bottom": 0.7758369771220948,
+        "left": 0.49834201689997065,
+        "right": 0.6568570936442676
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7440281510353088
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.4835719593036903,
+        "bottom": 0.7906947646747284,
+        "left": 0.4174673753887135,
+        "right": 0.6430164658754356
+       },
+       "confidence": 0.01171875,
+       "visible": 0.7785822153091431
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 22,
+   "ms": 1627.9,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "e0b74af1e2cba9e8d6e3a807d459b438aa004299834ac8ea4a5cda84d429bce1",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4442059026812458,
+        "bottom": 0.6190403003446328,
+        "left": 0.38352550720969925,
+        "right": 0.5227480908295745
+       },
+       "confidence": 0.0,
+       "visible": 0.5770862102508545
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4883832226889142,
+        "bottom": 0.7552283907239496,
+        "left": 0.5055017198579503,
+        "right": 0.6589227346595266
+       },
+       "confidence": 0.0,
+       "visible": 0.5865107178688049
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5548739871144466,
+        "bottom": 0.7935405133585691,
+        "left": 0.45722604237862563,
+        "right": 0.6241229581130875
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7366607189178467
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.48082543996891824,
+        "bottom": 0.7994920968692097,
+        "left": 0.35088085789567347,
+        "right": 0.610990802042725
+       },
+       "confidence": 0.005859375,
+       "visible": 0.7651305794715881
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 23,
+   "ms": 1624.79,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "70a47e8ee263faeefe9166e095e78d9d62d375727956d5cee2f76136a4657294",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4248171182274122,
+        "bottom": 0.5809556529530986,
+        "left": 0.3994620573242291,
+        "right": 0.5366583421954911
+       },
+       "confidence": 0.0,
+       "visible": 0.5638259649276733
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.503580297777107,
+        "bottom": 0.7305233751627775,
+        "left": 0.5001556641949224,
+        "right": 0.6429002313964124
+       },
+       "confidence": 0.0,
+       "visible": 0.5333360433578491
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5679324696654205,
+        "bottom": 0.8004546385636866,
+        "left": 0.42298918735694746,
+        "right": 0.585064468975383
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6748070120811462
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5180017773030496,
+        "bottom": 0.814272837602461,
+        "left": 0.2841163535961428,
+        "right": 0.5520093497166272
+       },
+       "confidence": 0.005859375,
+       "visible": 0.7078722715377808
+      }
+     ]
+    }
+   },
+   "problems": []
+  }
+ ],
+ "set_aside": [
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 2,
+   "ms": 1681.83,
+   "tokens": 1127,
+   "state_chars": 381,
+   "request_sha256": "38db40b6a396db1dc72a2a29ac026887f2c2b6a69240f02a3fef91e2a3a29441",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4421747316529462,
+        "bottom": 0.6162128666223323,
+        "left": 0.42459374616718504,
+        "right": 0.5701994969446693
+       },
+       "confidence": 0.0,
+       "visible": 0.5720786452293396
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.46820522648231455,
+        "bottom": 0.7342864648645262,
+        "left": 0.5345506479308771,
+        "right": 0.7122049438078624
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6515811085700989
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5520796880041652,
+        "bottom": 0.7843592487593515,
+        "left": 0.4863961774932659,
+        "right": 0.6670453296783936
+       },
+       "confidence": 0.0078125,
+       "visible": 0.7801367044448853
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.47853875473022434,
+        "bottom": 0.7880518717327623,
+        "left": 0.3797937462500115,
+        "right": 0.6488872499786736
+       },
+       "confidence": 0.015625,
+       "visible": 0.7846329212188721
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (66%)",
+    "process (75%)",
+    "process (56%)",
+    "process (92%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 3,
+   "ms": 1669.34,
+   "tokens": 1127,
+   "state_chars": 381,
+   "request_sha256": "c712f1e285e1b29983c295a32814aff61c1dc1530ccec93ec55c51d76fc610c1",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.43097367316789226,
+        "bottom": 0.5741084659437733,
+        "left": 0.36872759504447816,
+        "right": 0.4978067370748809
+       },
+       "confidence": 0.0,
+       "visible": 0.5401809215545654
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.5139098450417805,
+        "bottom": 0.7404065409465358,
+        "left": 0.4976269805584974,
+        "right": 0.6213244182877746
+       },
+       "confidence": 0.0,
+       "visible": 0.5375503301620483
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5713660220379402,
+        "bottom": 0.7983694009897168,
+        "left": 0.4517282428631739,
+        "right": 0.6125201037577047
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7161199450492859
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.49575427168323855,
+        "bottom": 0.8048259019684807,
+        "left": 0.3215862830426895,
+        "right": 0.5895613394010082
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7511302828788757
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (53%)",
+    "process (70%)",
+    "process (99%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 4,
+   "ms": 1628.93,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "1b39a4c9b4dfee85f0e06d6ec56983f7d328f186255024ee2611ac173f0f8e16",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4531213119265357,
+        "bottom": 0.6236423228496243,
+        "left": 0.4468773800870411,
+        "right": 0.5967351091126574
+       },
+       "confidence": 0.0,
+       "visible": 0.6015695333480835
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.44364375839346465,
+        "bottom": 0.6819038480424529,
+        "left": 0.5352342886185746,
+        "right": 0.6946040971968738
+       },
+       "confidence": 0.0,
+       "visible": 0.6185427904129028
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5478535953266888,
+        "bottom": 0.7760843236838832,
+        "left": 0.4775756899397594,
+        "right": 0.6454042775738367
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7337380647659302
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5062849547160254,
+        "bottom": 0.7905698358145479,
+        "left": 0.35074142034951095,
+        "right": 0.6324216078384026
+       },
+       "confidence": 0.005859375,
+       "visible": 0.7695260643959045
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (60%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 6,
+   "ms": 1682.59,
+   "tokens": 1127,
+   "state_chars": 381,
+   "request_sha256": "96ae4e7e073d171a4e8809009f30ef7f1ddcf84322a31dcf5886e93b501c4819",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4054032793591741,
+        "bottom": 0.5221912925411824,
+        "left": 0.44116951241716296,
+        "right": 0.5712322082219018
+       },
+       "confidence": 0.0,
+       "visible": 0.5793519020080566
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4963723495899365,
+        "bottom": 0.7020595048600337,
+        "left": 0.4718359336385266,
+        "right": 0.6202911972899603
+       },
+       "confidence": 0.0,
+       "visible": 0.4973638951778412
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5531485224970901,
+        "bottom": 0.7798167990826584,
+        "left": 0.4434726492898299,
+        "right": 0.6313851756045933
+       },
+       "confidence": 0.00390625,
+       "visible": 0.654847264289856
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5141936788464438,
+        "bottom": 0.7978855749836682,
+        "left": 0.32171606958315424,
+        "right": 0.6138937987086598
+       },
+       "confidence": 0.01171875,
+       "visible": 0.7111284732818604
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (58%)",
+    "process (56%)",
+    "process (71%)",
+    "process (90%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 7,
+   "ms": 1629.08,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "6df50965a43a248ce28be9725d0a376a78a10e111c0ebca983d48c1bd8207764",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.427558722607118,
+        "bottom": 0.5965865270841396,
+        "left": 0.4281443961847925,
+        "right": 0.5753857023805893
+       },
+       "confidence": 0.0,
+       "visible": 0.5868387818336487
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4624547273973609,
+        "bottom": 0.6834057174297267,
+        "left": 0.5012268960088323,
+        "right": 0.6434122464885346
+       },
+       "confidence": 0.0,
+       "visible": 0.5673490762710571
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5474373512004347,
+        "bottom": 0.7805756053335902,
+        "left": 0.45488658247956204,
+        "right": 0.6238685074497144
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6947554349899292
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5317483325172677,
+        "bottom": 0.8094960980596158,
+        "left": 0.30849359326374204,
+        "right": 0.5947936254694227
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7283455729484558
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (71%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 8,
+   "ms": 1642.18,
+   "tokens": 1124,
+   "state_chars": 381,
+   "request_sha256": "7bd2f1a958419d883f589d4cf187622537f7bd5432eecf6afdca592909c3f4f9",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.46510327189187806,
+        "bottom": 0.6425765547536804,
+        "left": 0.4486121174620269,
+        "right": 0.6098911421475968
+       },
+       "confidence": 0.0,
+       "visible": 0.6216621994972229
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.41368239829256326,
+        "bottom": 0.6803009458295389,
+        "left": 0.529813011868405,
+        "right": 0.7018223404551058
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6280441284179688
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5430819337511724,
+        "bottom": 0.7790714280611722,
+        "left": 0.47748921132057276,
+        "right": 0.6631421156868028
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7169381380081177
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5100299280859573,
+        "bottom": 0.7890660135208973,
+        "left": 0.3363290464704335,
+        "right": 0.6451567963657807
+       },
+       "confidence": 0.0078125,
+       "visible": 0.7552314400672913
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (62%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 9,
+   "ms": 1675.85,
+   "tokens": 1124,
+   "state_chars": 381,
+   "request_sha256": "0be2eae65557efd5fe779cc28c4c27506601ba837a175334b220c21cbe15f331",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.43881813842421014,
+        "bottom": 0.5894707856154509,
+        "left": 0.4029900789082979,
+        "right": 0.5381902924383535
+       },
+       "confidence": 0.0,
+       "visible": 0.5760921239852905
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.5224491894756207,
+        "bottom": 0.7560105922502496,
+        "left": 0.48478711672469277,
+        "right": 0.62443910042797
+       },
+       "confidence": 0.0,
+       "visible": 0.4948822557926178
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5732529396765567,
+        "bottom": 0.8009396304728396,
+        "left": 0.4252722905586384,
+        "right": 0.6002951037611486
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6487189531326294
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5337185864145308,
+        "bottom": 0.8139770954416679,
+        "left": 0.29103478219849216,
+        "right": 0.5750765725293356
+       },
+       "confidence": 0.005859375,
+       "visible": 0.6902389526367188
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (51%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 10,
+   "ms": 1687.93,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "441e2e7b8fc80e409cbbcaf450bd32bd9ce5f35fa78ba8dee355746bc816c6d5",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.42871394215625164,
+        "bottom": 0.5839996666803733,
+        "left": 0.4194412084822233,
+        "right": 0.5553166228454309
+       },
+       "confidence": 0.0,
+       "visible": 0.5720248818397522
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4810533324278108,
+        "bottom": 0.6931372368438318,
+        "left": 0.5093194956988033,
+        "right": 0.633040278916235
+       },
+       "confidence": 0.0,
+       "visible": 0.5321980714797974
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5626254870514872,
+        "bottom": 0.7912956439261392,
+        "left": 0.4607204410718082,
+        "right": 0.631514876859907
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7173022627830505
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5296001947580286,
+        "bottom": 0.8116109818287469,
+        "left": 0.30750162322515007,
+        "right": 0.6021317970963812
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7607275247573853
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (54%)",
+    "process (61%)",
+    "process (66%)",
+    "process (104%)",
+    "process (105%)",
+    "process (67%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 11,
+   "ms": 1637.91,
+   "tokens": 1127,
+   "state_chars": 381,
+   "request_sha256": "d08b4981d405572e171e006c7aa8fa7ba3400cc83eacad522f603a845be87470",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.38499744124596585,
+        "bottom": 0.529940122342758,
+        "left": 0.3689196158467412,
+        "right": 0.4894966209721208
+       },
+       "confidence": 0.0,
+       "visible": 0.5487166047096252
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.5091699148091909,
+        "bottom": 0.7491218668688155,
+        "left": 0.48514729650178406,
+        "right": 0.6184287743956179
+       },
+       "confidence": 0.0,
+       "visible": 0.5407439470291138
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5723442500972459,
+        "bottom": 0.7996820131524437,
+        "left": 0.4418409444046305,
+        "right": 0.6057931250423698
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7004895806312561
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.4937624695509305,
+        "bottom": 0.8061629634479799,
+        "left": 0.34007422269412557,
+        "right": 0.5804773835061448
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7410570979118347
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (67%)",
+    "process (54%)",
+    "process (67%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 12,
+   "ms": 1646.01,
+   "tokens": 1123,
+   "state_chars": 381,
+   "request_sha256": "fd2b30fdaf8b82844244701b76c8091a77a1149bc46c68c4e0af55a53243f2a4",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4211748046831114,
+        "bottom": 0.6109198686426949,
+        "left": 0.42325682020811756,
+        "right": 0.5531502748855066
+       },
+       "confidence": 0.0,
+       "visible": 0.5936087965965271
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.44238332438184147,
+        "bottom": 0.7299144742185032,
+        "left": 0.5255568804025863,
+        "right": 0.6784080872218586
+       },
+       "confidence": 0.0,
+       "visible": 0.6116166114807129
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5491114664055214,
+        "bottom": 0.7961388005046721,
+        "left": 0.4943208910712388,
+        "right": 0.6512686386606947
+       },
+       "confidence": 0.001953125,
+       "visible": 0.747635006904602
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.47744867343830155,
+        "bottom": 0.8079614680945381,
+        "left": 0.38552618184728205,
+        "right": 0.6219604426769676
+       },
+       "confidence": 0.015625,
+       "visible": 0.7731117010116577
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (64%)",
+    "process (72%)",
+    "process (104%)",
+    "process (106%)",
+    "process (111%)",
+    "process (113%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 13,
+   "ms": 1642.15,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "36b4189b35fe5b7957c111a5099bba9e09308eddfe4c1ece7664ab1e22236459",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4671361350563189,
+        "bottom": 0.6266576333336433,
+        "left": 0.44078858314154123,
+        "right": 0.5790974861424216
+       },
+       "confidence": 0.0,
+       "visible": 0.5739213824272156
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.44480424615711367,
+        "bottom": 0.6860510261554063,
+        "left": 0.5246572004032704,
+        "right": 0.6929052015726855
+       },
+       "confidence": 0.0,
+       "visible": 0.6222237944602966
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.556067475978683,
+        "bottom": 0.7852198154901986,
+        "left": 0.49487111107369364,
+        "right": 0.6641416925500485
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7371191382408142
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5133602353314664,
+        "bottom": 0.7923941290902239,
+        "left": 0.3476896369480725,
+        "right": 0.6374020671282259
+       },
+       "confidence": 0.0078125,
+       "visible": 0.7758662104606628
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (72%)",
+    "process (82%)",
+    "process (105%)",
+    "process (113%)",
+    "process (114%)",
+    "process (115%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 14,
+   "ms": 1644.18,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "cf2b470eae2282a7f3ec16d0bd195a28865eafc3e760545ca3bcbf413fdb25f1",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4338278770947187,
+        "bottom": 0.6072604732364323,
+        "left": 0.41097345460600554,
+        "right": 0.5520794740260884
+       },
+       "confidence": 0.0,
+       "visible": 0.5507856607437134
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4788409035165171,
+        "bottom": 0.7002502255289444,
+        "left": 0.5190673131200763,
+        "right": 0.6673586602641093
+       },
+       "confidence": 0.0,
+       "visible": 0.5996571183204651
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5513136049385822,
+        "bottom": 0.7848669537802972,
+        "left": 0.453436972443928,
+        "right": 0.6344431792940122
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7245736718177795
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5179619262411443,
+        "bottom": 0.8072985146816125,
+        "left": 0.3283731409007116,
+        "right": 0.619970197554836
+       },
+       "confidence": 0.005859375,
+       "visible": 0.7583562135696411
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (103%)",
+    "process (107%)",
+    "process (117%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 15,
+   "ms": 1637.67,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "ac9ebcd24e4ee7eb1e1dd650ffec33c0c81b761943422929fc4d8851490f28e4",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.3933331624869253,
+        "bottom": 0.5563310640426127,
+        "left": 0.43269628700492657,
+        "right": 0.5580704617597683
+       },
+       "confidence": 0.0,
+       "visible": 0.5573119521141052
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.46410620235951205,
+        "bottom": 0.6761142414048218,
+        "left": 0.5023326907156318,
+        "right": 0.641147417721136
+       },
+       "confidence": 0.0,
+       "visible": 0.5533117055892944
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5494412523633614,
+        "bottom": 0.7746063269421162,
+        "left": 0.44316016280496784,
+        "right": 0.6295469745717336
+       },
+       "confidence": 0.00390625,
+       "visible": 0.6882567405700684
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5080725474312751,
+        "bottom": 0.7861480285212799,
+        "left": 0.3266243028255066,
+        "right": 0.6188470544812432
+       },
+       "confidence": 0.005859375,
+       "visible": 0.7279248833656311
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (56%)",
+    "process (68%)",
+    "process (80%)",
+    "process (87%)",
+    "process (101%)",
+    "process (105%)",
+    "process (106%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 16,
+   "ms": 1640.25,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "af9a664ce7ae35f5420e26217089deae0a6c55aecae1d076c7b73fd8cf57f2d1",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4555059622187049,
+        "bottom": 0.6338369830477881,
+        "left": 0.43219429520883,
+        "right": 0.5837632373511538
+       },
+       "confidence": 0.0,
+       "visible": 0.5588359832763672
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4418190106572394,
+        "bottom": 0.7170146043328424,
+        "left": 0.5420454691602891,
+        "right": 0.7067731758987712
+       },
+       "confidence": 0.001953125,
+       "visible": 0.6325068473815918
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5401515444503875,
+        "bottom": 0.7706018096517508,
+        "left": 0.5019683598674789,
+        "right": 0.6573415371225884
+       },
+       "confidence": 0.0,
+       "visible": 0.7531019449234009
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.4675325405050428,
+        "bottom": 0.7820104551413384,
+        "left": 0.38683208402460745,
+        "right": 0.6292279986268717
+       },
+       "confidence": 0.009765625,
+       "visible": 0.7625679969787598
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (53%)",
+    "process (65%)",
+    "process (68%)",
+    "process (102%)",
+    "process (105%)",
+    "process (106%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 17,
+   "ms": 1639.98,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "e78c302f3b49a4a94886fab96ad9009766708cb4c6cd44a1cdbd8285291e3636",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.46432753563742624,
+        "bottom": 0.6290980022406717,
+        "left": 0.4427615073436746,
+        "right": 0.5762707865303546
+       },
+       "confidence": 0.0,
+       "visible": 0.5963720679283142
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4804884623248955,
+        "bottom": 0.7258746583418179,
+        "left": 0.5246831608754958,
+        "right": 0.6845438838945725
+       },
+       "confidence": 0.0,
+       "visible": 0.5772092938423157
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5523562751089002,
+        "bottom": 0.781401609013596,
+        "left": 0.4833716376143433,
+        "right": 0.6494075357546356
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7253907918930054
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5131003434460313,
+        "bottom": 0.7936980333900947,
+        "left": 0.3405965016846003,
+        "right": 0.6315091447861914
+       },
+       "confidence": 0.005859375,
+       "visible": 0.7583470940589905
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (53%)",
+    "process (55%)",
+    "process (57%)",
+    "process (64%)",
+    "process (51%)",
+    "process (100%)",
+    "process (101%)",
+    "process (102%)",
+    "process (103%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 18,
+   "ms": 1635.61,
+   "tokens": 1126,
+   "state_chars": 381,
+   "request_sha256": "d0e4e0c4bdb03bc409780e5017cac2e4a13c1d6678135a1b7080556514da9155",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4218146828273602,
+        "bottom": 0.593078094640608,
+        "left": 0.3983968492995795,
+        "right": 0.5238752987136039
+       },
+       "confidence": 0.0,
+       "visible": 0.5828364491462708
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.484895499528989,
+        "bottom": 0.7430905382576851,
+        "left": 0.5226034267356375,
+        "right": 0.6749067644550129
+       },
+       "confidence": 0.0,
+       "visible": 0.6255401968955994
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5548874379408586,
+        "bottom": 0.7799073016020739,
+        "left": 0.4674857990525695,
+        "right": 0.6311028708173132
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7533660531044006
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.46362953978369137,
+        "bottom": 0.7839120498504002,
+        "left": 0.37276177632460505,
+        "right": 0.6126908379245452
+       },
+       "confidence": 0.009765625,
+       "visible": 0.7645251750946045
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (51%)",
+    "process (55%)",
+    "process (101%)",
+    "process (102%)",
+    "process (116%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 19,
+   "ms": 1665.32,
+   "tokens": 1127,
+   "state_chars": 381,
+   "request_sha256": "84103e93cf1e95c7fbe65742cbe3972a6da34c68d54db2dc0da94c0ed1bd6aa4",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.4707802030584874,
+        "bottom": 0.624891189734996,
+        "left": 0.448835847639989,
+        "right": 0.5931377750863382
+       },
+       "confidence": 0.0,
+       "visible": 0.573466956615448
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.47170727235726506,
+        "bottom": 0.7198144393086541,
+        "left": 0.5469054356801563,
+        "right": 0.7199494010607574
+       },
+       "confidence": 0.0,
+       "visible": 0.6488415002822876
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5581930503038139,
+        "bottom": 0.7894495021102953,
+        "left": 0.5075117940729577,
+        "right": 0.6695866152452463
+       },
+       "confidence": 0.00390625,
+       "visible": 0.7498785853385925
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5196770740346381,
+        "bottom": 0.8007013420173384,
+        "left": 0.36062816655917096,
+        "right": 0.6282731204549663
+       },
+       "confidence": 0.009765625,
+       "visible": 0.7719601392745972
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (51%)",
+    "process (83%)",
+    "process (116%)",
+    "process (119%)",
+    "process (129%)",
+    "process (80%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 1,
+   "rep": 20,
+   "ms": 1628.27,
+   "tokens": 1125,
+   "state_chars": 381,
+   "request_sha256": "a6958c88573711d63d7b1d71a7846b724ec18eb283ff93101109926d595cf682",
+   "power": "2/AC",
+   "answers": {
+    "path": {
+     "type": "track",
+     "track": [
+      {
+       "time": 0.25,
+       "box": {
+        "top": 0.44059000421395467,
+        "bottom": 0.5950069089889527,
+        "left": 0.3922170403902514,
+        "right": 0.5174601388720323
+       },
+       "confidence": 0.0,
+       "visible": 0.5895116329193115
+      },
+      {
+       "time": 1.25,
+       "box": {
+        "top": 0.4965332996309666,
+        "bottom": 0.7429780653190161,
+        "left": 0.503363614780084,
+        "right": 0.6441659470036186
+       },
+       "confidence": 0.0,
+       "visible": 0.5789248943328857
+      },
+      {
+       "time": 2.25,
+       "box": {
+        "top": 0.5649568431455689,
+        "bottom": 0.8028269376290385,
+        "left": 0.4425228416709947,
+        "right": 0.6035234049971068
+       },
+       "confidence": 0.001953125,
+       "visible": 0.7200217247009277
+      },
+      {
+       "time": 3.25,
+       "box": {
+        "top": 0.5172713106847269,
+        "bottom": 0.8121071612313624,
+        "left": 0.30938312903761955,
+        "right": 0.5750574711908044
+       },
+       "confidence": 0.001953125,
+       "visible": 0.731747567653656
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (59%)"
+   ]
+  }
+ ],
+ "errors": [],
+ "complete": true,
+ "busy": [],
+ "activity_errors": [],
+ "end": {
+  "time": "2026-12-29T13:43:19+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by coreaudiod, coreaudiod, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120 (display sleep prevented by Granola)\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 11264.00M  used = 10464.94M  free = 799.06M  (encrypted)",
+  "memory_free_pct": "56%",
+  "load_avg": [
+   2.32373046875,
+   2.26123046875,
+   2.24853515625
+  ]
+ },
+ "memory": {
+  "self": {
+   "phys_footprint": 29016544,
+   "lifetime_max_phys_footprint": 40583672
+  },
+  "server": {
+   "phys_footprint": 21434690192,
+   "lifetime_max_phys_footprint": 23542032896
+  },
+  "engine_peak_sampled": 21652236968,
+  "engine_now": {
+   "server_phys_footprint": 21434690192
+  }
+ },
+ "summary": {
+  "100x1": {
+   "median_ms": 1624.48,
+   "median_ci_ms": [
+    1620.09,
+    1641.71
+   ],
+   "n": 6,
+   "min_ms": 1620.09,
+   "max_ms": 1641.71,
+   "tokens": 1125
+  }
+ },
+ "stopped": {
+  "100x1": "settled"
+ }
+}

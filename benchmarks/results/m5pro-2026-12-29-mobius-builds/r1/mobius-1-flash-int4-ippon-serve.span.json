@@ -1,0 +1,2110 @@
+{
+ "engine": "mobius-1-flash-int4-ippon-serve",
+ "campaign": {
+  "kit_commit": "d713b9d3d59859dbe30d1e2e0e738cea98bee77a",
+  "library_commit": "cf6dddc8fbbff01543bec5b36d6ea71661295648",
+  "generator_sha256": "75df9117d83c529c62c2114875ee0a62def3373463d92ef0337a6df01edd87e3",
+  "date": "2026-12-29",
+  "machine": {
+   "chip": "Apple M5 Pro",
+   "architecture": "applegpu_g17s",
+   "memory_gib": 48,
+   "macos": "27.0.1",
+   "mlx": "0.33.0",
+   "ippon": "0.4.1",
+   "revision": "cf6dddc8",
+   "power": {
+    "mode": "2",
+    "ac": true
+   },
+   "kernel_rule": "m5-9"
+  },
+  "workloads": [
+   {
+    "name": "text",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1,50"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "typical",
+    "options": [
+     "--sizes",
+     "500",
+     "--questions",
+     "3"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "repeat",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "repeat"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "grow",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "grow"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "concurrent",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--clients",
+     "8"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "burst",
+    "options": [
+     "--sizes",
+     "300",
+     "--questions",
+     "1",
+     "--clients",
+     "16"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "image",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "3",
+     "--media",
+     "image"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "video",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "3",
+     "--media",
+     "video"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "image-again",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "image",
+     "--scenario",
+     "repeat",
+     "--same-media",
+     "1"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "video-again",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "video",
+     "--scenario",
+     "repeat",
+     "--same-media",
+     "1"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "extract",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "extract"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "span",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "span"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "verify",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "verify"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "relation",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--extension",
+     "relation"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "box",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "image",
+     "--extension",
+     "box"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   },
+   {
+    "name": "track",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "video",
+     "--extension",
+     "track"
+    ],
+    "pairs": [],
+    "alone": [
+     "mobius-1-flash-fp8-ippon-serve",
+     "mobius-1-flash-int4-ippon-serve"
+    ]
+   }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+   "file": "MODEL_BUILDS.json",
+   "sha256": "275cc80c97ddf262ed742a6cbb41ac72512ce36778f81490b5f7b711d84c7d72"
+  }
+ },
+ "meta": {
+  "runtime": "ippon 0.4.1 + mlx 0.33.0",
+  "revision": "cf6dddc8",
+  "mlx": "0.33.0",
+  "display_runtime": "ippon 0.4.1",
+  "server_cmd": [
+   "ippon",
+   "serve",
+   "~/models/mobius-1-flash-int4",
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "50492"
+  ],
+  "model": "~/models/mobius-1-flash-int4",
+  "precision": "fp16",
+  "adapter": "vllm-sr/mobius",
+  "transport": "native HTTP"
+ },
+ "device": {
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "gpu_cores": "20",
+  "macos": "27.0.1",
+  "macos_build": "26A434",
+  "python": "3.12.14",
+  "python_executable": "~/Desktop/sqwish-benchmarking/ippon-bench/benchmarks/envs/harness/bin/python",
+  "platform": "macOS-27.0.1-arm64-arm-64bit"
+ },
+ "start": {
+  "time": "2026-12-29T13:51:16+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, coreaudiod, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 11264.00M  used = 10424.94M  free = 839.06M  (encrypted)",
+  "memory_free_pct": "60%",
+  "load_avg": [
+   2.10595703125,
+   2.03564453125,
+   2.125
+  ]
+ },
+ "config": {
+  "http_transport_retries": 2,
+  "http_retry_backoff_s": 0.05,
+  "n": 20,
+  "warmup": 2,
+  "sizes": [
+   1000
+  ],
+  "questions": [
+   1
+  ],
+  "seed": 0,
+  "max_input": 65536,
+  "gap_s": 0.0,
+  "chars_per_token": 3.7,
+  "clients": 1,
+  "media": null,
+  "scenario": "fresh",
+  "extension": "span",
+  "min_n": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0
+ },
+ "skipped_sizes": {},
+ "after_load": {
+  "self": {
+   "phys_footprint": 29000160,
+   "lifetime_max_phys_footprint": 41484792
+  },
+  "server": {
+   "phys_footprint": 18098200448,
+   "lifetime_max_phys_footprint": 20244716480
+  },
+  "engine": {
+   "server_phys_footprint": 18098200448
+  }
+ },
+ "requests": [
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 1372.56,
+   "tokens": 1352,
+   "state_chars": 3704,
+   "request_sha256": "dd957889ab3fc8f348d72db218419031d833ccb20f8814f086e9ca067016c186",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9922033548355103,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9922033548355103
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9859528541564941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9859528541564941
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 1355.59,
+   "tokens": 1351,
+   "state_chars": 3704,
+   "request_sha256": "eb46abd30ea9ae6e19f5795a11a9ea6298d685a1c3a96cf941746b8eeefb4830",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9923468828201294,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9923468828201294
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9860899448394775
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9860899448394775
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 1346.5,
+   "tokens": 1351,
+   "state_chars": 3704,
+   "request_sha256": "b36c5079774553e7d2200b7ffe1e1da3ed7690db60afbebd145c5706502b51bc",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9922462105751038,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9922462105751038
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9862009882926941
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9862009882926941
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 1363.15,
+   "tokens": 1351,
+   "state_chars": 3704,
+   "request_sha256": "646c299559fc3c1f1c75d2f76b3721de853301c126a61e4fc1cf700c358ab7de",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9923514723777771,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9923514723777771
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9861116409301758
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9861116409301758
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 5,
+   "ms": 1381.46,
+   "tokens": 1349,
+   "state_chars": 3704,
+   "request_sha256": "4193cdc503e7f20c098880bff8028a22ab786164f1f1cdf235bf224a8c954be0",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9921844601631165,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9921844601631165
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9859490990638733
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9859490990638733
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 6,
+   "ms": 1366.84,
+   "tokens": 1351,
+   "state_chars": 3704,
+   "request_sha256": "a90905f682bff231e0d4a83bdefe3a906b172f5de983ea6fd7c6d54422a99ddb",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9922462105751038,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9922462105751038
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9861246943473816
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9861246943473816
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 7,
+   "ms": 1344.65,
+   "tokens": 1350,
+   "state_chars": 3704,
+   "request_sha256": "9cf45ca7cda76d5945cd449008d1f33f6334b5b08cc1e9254b0615518886cc1f",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9924973249435425,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9924973249435425
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9862952828407288
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9862952828407288
+      }
+     ]
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 11,
+   "ms": 1360.3,
+   "tokens": 1350,
+   "state_chars": 3704,
+   "request_sha256": "217383cb10468bc1ed9b4c2e640683b36363b4dc88cb123d12c8eb277b3b7d96",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9924782514572144,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9924782514572144
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9861946105957031
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9861946105957031
+      }
+     ]
+    }
+   },
+   "problems": []
+  }
+ ],
+ "set_aside": [
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 2,
+   "ms": 1371.9,
+   "tokens": 1350,
+   "state_chars": 3704,
+   "request_sha256": "35284add2e82333eff9595c30eea51cfb330aefc24ee8cbb00ddbf2346ab0d46",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.992577850818634,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.992577850818634
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9863539338111877
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9863539338111877
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (51%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 3,
+   "ms": 1362.69,
+   "tokens": 1351,
+   "state_chars": 3704,
+   "request_sha256": "4ae1f54730bfd736e939364faa44ff24bb3a5207895f68f28044057a58090ae7",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.992360532283783,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.992360532283783
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9860668778419495
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9860668778419495
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (83%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 4,
+   "ms": 1387.08,
+   "tokens": 1351,
+   "state_chars": 3704,
+   "request_sha256": "b6857ec65756ff558b6483b5934d1d3065c6212086e0b8399cad46cf0ca1d48f",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.992317795753479,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.992317795753479
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9861702919006348
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9861702919006348
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (53%)",
+    "process (83%)",
+    "process (91%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 8,
+   "ms": 1369.67,
+   "tokens": 1348,
+   "state_chars": 3704,
+   "request_sha256": "5e1edfce0259485208b0fe1444eae1f85d0cab14525b5d1f9683c0904fff4146",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9924108982086182,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9924108982086182
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9860092997550964
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9860092997550964
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (58%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 9,
+   "ms": 1474.7,
+   "tokens": 1352,
+   "state_chars": 3704,
+   "request_sha256": "678bff8a33d218b56f1400771be9bc51e8131d504c9139845ac367656cd32841",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9923864603042603,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9923864603042603
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9860284924507141
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9860284924507141
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (51%)",
+    "process (72%)",
+    "process (85%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 10,
+   "ms": 1447.6,
+   "tokens": 1350,
+   "state_chars": 3704,
+   "request_sha256": "64281f56d25a39c435e9a79c3bce01fc0a62ded6fdb2f5fbdc6ef9b160079366",
+   "power": "2/AC",
+   "answers": {
+    "names": {
+     "type": "span",
+     "noul": 0.9924094676971436,
+     "spans": [
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 47,
+       "end": 62,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "plan",
+       "text": "Team",
+       "start": 87,
+       "end": 91,
+       "probability": 0.9924094676971436
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2)",
+       "start": 286,
+       "end": 301,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 424,
+       "end": 428,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Sam",
+       "start": 469,
+       "end": 472,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Casey",
+       "start": 690,
+       "end": 695,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1197,
+       "end": 1212,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 1452,
+       "end": 1467,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Jordan",
+       "start": 1712,
+       "end": 1718,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Jordan (Tier 2",
+       "start": 2099,
+       "end": 2113,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Alex",
+       "start": 2395,
+       "end": 2399,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 2756,
+       "end": 2771,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3158,
+       "end": 3173,
+       "probability": 0.9862226843833923
+      },
+      {
+       "label": "person",
+       "text": "Rania Lindqvist",
+       "start": 3540,
+       "end": 3555,
+       "probability": 0.9862226843833923
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "busy": [
+    "process (64%)"
+   ]
+  }
+ ],
+ "errors": [],
+ "complete": true,
+ "busy": [],
+ "activity_errors": [],
+ "end": {
+  "time": "2026-12-29T13:51:36+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, coreaudiod, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 11264.00M  used = 10424.94M  free = 839.06M  (encrypted)",
+  "memory_free_pct": "60%",
+  "load_avg": [
+   2.05712890625,
+   2.03125,
+   2.12109375
+  ]
+ },
+ "memory": {
+  "self": {
+   "phys_footprint": 29098464,
+   "lifetime_max_phys_footprint": 41484792
+  },
+  "server": {
+   "phys_footprint": 18153529168,
+   "lifetime_max_phys_footprint": 20244716480
+  },
+  "engine_peak_sampled": 18353758080,
+  "engine_now": {
+   "server_phys_footprint": 18153529168
+  }
+ },
+ "summary": {
+  "1000x1": {
+   "median_ms": 1361.72,
+   "median_ci_ms": [
+    1344.65,
+    1381.46
+   ],
+   "n": 6,
+   "min_ms": 1344.65,
+   "max_ms": 1381.46,
+   "tokens": 1351
+  }
+ },
+ "stopped": {
+  "1000x1": "settled"
+ }
+}

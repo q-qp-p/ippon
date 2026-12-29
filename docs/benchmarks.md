@@ -563,17 +563,21 @@ The other runtime over native HTTP, one request, and ippon over native HTTP. 1 p
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-15-nemotron/r1/nemotron-8b-llama-BF16.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-15-nemotron/r1/nemotron-8b-ippon-serve.json)
 
-### Kettei Core, Kettei Dot and MOBIUS-1 Flash on ippon
+### Kettei Core, Kettei Dot and MOBIUS-1 Flash (BF16, FP8 and INT4) on ippon
 
 | Model | 1 question, ms | 50 questions, ms | Requests per median |
 |---|---:|---:|---:|
 | Kettei Core | 324.8 | 1,211.5 | 6 |
 | Kettei Dot | 82.0 | 349.6 | 6 to 10 |
-| MOBIUS-1 Flash | 934.7 | 3,361.6 | 6 |
+| MOBIUS-1 Flash, BF16 | 934.7 | 3,361.6 | 6 |
+| MOBIUS-1 Flash, FP8 | 1,013.3 | 3,981.5 | 6 to 9 |
+| MOBIUS-1 Flash, INT4 | 909.2 | 3,581.5 | 6 to 15 |
 
 - [Kettei Core, recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/kettei-core-ippon-serve.json)
 - [Kettei Dot, recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/kettei-dot-ippon-serve.json)
-- [MOBIUS-1 Flash, recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-29-mobius/r1/mobius-1-flash-ippon-serve.json)
+- [MOBIUS-1 Flash, BF16, recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-29-mobius/r1/mobius-1-flash-ippon-serve.json)
+- [MOBIUS-1 Flash, FP8, recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-29-mobius-builds/r1/mobius-1-flash-fp8-ippon-serve.json)
+- [MOBIUS-1 Flash, INT4, recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-29-mobius-builds/r1/mobius-1-flash-int4-ippon-serve.json)
 
 ### Runtimes that failed requests
 

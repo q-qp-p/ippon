@@ -658,7 +658,18 @@ for d1, and Ollama refuses video for every decision model.
 
 | Model | Typical call | Same context again | Context grown | 16 clients at once | An image | A video | Same image again | Same video again |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| MOBIUS-1 Flash | 588 ms | 986 ms | 1,444 ms | 2.73 req/s | 2,063 ms | 1,811 ms | 1,324 ms | 1,358 ms |
+| MOBIUS-1 Flash, BF16 | 588 ms | 986 ms | 1,444 ms | 2.73 req/s | 2,063 ms | 1,811 ms | 1,324 ms | 1,358 ms |
+| MOBIUS-1 Flash, FP8 | 656 ms | 1,067 ms | 1,585 ms | 2.82 req/s | 2,317 ms | 2,023 ms | 1,515 ms | 1,536 ms |
+| MOBIUS-1 Flash, INT4 | 579 ms | 932 ms | 1,417 ms | 3.14 req/s | 2,115 ms | 1,846 ms | 1,340 ms | 1,379 ms |
+
+| MOBIUS-1 Flash extension | One question | BF16 | FP8 | INT4 |
+|---|---|---:|---:|---:|
+| Extract | a value from ~1,000 tokens | 1,355 ms | 1,417 ms | 1,312 ms |
+| Span | names marked in ~1,000 tokens | 1,396 ms | 1,500 ms | 1,362 ms |
+| Verify | an answer checked against ~1,000 tokens | 1,144 ms | 1,359 ms | 1,101 ms |
+| Relation | how two names in ~1,000 tokens connect | 1,884 ms | 1,982 ms | 1,782 ms |
+| Box | a thing boxed in a 1024×768 image | 2,051 ms | 2,236 ms | 2,001 ms |
+| Track | a thing followed through a 4-second 1280×720 video, a box a second | 1,635 ms | 1,624 ms | 1,563 ms |
 
 <details>
 <summary><b>d3-flash</b> ~920 ms, 4.8x faster than vllm-sr's server, 29% faster than Ollama and 19% faster than oMLX</summary>

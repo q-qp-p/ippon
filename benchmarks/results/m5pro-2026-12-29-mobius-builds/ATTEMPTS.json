@@ -1,0 +1,224 @@
+[
+  {
+    "kind": "engine-run",
+    "round": 1,
+    "attempt": 1,
+    "engine": "mobius-1-flash-fp8-ippon-serve",
+    "exit": 0,
+    "retry": []
+  },
+  {
+    "kind": "engine-run",
+    "round": 1,
+    "attempt": 1,
+    "engine": "mobius-1-flash-int4-ippon-serve",
+    "exit": 0,
+    "retry": []
+  },
+  {
+    "kind": "round",
+    "round": 1,
+    "accepted": true,
+    "scheduled": [
+      "mobius-1-flash-fp8-ippon-serve",
+      "mobius-1-flash-fp8-ippon-serve.typical",
+      "mobius-1-flash-fp8-ippon-serve.repeat",
+      "mobius-1-flash-fp8-ippon-serve.grow",
+      "mobius-1-flash-fp8-ippon-serve.c8",
+      "mobius-1-flash-fp8-ippon-serve.c16s",
+      "mobius-1-flash-fp8-ippon-serve.image",
+      "mobius-1-flash-fp8-ippon-serve.video",
+      "mobius-1-flash-fp8-ippon-serve.image-again",
+      "mobius-1-flash-fp8-ippon-serve.video-again",
+      "mobius-1-flash-fp8-ippon-serve.extract",
+      "mobius-1-flash-fp8-ippon-serve.span",
+      "mobius-1-flash-fp8-ippon-serve.verify",
+      "mobius-1-flash-fp8-ippon-serve.relation",
+      "mobius-1-flash-fp8-ippon-serve.box",
+      "mobius-1-flash-fp8-ippon-serve.track",
+      "mobius-1-flash-int4-ippon-serve",
+      "mobius-1-flash-int4-ippon-serve.typical",
+      "mobius-1-flash-int4-ippon-serve.repeat",
+      "mobius-1-flash-int4-ippon-serve.grow",
+      "mobius-1-flash-int4-ippon-serve.c8",
+      "mobius-1-flash-int4-ippon-serve.c16s",
+      "mobius-1-flash-int4-ippon-serve.image",
+      "mobius-1-flash-int4-ippon-serve.video",
+      "mobius-1-flash-int4-ippon-serve.image-again",
+      "mobius-1-flash-int4-ippon-serve.video-again",
+      "mobius-1-flash-int4-ippon-serve.extract",
+      "mobius-1-flash-int4-ippon-serve.span",
+      "mobius-1-flash-int4-ippon-serve.verify",
+      "mobius-1-flash-int4-ippon-serve.relation",
+      "mobius-1-flash-int4-ippon-serve.box",
+      "mobius-1-flash-int4-ippon-serve.track"
+    ],
+    "engines": [
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.typical",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.repeat",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.grow",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.c8",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.c16s",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.image",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.video",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.image-again",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.video-again",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.extract",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.span",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.verify",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.relation",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.box",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-fp8-ippon-serve.track",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.typical",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.repeat",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.grow",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.c8",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.c16s",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.image",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.video",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.image-again",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.video-again",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.extract",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.span",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.verify",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.relation",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.box",
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "engine": "mobius-1-flash-int4-ippon-serve.track",
+        "exit": 0,
+        "problems": []
+      }
+    ]
+  },
+  {
+    "kind": "round-skipped",
+    "round": 2,
+    "why": "no pair within 10%"
+  }
+]

@@ -1,0 +1,127 @@
+{
+  "kit_commit": "08c35321538f9dbe147eea98e95af17b80dd0f5a",
+  "library_commit": "cf6dddc8fbbff01543bec5b36d6ea71661295648",
+  "generator_sha256": "75df9117d83c529c62c2114875ee0a62def3373463d92ef0337a6df01edd87e3",
+  "date": "2026-12-29",
+  "machine": {
+    "chip": "Apple M5 Pro",
+    "architecture": "applegpu_g17s",
+    "memory_gib": 48,
+    "macos": "27.0.1",
+    "mlx": "0.33.0",
+    "ippon": "0.4.1",
+    "revision": "cf6dddc8",
+    "power": {
+      "mode": "2",
+      "ac": true
+    },
+    "kernel_rule": "m5-9"
+  },
+  "workloads": [
+    {
+      "name": "extract",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1",
+        "--extension",
+        "extract"
+      ],
+      "pairs": [],
+      "alone": [
+        "mobius-1-flash-ippon-serve"
+      ]
+    },
+    {
+      "name": "span",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1",
+        "--extension",
+        "span"
+      ],
+      "pairs": [],
+      "alone": [
+        "mobius-1-flash-ippon-serve"
+      ]
+    },
+    {
+      "name": "verify",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1",
+        "--extension",
+        "verify"
+      ],
+      "pairs": [],
+      "alone": [
+        "mobius-1-flash-ippon-serve"
+      ]
+    },
+    {
+      "name": "relation",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1",
+        "--extension",
+        "relation"
+      ],
+      "pairs": [],
+      "alone": [
+        "mobius-1-flash-ippon-serve"
+      ]
+    },
+    {
+      "name": "box",
+      "options": [
+        "--sizes",
+        "100",
+        "--questions",
+        "1",
+        "--media",
+        "image",
+        "--extension",
+        "box"
+      ],
+      "pairs": [],
+      "alone": [
+        "mobius-1-flash-ippon-serve"
+      ]
+    },
+    {
+      "name": "track",
+      "options": [
+        "--sizes",
+        "100",
+        "--questions",
+        "1",
+        "--media",
+        "video",
+        "--extension",
+        "track"
+      ],
+      "pairs": [],
+      "alone": [
+        "mobius-1-flash-ippon-serve"
+      ]
+    }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+    "file": "MODEL_BUILDS.json",
+    "sha256": "c0de64c62a69b5666fab17239377b2fe855d7c7b90c65732ee35cd6f7de29072"
+  }
+}
