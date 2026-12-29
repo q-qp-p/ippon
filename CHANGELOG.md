@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.0 (29 December 2026)
+
 - **MOBIUS-1 Flash** - `ippon pull mobius-1-flash` runs vllm-sr's MOBIUS-1 Flash (9B, Apache-2.0) with yes or no,
   choice, score and set questions, and the questions of its six extensions: extract, span, verify, relation, box and
   track. It reads images, videos and PDFs where the state places them, and a PDF's text layer beside its pages. Every
