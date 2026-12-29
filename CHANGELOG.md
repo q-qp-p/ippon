@@ -6,6 +6,9 @@
   before now reads none of the state again. ippon keeps what an extension's adapter reads, as it keeps the state for
   every other question. On an M5 Pro with the INT4 build, a relation question takes 139 ms in place of 972 ms, and an
   extract question 134 ms in place of 290 ms, with the same answers.
+- **MOBIUS-1 Flash media, sent again** - An image, video or PDF that a request sends again is not decoded again.
+  ippon keeps up to 256 MB of decoded pictures. A box question about an image sent again takes 113 ms in place of
+  172 ms on an M5 Pro.
 
 ## 0.5.1 (29 December 2026)
 

@@ -44,9 +44,11 @@ import math
 import os
 import re
 import tempfile
+import threading
+from collections import OrderedDict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypeVar, cast
 
 import numpy as np
 
@@ -75,6 +77,49 @@ NO_TEXT = "(no text layer)"
 ESCAPED = re.compile(r'["\\\x00-\x1f]')  # what a JSON string escapes, as json.dumps(..., ensure_ascii=False) does
 
 Pieces = list[tuple[str, "tuple[str, int] | None"]]  # a PDF's text: each piece and the page it comes from, or None
+
+
+DECODED_BYTES = 256 << 20  # the decoded pixels kept for media sent again
+T = TypeVar("T")
+
+
+@dataclass(eq=False)
+class Decoded:
+    """Media decoded before, by what was made of them and their sha256, so a medium sent again is not decoded again:
+    an agent asks about the same image request after request, and a 2400 x 1901 JPEG took 52 ms to decode and cap
+    each time. Up to `budget` bytes of pixels, the least recently used dropped first. Nobody writes to what it gives."""
+
+    budget: int = DECODED_BYTES
+    _items: OrderedDict[tuple[Any, ...], tuple[Any, int]] = field(default_factory=OrderedDict, repr=False)
+    _bytes: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def get(self, key: tuple[Any, ...], decode: Callable[[], T]) -> T:
+        """What `decode` gives for `key`, decoded once while it is kept."""
+        with self._lock:
+            found = self._items.get(key)
+            if found is not None:
+                self._items.move_to_end(key)
+                return cast(T, found[0])
+        value = decode()
+        size = sum(a.nbytes for a in arrays(value))
+        with self._lock:
+            if size <= self.budget and key not in self._items:
+                self._items[key] = (value, size)
+                self._bytes += size
+                while self._bytes > self.budget:
+                    _, (_, dropped) = self._items.popitem(last=False)
+                    self._bytes -= dropped
+        return value
+
+
+def arrays(value: Any) -> list[np.ndarray]:
+    """The arrays in a decoded medium (an array, or tuples and lists holding them)."""
+    if isinstance(value, np.ndarray):
+        return [value]
+    if isinstance(value, (tuple, list)):
+        return [a for item in value for a in arrays(item)]
+    return []
 
 
 @dataclass(frozen=True)
@@ -625,9 +670,10 @@ def replaced(value: Any, swap: Callable[[str], str]) -> Any:
     return value
 
 
-def place(request: Request) -> Placed:
-    """The request's media where its state places them (the module's docstring). InvalidRequest for a medium an
-    object or array state names nowhere, a PDF over the pages a request may hold, or more pictures than 64."""
+def place(request: Request, decoded: Decoded) -> Placed:
+    """The request's media where its state places them (the module's docstring), each decoded once while `decoded`
+    keeps it. InvalidRequest for a medium an object or array state names nowhere, a PDF over the pages a request may
+    hold, or more pictures than 64."""
     media = {f"<image:{i}>": m for i, m in enumerate(request.images, 1)}
     media |= {f"<video:{i}>": m for i, m in enumerate(request.videos, 1)}
     if not media:
@@ -658,14 +704,15 @@ def place(request: Request) -> Placed:
         first = len(visuals) + 1
         if m.kind == "video":
             if anchor not in read:
-                read[anchor] = video(m, where)
+                read[anchor] = decoded.get(("video", m.sha256), lambda: video(m, where))
             frames, line, duration = read[anchor]
             visuals.extend(Visual(f, part(m, i), False) for i, f in enumerate(frames))
             assets.setdefault(anchor, Asset("video", len(frames), m, duration))
             return str(line).format(first=first, last=first + len(frames) - 1)
         if m.format == "pdf":
             if anchor not in read:
-                read[anchor] = pdf(m, where, MAX_PDF_PAGES - pages)
+                most = MAX_PDF_PAGES - pages
+                read[anchor] = decoded.get(("pdf", m.sha256, most), lambda: pdf(m, where, most))
                 pages += read[anchor][2]
             rendered, found, _ = read[anchor]
             visuals.extend(Visual(p, part(m, i), True) for i, p in enumerate(rendered))
@@ -677,7 +724,7 @@ def place(request: Request) -> Placed:
             last = first + len(rendered) - 1
             return f"[page {first}]" if first == last else f"[pages {first} to {last}]"
         if anchor not in read:
-            read[anchor] = image(m, where)
+            read[anchor] = decoded.get(("image", m.sha256), lambda: image(m, where))
         visuals.append(Visual(read[anchor], m.sha256, True))
         assets.setdefault(anchor, Asset("image", 1, m))
         return f"[image {first}]"

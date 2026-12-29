@@ -78,6 +78,7 @@ from ..errors import ContextTooLong, InvalidRequest, UnsupportedModel
 from ..media.mobius import (
     PAIR,
     SIDE,
+    Decoded,
     Placed,
     Visual,
     frames_at,
@@ -234,6 +235,7 @@ class MobiusFormat(FormatBase):
     zoom: float = 2.5  # its image_max_zoom: by at most this much a side
     extensions: Mapping[str, Extension] = field(default_factory=dict)  # by the type each answers
     ready: Callable[[Extension], Heads] | None = None  # an extension's heads, its adapter put in the backbone
+    decoded: Decoded = field(default_factory=Decoded)  # media decoded before, for a medium sent again
 
     @classmethod
     def of(cls, tokenizer: Path, config: Mapping[str, Any], readout: CodeReadout) -> MobiusFormat:
@@ -417,7 +419,7 @@ class MobiusFormat(FormatBase):
                 texts = [as_text(question.instructions or ""), *(k for k, _ in question.criteria), *said]
                 if any(f"<{kind}:{n}>" in asks_about for t in texts for kind, n in ANCHOR.findall(t)):
                     raise InvalidRequest(f"{question.id}: MOBIUS reads media in the state only, not in a question")
-        placed = place(request)
+        placed = place(request, self.decoded)
         rows, pixels = self.pictures(placed.visuals)
         questions = [a for q in request.questions if q.type in CORE for a in asked(q)]
         for q in questions:
@@ -565,7 +567,10 @@ class MobiusFormat(FormatBase):
         rate = group[0].rate or 1
         at = group[0].at
         where = f"videos[{anchor.split(':')[1][:-1]}]"
-        frames, _ = frames_at(video.media, where, lambda duration: track_times(duration, rate))
+        frames, _ = self.decoded.get(
+            ("track", video.media.sha256, rate),
+            lambda: frames_at(video.media, where, lambda duration: track_times(duration, rate)),
+        )
         beside = self.beside(request, placed, anchor)
         prompts: list[Prompt] = []
         pixels: dict[int, Any] = {}

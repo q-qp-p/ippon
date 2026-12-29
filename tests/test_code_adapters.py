@@ -298,10 +298,11 @@ def shown(rendering: Any) -> list[dict[str, Any]]:
     return distinct([{"size": list(f.shape[:2]), "sha256": hashlib.sha256(f.tobytes()).hexdigest()} for f in frames])
 
 
-def test_mobius_media_prompts_positions_and_pictures_match_its_creators_code() -> None:
+def test_mobius_media_prompts_positions_and_pictures_match_its_creators_code(monkeypatch: pytest.MonkeyPatch) -> None:
     """vllm-sr's code on image, video and PDF requests (references/mobius/make_reference.py): every prompt, with a
     picture's rows where the creator's has its image token; every row's (t, h, w) position; each picture's size and
-    pixels as its vision code resizes them, in order; the usage. A request the creator refuses is refused."""
+    pixels as its vision code resizes them, in order; the usage. A request the creator refuses is refused. A request
+    sent again reads the same without decoding its media again."""
     path = ROOT / "references/mobius/mobius-1-flash-media.json.gz"
     reference = load(path)
     directory = snapshot("vllm-sr/mobius-1-flash", MOBIUS, "processor_config.json")
@@ -322,6 +323,13 @@ def test_mobius_media_prompts_positions_and_pictures_match_its_creators_code() -
             assert [t if t >= 0 else token for t in prompt.tokens] == ids, case["name"]
             assert places(np.array(prompt.tokens, np.int64), 0, 0, grids)[0].tolist() == positions, case["name"]
         assert fmt.input_tokens(rendering) == case["input_tokens"], case["name"]
+    sent = [c for c in reference["requests"] if "error" not in c]
+    first = [fmt.render(reference_request(c, files(c))) for c in sent]
+    for name in ("image", "video", "pdf"):
+        monkeypatch.setattr(f"ippon.media.mobius.{name}", lambda *_: pytest.fail("decoded again"))
+    for case, before in zip(sent, first, strict=True):
+        again = fmt.render(reference_request(case, files(case)))
+        assert [p.tokens for p in again.prompts] == [p.tokens for p in before.prompts], case["name"]
 
 
 def test_mobius_extension_prompts_blocks_and_adapters_match_its_creators_code() -> None:
