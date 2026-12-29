@@ -157,6 +157,11 @@ report["more"] = {"records": [{**p, "workload": "typical", "ippon": 10.0 + i, "o
 readme = s.readme_chart_models(report)
 assert readme and all(p["key"] in s.README_PANELS for m in readme for p in m["panels"])
 assert {"d1-2B", "d1-Omni-2B"} <= {m["name"] for m in readme}
+# The table against Ollama says "on the same builds": Kev's pairs, ippon on the creator's checkpoint, stay out of it.
+headline, s.HEADLINE_MODELS = s.HEADLINE_MODELS, len(s.README_ORDER)
+lead = s.readme_lead(report["more"])
+assert "| d1-2B, BF16 |" in lead and "Kev" not in lead
+s.HEADLINE_MODELS = headline
 for key, _, charted in s.readme_section_models(report):  # each model once, in the section of the inputs it reads
     block = s.readme_charts(report, key)
     for m in charted:

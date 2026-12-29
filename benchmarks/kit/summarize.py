@@ -151,29 +151,30 @@ MEMORY_CAMPAIGNS = ("m5pro-2026-11-19-memory",)
 # JevBench's headline Capability Score (https://benchmarkheaven.com/jev-models).
 # Exact releases absent from that board follow the ranked models; older releases are not substitutes.
 README_ORDER = (
+    "Jeff-1.1-Medium",  # 81.9
     "pplx-decider v1.2 (27B)",  # 80.8
+    "H2O-Lightning-4B",  # 80.8, v2.0
+    "Nemotron 3.5 Decision 8B",  # 79.8, BF16
+    "MOBIUS-1 Flash",  # 79.1
+    "GLiDE 9B",  # 78.6
+    "Strands-Decider-12B",  # 78.4
     "Torchcast Decision 4B",  # 77.5, v1.3
-    "Jeff-1.1-Medium",  # on the board's ranking (intelligence 74.5), not on its capability list
+    "Jeff-1.1-Qwen-4B",  # 77.3
     "Clef (27B)",  # 75.3
+    "d3-flash",  # 72.5
+    "Strands-Decider-E4B",  # 72.5
     "elephant-1",  # 70.2
     "d3-mini",  # 68.8
+    "pplx-decider flash v1.3",  # 68.5
+    "d3.1-nano",  # 66.6
     "Clef-Flash 9B",  # 63.8
+    "Kev-9B",  # 61.5, v2
+    "Strands-Decider-E2B",  # 60.7
     "joey-1",  # 55.4
-    "Nemotron 3.5 Decision 8B",
-    "pplx-decider flash v1.3",
-    "d3-flash",
-    "d3.1-nano",
-    "d1-2B",
+    "d1-2B",  # the board's d1 is Liquid's hosted API
     "d1-Omni-2B",
-    "H2O-Lightning-4B",  # the board's v1.1 is not the supported v1.4.1
-    "GLiDE 9B",
     "GLiDE 2B",
-    "Jeff-1.1-Qwen-4B",
-    "Kev-9B",
-    "Kev-4B",
-    "Strands-Decider-12B",
-    "Strands-Decider-E4B",
-    "Strands-Decider-E2B",
+    "Kev-4B",  # the board's kev 4B is the earlier Qwen3-based preview
     "Kettei Core",
     "Kettei Dot",
 )
@@ -1709,7 +1710,12 @@ def readme_lead(more: dict | None) -> str:
     workloads = ("grow", "typical")
     chosen: dict[str, dict[str, dict]] = {}
     for r in more["records"]:
-        if r["workload"] in workloads and r.get("group") == "ollama" and r.get("speed_percent") is not None:
+        if (
+            r["workload"] in workloads
+            and r.get("group") == "ollama"
+            and "ollama" in r["ippon_engine"]  # ippon on Ollama's own build, which Kev's pairs are not
+            and r.get("speed_percent") is not None
+        ):
             held = chosen.setdefault(family(r["model"]), {}).get(r["workload"])
             if held is None or ("BF16" in r["model"] and "BF16" not in held["model"]):
                 chosen[family(r["model"])][r["workload"]] = r

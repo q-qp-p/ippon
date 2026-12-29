@@ -471,38 +471,6 @@ Per-model timings for typical calls, repeated contexts, growing agent conversati
 </details>
 
 <details>
-<summary><b>elephant-1</b> ~412 ms, 5x faster than Base Labs' runtime</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-elephant-1-dark.svg">
-  <img alt="elephant-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-elephant-1-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>Clef-Flash 9B</b> ~437 ms, 2x faster than Cloudflare's code, 50% faster than llama.cpp, 20% faster than oMLX and 3% faster than Ollama</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-clef-flash-9b-dark.svg">
-  <img alt="Clef-Flash 9B: ippon beside Cloudflare's code, Ollama, llama.cpp and oMLX on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-clef-flash-9b-light.svg" width="830">
-</picture>
-
-With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 759 ms against 3,986 ms. It answers some clients at once and makes others wait, so its 90th-percentile wait is 33,003 ms against ippon's 4,192 ms. It answers 2.64 requests per second, and ippon answers 4.00.
-
-</details>
-
-<details>
-<summary><b>joey-1</b> ~96 ms, 7.8x faster than Base Labs' runtime</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-joey-1-dark.svg">
-  <img alt="joey-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-joey-1-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
 <summary><b>Nemotron 3.5 Decision 8B</b> ~1,066 ms, 2.7x faster than llama.cpp and 23% faster than NVIDIA's server</summary>
 
 <picture>
@@ -527,12 +495,14 @@ Every workload, and the model's own throughput mode, as ippon's speed-up over ea
 </details>
 
 <details>
-<summary><b>GLiDE 2B</b> ~199 ms, 7x faster than Fastino's server</summary>
+<summary><b>Strands-Decider-12B</b> ~677 ms, 34% faster than AWS Strands' server</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-glide-2b-dark.svg">
-  <img alt="GLiDE 2B: ippon beside Fastino's server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-glide-2b-light.svg" width="830">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-12b-dark.svg">
+  <img alt="Strands-Decider-12B: ippon beside AWS Strands' server on the same builds, for typical call, same context again and 16 clients at once" src="docs/assets/readme-strands-decider-12b-light.svg" width="830">
 </picture>
+
+On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned errors on 2 of its 20 requests, while ippon answered every request.
 
 </details>
 
@@ -547,38 +517,6 @@ Every workload, and the model's own throughput mode, as ippon's speed-up over ea
 </details>
 
 <details>
-<summary><b>Kev-9B</b> ~322 ms, 52% faster than Jared Palmer's server and 50% faster than Ollama</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-9b-dark.svg">
-  <img alt="Kev-9B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-9b-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>Kev-4B</b> ~187 ms, 58% faster than Ollama and 44% faster than Jared Palmer's server</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-4b-dark.svg">
-  <img alt="Kev-4B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-4b-light.svg" width="830">
-</picture>
-
-</details>
-
-<details>
-<summary><b>Strands-Decider-12B</b> ~677 ms, 34% faster than AWS Strands' server</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-12b-dark.svg">
-  <img alt="Strands-Decider-12B: ippon beside AWS Strands' server on the same builds, for typical call, same context again and 16 clients at once" src="docs/assets/readme-strands-decider-12b-light.svg" width="830">
-</picture>
-
-On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned errors on 2 of its 20 requests, while ippon answered every request.
-
-</details>
-
-<details>
 <summary><b>Strands-Decider-E4B</b> ~191 ms, 2x faster than AWS Strands' server</summary>
 
 <picture>
@@ -589,11 +527,73 @@ On the 48 GB Apple M5 Pro, with a growing context, AWS Strands' server returned 
 </details>
 
 <details>
+<summary><b>elephant-1</b> ~412 ms, 5x faster than Base Labs' runtime</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-elephant-1-dark.svg">
+  <img alt="elephant-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-elephant-1-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>Clef-Flash 9B</b> ~437 ms, 2x faster than Cloudflare's code, 50% faster than llama.cpp, 20% faster than oMLX and 3% faster than Ollama</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-clef-flash-9b-dark.svg">
+  <img alt="Clef-Flash 9B: ippon beside Cloudflare's code, Ollama, llama.cpp and oMLX on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-clef-flash-9b-light.svg" width="830">
+</picture>
+
+With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 759 ms against 3,986 ms. It answers some clients at once and makes others wait, so its 90th-percentile wait is 33,003 ms against ippon's 4,192 ms. It answers 2.64 requests per second, and ippon answers 4.00.
+
+</details>
+
+<details>
+<summary><b>Kev-9B</b> ~322 ms, 52% faster than Jared Palmer's server and 50% faster than Ollama</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-9b-dark.svg">
+  <img alt="Kev-9B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-9b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
 <summary><b>Strands-Decider-E2B</b> ~75 ms, 2.9x faster than AWS Strands' server</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-strands-decider-e2b-dark.svg">
   <img alt="Strands-Decider-E2B: ippon beside AWS Strands' server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-strands-decider-e2b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>joey-1</b> ~96 ms, 7.8x faster than Base Labs' runtime</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-joey-1-dark.svg">
+  <img alt="joey-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-joey-1-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>GLiDE 2B</b> ~199 ms, 7x faster than Fastino's server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-glide-2b-dark.svg">
+  <img alt="GLiDE 2B: ippon beside Fastino's server on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-glide-2b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>Kev-4B</b> ~187 ms, 58% faster than Ollama and 44% faster than Jared Palmer's server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-4b-dark.svg">
+  <img alt="Kev-4B: ippon beside Jared Palmer's server and Ollama on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-kev-4b-light.svg" width="830">
 </picture>
 
 </details>
@@ -615,6 +615,16 @@ request ([the round](benchmarks/results/m5pro-2026-11-18-pictures),
 
 <!-- text-images charts: benchmarks/kit/summarize.py --readme -->
 <details>
+<summary><b>H2O-Lightning-4B</b> ~229 ms, 89% faster than llama.cpp</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-h2o-lightning-4b-dark.svg">
+  <img alt="H2O-Lightning-4B: ippon beside llama.cpp on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, growing images and same image again" src="docs/assets/readme-h2o-lightning-4b-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
 <summary><b>Torchcast Decision 4B</b> ~488 ms, 2.9x faster than Torchcast's server</summary>
 
 <picture>
@@ -635,16 +645,6 @@ request ([the round](benchmarks/results/m5pro-2026-11-18-pictures),
 These timings use the full BF16 checkpoint. Perplexity publishes no GGUF or MLX build of flash v1.3, so its own package is the other runtime.
 
 </details>
-
-<details>
-<summary><b>H2O-Lightning-4B</b> ~229 ms, 89% faster than llama.cpp</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-h2o-lightning-4b-dark.svg">
-  <img alt="H2O-Lightning-4B: ippon beside llama.cpp on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, growing images and same image again" src="docs/assets/readme-h2o-lightning-4b-light.svg" width="830">
-</picture>
-
-</details>
 <!-- /text-images charts -->
 
 ### Text, images and video
@@ -656,18 +656,6 @@ for d1, and Ollama refuses video for every decision model.
 
 <!-- text-images-video charts: benchmarks/kit/summarize.py --readme -->
 <details>
-<summary><b>d3-mini</b> ~513 ms, 7.6x faster than vllm-sr's server, 44% faster than Ollama and 18% faster than oMLX</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-mini-dark.svg">
-  <img alt="d3-mini: ippon beside Ollama, oMLX and vllm-sr's server on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, a video, growing images, same image again and same video again" src="docs/assets/readme-d3-mini-light.svg" width="830">
-</picture>
-
-On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of its 7 requests, while ippon answered every request.
-
-</details>
-
-<details>
 <summary><b>d3-flash</b> ~920 ms, 4.8x faster than vllm-sr's server, 29% faster than Ollama and 19% faster than oMLX</summary>
 
 <picture>
@@ -676,6 +664,18 @@ On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of i
 </picture>
 
 On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 6 of its 8 requests, while ippon answered every request.
+
+</details>
+
+<details>
+<summary><b>d3-mini</b> ~513 ms, 7.6x faster than vllm-sr's server, 44% faster than Ollama and 18% faster than oMLX</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-mini-dark.svg">
+  <img alt="d3-mini: ippon beside Ollama, oMLX and vllm-sr's server on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, a video, growing images, same image again and same video again" src="docs/assets/readme-d3-mini-light.svg" width="830">
+</picture>
+
+On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of its 7 requests, while ippon answered every request.
 
 </details>
 
